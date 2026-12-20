@@ -776,6 +776,11 @@
 	.stat + .stat {
 		border-inline-start: 1px solid rgb(124 58 237 / 0.12);
 	}
+	@media (max-width: 639px) {
+		.stat {
+			padding: 0.875rem 1rem 1rem;
+		}
+	}
 	@media (max-width: 1023px) {
 		.stat:nth-child(3) {
 			border-inline-start: 0;

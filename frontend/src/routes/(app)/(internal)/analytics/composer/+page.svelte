@@ -33,8 +33,8 @@
 				? m.composerTitle()
 				: m.composerTitlePlural({ number: riskData.risk_assessment_objects.length })}:
 		</div>
-		<div class="flex space-x-2">
-			<div class="w-1/3">
+		<div class="flex max-lg:flex-col space-x-2 max-lg:space-x-0 max-lg:space-y-4">
+			<div class="w-1/3 max-lg:w-full">
 				<div>
 					<div class="p-2 text-sm font-semibold">{m.currentRiskLevelPerScenario()}</div>
 
@@ -48,7 +48,7 @@
 					</div>
 				</div>
 			</div>
-			<div class="w-1/3">
+			<div class="w-1/3 max-lg:w-full">
 				<div class="p-2 text-sm font-semibold">{m.statusOfAssociatedMeasures()}</div>
 				<div>
 					<div class="items-center justify-center h-96">
@@ -60,7 +60,7 @@
 					</div>
 				</div>
 			</div>
-			<div class="w-1/3">
+			<div class="w-1/3 max-lg:w-full">
 				<div class="p-2 text-sm font-semibold">{m.residualRiskLevelPerScenario()}</div>
 				<div class="items-center h-96">
 					<DonutChart

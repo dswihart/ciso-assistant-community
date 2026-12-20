@@ -280,5 +280,5 @@
 <div
 	id={chart_id}
 	class="{height} {width} {classesContainer}"
-	style="height: 400px; min-width: 600px;"
+	style="height: 400px; min-width: min(600px, 100%);"
 ></div>

@@ -198,7 +198,7 @@
 		regionHead = '',
 		regionHeadCell = 'bg-surface-50-950 text-surface-700-300',
 		regionBody = 'bg-surface-50-950',
-		regionCell = 'max-w-[65ch] max-h-[8em] overflow-hidden hover:overflow-y-auto',
+		regionCell = 'max-w-[65ch] max-h-[8em] overflow-hidden hover:overflow-y-auto max-lg:overflow-y-auto',
 		regionFoot = '',
 		regionFootCell = '',
 		displayActions = true,
@@ -1211,6 +1211,28 @@
 
 	let tableWrapEl: HTMLElement | undefined = $state();
 
+	// iOS has no contextmenu event: a kebab button (below lg) opens the same row menu by
+	// replaying a contextmenu event at the button, so the existing menu handler is reused.
+	let hasContextMenu = $derived(
+		!disableView ||
+			!disableEdit ||
+			!disableDelete ||
+			Object.hasOwn(contextMenuActions, URLModel)
+	);
+	function openRowMenu(e: MouseEvent, row: any) {
+		e.stopPropagation();
+		contextMenuOpenRow = row;
+		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		e.currentTarget?.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: rect.left + rect.width / 2,
+				clientY: rect.bottom
+			})
+		);
+	}
+
 	const refPrefix = (key: string, val: { ref_id?: string; str?: string }) => {
 		const name = val.str ?? '';
 		const named =
@@ -1220,7 +1242,7 @@
 </script>
 
 <div class="card w-full {classesBase}" bind:this={tableWrapEl}>
-	<header class="flex items-center justify-between gap-2 px-2 h-16">
+	<header class="flex items-center justify-between gap-2 px-2 h-16 max-lg:h-auto max-lg:flex-wrap max-lg:py-2">
 		{#if hasBatchActions && selectedIds.size > 0}
 			<BatchActionBar
 				{selectedIds}
@@ -1239,7 +1261,9 @@
 					onPointerDownOutside={() => (openState = false)}
 					closeOnInteractOutside={false}
 				>
-					<Popover.Trigger class="btn preset-filled-primary-500 h-9 inline-flex items-center">
+					<Popover.Trigger
+						class="btn preset-filled-primary-500 h-9 inline-flex items-center max-lg:h-11 max-lg:min-w-11"
+					>
 						<i class="fa-solid fa-filter mr-2"></i>
 						{m.filters()}
 						{#if filterCount}
@@ -1248,7 +1272,7 @@
 					</Popover.Trigger>
 					<Popover.Positioner class="z-50!">
 						<Popover.Content
-							class="card p-2 bg-surface-50-950 max-w-lg shadow-lg space-y-2 border border-surface-200-800"
+							class="card p-2 bg-surface-50-950 max-w-lg shadow-lg space-y-2 border border-surface-200-800 max-lg:max-w-[calc(100vw-1rem)] max-lg:max-h-[70dvh] max-lg:overflow-y-auto"
 						>
 							{#if filtersMounted}
 								<SuperForm {_form} validators={zod(z.object({}))}>
@@ -1316,7 +1340,7 @@
 					onReset={resetColumns}
 				/>
 			{/if}
-			<div class="flex space-x-2 items-center">
+			<div class="flex space-x-2 items-center max-lg:flex-wrap max-lg:gap-y-2">
 				{@render optButton?.()}
 				{#if canSelectObject}
 					{@render selectButton?.()}
@@ -1340,12 +1364,15 @@
 	<!-- Own box for the sticky footer: it can rise over rows, never over the header and add button. -->
 	<div>
 		<div class="overflow-x-auto">
-			<table class="table caption-bottom {classesTable}" class:table-interactive={interactive}>
-				<thead class="table-head {regionHead}">
-					<tr>
+			<table
+				class="table caption-bottom {classesTable} max-lg:block"
+				class:table-interactive={interactive}
+			>
+				<thead class="table-head {regionHead} max-lg:block">
+					<tr class="max-lg:flex max-lg:flex-nowrap max-lg:items-center max-lg:overflow-x-auto">
 						{#if hasBatchActions}
 							<th
-								class="{regionHeadCell} group/check w-10 text-center cursor-pointer"
+								class="{regionHeadCell} group/check w-10 text-center cursor-pointer max-lg:shrink-0 max-lg:min-h-11 max-lg:min-w-11"
 								title={m.selectAll()}
 								onclick={(e) => {
 									e.stopPropagation();
@@ -1369,15 +1396,15 @@
 							<Th
 								{handler}
 								orderBy={isUnsortableColumn(key) ? undefined : key}
-								class={regionHeadCell}>{safeTranslate(tableSource.head[key])}</Th
+								class="{regionHeadCell} max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:[&>button]:min-h-11 max-lg:[&>button]:px-2">{safeTranslate(tableSource.head[key])}</Th
 							>
 						{/each}
 						{#if displayActions}
-							<th class="{regionHeadCell} select-none text-end"></th>
+							<th class="{regionHeadCell} select-none text-end max-lg:hidden"></th>
 						{/if}
 					</tr>
 					{#if thFilter}
-						<tr>
+						<tr class="max-lg:hidden">
 							{#if hasBatchActions}
 								<th></th>
 							{/if}
@@ -1394,20 +1421,23 @@
 				<ContextMenu.Root>
 					<ContextMenu.Trigger>
 						{#snippet child({ props })}
-							<tbody {...props} class="w-full border-b border-b-surface-100-900 {regionBody}">
+							<tbody
+								{...props}
+								class="w-full border-b border-b-surface-100-900 {regionBody} max-lg:block"
+							>
 								{#each $rows as row, rowIndex}
 									{@const meta = row?.meta ?? row}
 									<tr
 										onclick={(e) => onRowClick(e, rowIndex)}
 										oncontextmenu={() => (contextMenuOpenRow = row)}
-										class="hover:bg-surface-200-800 even:bg-surface-100-900 cursor-pointer {rowEmphasisClass(
-											row
-										)}"
+										class="hover:bg-surface-200-800 even:bg-surface-100-900 cursor-pointer max-lg:relative max-lg:block max-lg:px-3 max-lg:py-2 max-lg:border-b max-lg:border-surface-200-800 {hasBatchActions
+											? 'max-lg:pl-12'
+											: ''} {rowEmphasisClass(row)}"
 									>
 										{#if hasBatchActions}
 											{@const selectable = isRowSelectable(row)}
 											<td
-												class="group/check w-10 text-center {selectable
+												class="group/check w-10 text-center max-lg:absolute max-lg:left-0 max-lg:top-0 max-lg:flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center max-lg:p-0 {selectable
 													? 'cursor-pointer'
 													: 'cursor-not-allowed'}"
 												onclick={(e) => {
@@ -1431,11 +1461,16 @@
 												</span>
 											</td>
 										{/if}
-										{#each renderColumnKeys as key (key)}
+										{#each renderColumnKeys as key, colIdx (key)}
 											{@const value = row[key]}
 											{@const component = fieldComponentMap[key]}
-											<td>
-												<div class={regionCell}>
+											<td
+												data-label={colIdx === 0 ? undefined : safeTranslate(tableSource.head[key])}
+												class="max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-0 max-lg:border-0 max-lg:px-0 max-lg:py-1 max-lg:data-[label]:before:shrink-0 max-lg:data-[label]:before:text-xs max-lg:data-[label]:before:text-surface-600-400 max-lg:data-[label]:before:content-[attr(data-label)] {colIdx === 0
+													? 'max-lg:font-semibold'
+													: ''} {colIdx >= 4 ? 'max-lg:hidden' : ''}"
+											>
+												<div class="{regionCell} max-lg:w-full max-lg:min-w-0">
 													{#if component && browser}
 														{@const CellComponent = component}
 														{#if CellComponent === LecChartPreview}
@@ -1695,7 +1730,9 @@
 											</td>
 										{/each}
 										{#if displayActions}
-											<td class="text-end {regionCell}">
+											<td
+												class="text-end {regionCell} max-lg:flex max-lg:items-center max-lg:justify-end max-lg:overflow-visible max-lg:border-0 max-lg:px-0 max-lg:py-1"
+											>
 												{#if actions}{@render actions({
 														meta: row.meta
 													})}{:else if row.meta[identifierField]}
@@ -1742,18 +1779,30 @@
 														{/snippet}
 													</TableRowActions>
 												{/if}
+												{#if hasContextMenu}
+													<button
+														type="button"
+														class="unstyled lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center text-xl text-surface-700-300 hover:text-primary-500"
+														aria-label={m.actions()}
+														aria-haspopup="menu"
+														data-testid="tablerow-menu-button"
+														onclick={(e) => openRowMenu(e, row)}
+													>
+														<i class="fa-solid fa-ellipsis-vertical"></i>
+													</button>
+												{/if}
 											</td>
 										{/if}
 									</tr>
 								{/each}
 								{#if (loading || isFetching) && $rows.length === 0}
 									{#each Array(5) as _}
-										<tr class="even:bg-surface-100-900" data-testid="row-skeleton">
+										<tr class="even:bg-surface-100-900 max-lg:block" data-testid="row-skeleton">
 											{#if hasBatchActions}
-												<td class="w-10"></td>
+												<td class="w-10 max-lg:hidden"></td>
 											{/if}
-											{#each renderColumnKeys as key (key)}
-												<td>
+											{#each renderColumnKeys as key, colIdx (key)}
+												<td class="max-lg:block max-lg:px-3 {colIdx >= 2 ? 'max-lg:hidden' : ''}">
 													<div class={regionCell}>
 														<div class="space-y-2 py-2 animate-pulse">
 															<div class="h-4 rounded bg-surface-200-800"></div>
@@ -1763,7 +1812,7 @@
 												</td>
 											{/each}
 											{#if displayActions}
-												<td class="text-end {regionCell}"></td>
+												<td class="text-end {regionCell} max-lg:hidden"></td>
 											{/if}
 										</tr>
 									{/each}
@@ -1851,7 +1900,7 @@
 		{/if}
 
 		<footer
-			class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 p-2 sticky bottom-0 z-10 bg-surface-50-950 border-t border-surface-200-800"
+			class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 p-2 sticky max-lg:static bottom-0 z-10 bg-surface-50-950 border-t border-surface-200-800"
 		>
 			{#if rowCount && pagination}
 				<RowCount {handler} />

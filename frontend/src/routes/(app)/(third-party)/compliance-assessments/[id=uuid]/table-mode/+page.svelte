@@ -897,7 +897,7 @@
 	<div class="card px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg w-full h-full space-y-3">
 		{#if !questionnaireOnly}
 			<div
-				class="sticky z-20 -mx-6 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 py-2.5 backdrop-blur"
+				class="sticky z-20 -mx-6 max-lg:-mx-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 max-lg:px-3 py-2.5 backdrop-blur"
 				style="top: {stickyTop}px"
 				bind:clientHeight={headerHeight}
 			>

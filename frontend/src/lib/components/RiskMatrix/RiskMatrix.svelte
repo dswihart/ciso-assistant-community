@@ -94,7 +94,7 @@
 {#snippet xAxisHeadersSnippet()}
 	{#each xAxisHeaders as xHeader, j}
 		<div
-			class="flex flex-col items-center justify-center bg-surface-200-800 min-h-20 border-dotted border-black border-2 text-center p-1 {classesCellText(
+			class="flex flex-col items-center justify-center bg-surface-200-800 min-h-20 max-lg:min-h-14 max-lg:text-xs border-dotted border-black border-2 text-center p-1 {classesCellText(
 				xHeader.hexcolor
 			)}"
 			style={xHeader.hexcolor ? `background: ${xHeader.hexcolor}` : ''}
@@ -141,7 +141,7 @@
 {:else}
 	<div class="flex flex-row items-center">
 		<div
-			class="flex font-semibold text-xl -rotate-90 whitespace-nowrap mx-auto"
+			class="flex font-semibold text-xl max-lg:text-sm -rotate-90 whitespace-nowrap mx-auto"
 			data-testid="y-label"
 		>
 			{yAxisLabel}
@@ -150,7 +150,7 @@
 		<div class="flex flex-col w-full">
 			{#if flipVertical}
 				<div
-					class="flex font-semibold text-xl items-center justify-center p-2 mt-1"
+					class="flex font-semibold text-xl max-lg:text-sm items-center justify-center p-2 mt-1"
 					data-testid="x-label-flipped"
 				>
 					{xAxisLabel}
@@ -168,7 +168,7 @@
 				{#each finalMatrix as row, i}
 					{@const yHeader = yAxisHeaders[finalMatrix.length - 1 - i]}
 					<div
-						class="flex flex-col items-center min-h-20 justify-center bg-surface-200-800 border-dotted border-black border-2 text-center p-1 {classesCellText(
+						class="flex flex-col items-center min-h-20 max-lg:min-h-14 max-lg:text-xs justify-center bg-surface-200-800 border-dotted border-black border-2 text-center p-1 {classesCellText(
 							yHeader.hexcolor
 						)}"
 						style={yHeader.hexcolor ? `background: ${yHeader.hexcolor}` : ''}
@@ -218,7 +218,7 @@
 			</div>
 			{#if !flipVertical}
 				<div
-					class="flex font-semibold text-xl items-center justify-center p-2 mt-1"
+					class="flex font-semibold text-xl max-lg:text-sm items-center justify-center p-2 mt-1"
 					data-testid="x-label"
 				>
 					{xAxisLabel}

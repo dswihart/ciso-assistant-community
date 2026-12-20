@@ -192,7 +192,7 @@
 </script>
 
 <Tabs value={group} onValueChange={(e) => handleTabChange(e.value)}>
-	<Tabs.List>
+	<Tabs.List class="max-lg:overflow-x-auto max-lg:flex-nowrap max-lg:*:shrink-0 max-lg:*:whitespace-nowrap">
 		<Tabs.Trigger value="summary">{m.summary()}</Tabs.Trigger>
 		<Tabs.Trigger value="governance">{m.governance()}</Tabs.Trigger>
 		<Tabs.Trigger value="risk">{m.risk()}</Tabs.Trigger>

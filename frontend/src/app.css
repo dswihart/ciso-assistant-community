@@ -9,6 +9,7 @@
 */
 @import '../ciso-theme.css';
 @import '@skeletonlabs/skeleton-svelte';
+@import './lib/styles/mobile.css';
 
 @source './**/*.{html,js,svelte,ts}';
 

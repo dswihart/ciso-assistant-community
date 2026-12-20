@@ -1403,7 +1403,7 @@
 		</div>
 	</div>
 	<div class="card px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg">
-		<div class="flex flex-row items-center font-semibold justify-between">
+		<div class="flex flex-row items-center font-semibold justify-between max-lg:flex-wrap max-lg:gap-2">
 			<div>
 				<span class="h4">{m.associatedRequirements()}</span>
 				<span class="badge bg-violet-400 text-white ml-1 rounded-xl">
@@ -1416,7 +1416,7 @@
 					{/if}
 				</span>
 			</div>
-			<div class="flex items-center gap-2">
+			<div class="flex items-center gap-2 max-lg:flex-wrap">
 				{#if treeViewNodes}
 					<TreeExpandCollapseToggle nodes={treeViewNodes} bind:expandedNodes />
 					<ExcludeNotApplicableRequirements

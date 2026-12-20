@@ -1,16 +1,18 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import SideBarFooter from './SideBarFooter.svelte';
 	import SideBarHeader from './SideBarHeader.svelte';
 	import SideBarNavigation from './SideBarNavigation.svelte';
 	import SideBarToggle from './SideBarToggle.svelte';
-	import { writable } from 'svelte/store';
+	import { writable, get } from 'svelte/store';
+	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { mobileNavOpen, mobileNavTrigger } from './mobileNav.js';
 
 	import { getCookie, setCookie } from '#lib/utils/cookies.js';
 	import { driverInstance, tableHandlers, getStartedTrigger } from '#lib/utils/stores.js';
 	import { m } from '#paraglide/messages.js';
 
-	import { refreshAll } from '$app/navigation';
+	import { refreshAll, afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import FirstLoginModal from '#lib/components/Modals/FirstLoginModal.svelte';
 	import { breadcrumbs, goto } from '#lib/utils/breadcrumbs.js';
@@ -291,6 +293,8 @@
 	}
 
 	function triggerVisit() {
+		// Below lg the nav lives in an off-canvas drawer: open it so the tour targets are visible.
+		if (get(isBelowLg)) mobileNavOpen.set(true);
 		const translatedSteps = steps;
 		const driverObj = driver({
 			showProgress: true,
@@ -324,13 +328,68 @@
 	});
 
 	let classesSidebarOpen = $derived((open: boolean) => (open ? '' : '-ml-56 pointer-events-none'));
+
+	// ---- Off-canvas drawer below lg (desktop `open` state is untouched) ----
+	let asideEl: HTMLElement | undefined = $state();
+	let wasMobileOpen = false;
+
+	function closeMobileNav() {
+		mobileNavOpen.set(false);
+	}
+
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && $mobileNavOpen && !e.defaultPrevented) closeMobileNav();
+	}
+
+	// Close on route change, unless the guided tour is running (it drives the sidebar).
+	afterNavigate(() => {
+		if ($mobileNavOpen && !$driverInstance?.isActive()) closeMobileNav();
+	});
+
+	// Leaving the mobile layout (resize/rotate) must not leave the drawer state or scroll lock behind.
+	$effect(() => {
+		if (!$isBelowLg && $mobileNavOpen) closeMobileNav();
+	});
+
+	// Body scroll lock + focus management while the drawer is open.
+	$effect(() => {
+		const isOpen = $mobileNavOpen && $isBelowLg;
+		if (isOpen) {
+			const prevOverflow = document.body.style.overflow;
+			document.body.style.overflow = 'hidden';
+			tick().then(() => {
+				asideEl?.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus();
+			});
+			wasMobileOpen = true;
+			return () => {
+				document.body.style.overflow = prevOverflow;
+			};
+		}
+		if (wasMobileOpen) {
+			wasMobileOpen = false;
+			$mobileNavTrigger?.focus();
+		}
+	});
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} />
+
 <div data-testid="sidebar" class="sidebar">
+	{#if $mobileNavOpen && $isBelowLg}
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div
+			class="lg:hidden fixed inset-0 z-[55] bg-black/50"
+			data-testid="sidebar-backdrop"
+			onclick={closeMobileNav}
+		></div>
+	{/if}
 	<aside
-		class="flex w-64 shadow transition-all duration-300 fixed h-screen overflow-visible top-0 left-0 z-20 {classesSidebarOpen(
-			open
-		)}"
+		bind:this={asideEl}
+		id="app-sidebar"
+		inert={$isBelowLg && !$mobileNavOpen}
+		class="flex w-64 shadow transition-all duration-300 fixed h-screen overflow-visible top-0 left-0 z-20 max-lg:w-[min(18rem,85vw)] max-lg:h-dvh max-lg:z-[60] max-lg:ml-0 max-lg:pointer-events-auto {$mobileNavOpen
+			? 'max-lg:translate-x-0'
+			: 'max-lg:-translate-x-full'} {classesSidebarOpen(open)}"
 	>
 		<nav class="flex-1 flex flex-col overflow-y-auto overflow-x-hidden bg-surface-50-950 py-4 px-3">
 			<SideBarHeader />

@@ -481,7 +481,7 @@
 	</div>
 
 	<!-- Kanban Board -->
-	<div class="flex-1 overflow-auto">
+	<div class="flex-1 overflow-auto max-lg:snap-x max-lg:snap-proximity">
 		<div class="min-w-max">
 			<!-- Column Headers -->
 			<div class="flex sticky top-0 z-10 bg-surface-100-900 pb-2">
@@ -494,7 +494,7 @@
 				</div>
 				{#each statusColumns as column}
 					{@const count = getStatusCount(column.id)}
-					<div class="w-64 flex-shrink-0 px-2">
+					<div class="w-64 max-lg:snap-start flex-shrink-0 px-2">
 						<div
 							class="h-10 flex items-center justify-center gap-2 font-semibold rounded-t-lg {column.color} border-t-2 {column.borderColor} {column.headerText}"
 						>
@@ -541,7 +541,7 @@
 							<!-- Collapsed summary: real counts, no cards fetched yet -->
 							{#each statusColumns as column}
 								{@const count = lane.perStatus[column.id] ?? 0}
-								<div class="w-64 flex-shrink-0 px-2 flex items-center justify-center">
+								<div class="w-64 max-lg:snap-start flex-shrink-0 px-2 flex items-center justify-center">
 									{#if count > 0}
 										<span class="text-xs font-medium {column.headerText}">
 											{count}
@@ -562,7 +562,7 @@
 								{@const cellTotal = lane.perStatus[column.id] ?? 0}
 								{@const hiddenInCell = Math.max(0, cellTotal - controls.length)}
 								<div
-									class="w-64 flex-shrink-0 px-2"
+									class="w-64 max-lg:snap-start flex-shrink-0 px-2"
 									ondragenter={(e) => handleDragEnter(e, column.id, folder.id)}
 									ondragover={handleDragOver}
 									ondragleave={(e) => handleDragLeave(e, column.id, folder.id)}
