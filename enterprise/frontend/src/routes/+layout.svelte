@@ -97,6 +97,11 @@
 	// Empty when none is uploaded or hidden from this viewer: serve the static
 	// icon instead of asking the backend for a favicon it would 404 on.
 	const customFavicon = $derived(Boolean(clientSettings?.settings?.favicon));
+	// Name and icon of the installed app. iOS reads these tags, Android the manifest.
+	const appName = $derived(clientSettings?.settings?.name || 'CISO Assistant');
+	const appIconVersion = $derived(
+		clientSettings?.settings?.logo_hash || clientSettings?.settings?.favicon_hash || ''
+	);
 	// let favicon = $state($faviconB64?.hash ? `data:${$faviconB64?.mimeType};base64, ${$faviconB64?.data}` : undefined);
 	// let faviconHash = $derived(clientSettings?.settings?.favicon_hash);
 	//
@@ -142,6 +147,12 @@
 			: 'image/x-icon'}
 		href={customFavicon ? '/favicon' : '/favicon.ico'}
 	/>
+	<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials" />
+	<link
+		rel="apple-touch-icon"
+		href={appIconVersion ? `/app-icon/180?v=${appIconVersion}` : '/icons/apple-touch-icon.png'}
+	/>
+	<meta name="apple-mobile-web-app-title" content={appName} />
 </svelte:head>
 
 <Modal components={modalRegistry} />

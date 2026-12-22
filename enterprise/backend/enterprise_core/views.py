@@ -66,6 +66,7 @@ from core.models import (
 )
 from global_settings.models import GlobalSettings
 from resilience.models import BusinessImpactAnalysis
+from .app_icons import VARIANTS, get_icon, icon_version
 from .models import ClientSettings, LogEntryAction
 from .serializers import (
     ClientSettingsReadSerializer,
@@ -184,6 +185,39 @@ class ClientSettingsViewSet(BaseModelViewSet):
         return Response(
             {"data": instance.favicon_base64, "mime_type": instance.favicon_mime_type}
         )
+
+    @action(
+        methods=["get"],
+        detail=False,
+        url_path="app-identity",
+        permission_classes=[AllowAny],
+    )
+    def app_identity(self, request):
+        """Name and icon version of the installed web app, when this viewer may see them."""
+        instance = ClientSettings.objects.get()
+        if not (instance.show_images_unauthenticated or request.user.is_authenticated):
+            return Response({"name": "", "icon_version": None})
+        return Response({"name": instance.name, "icon_version": icon_version(instance)})
+
+    @action(
+        methods=["get"],
+        detail=False,
+        url_path="app-icon/(?P<variant>[a-z0-9-]+)",
+        permission_classes=[AllowAny],
+    )
+    def app_icon(self, request, variant):
+        instance = ClientSettings.objects.get()
+        show_data = (
+            instance.show_images_unauthenticated or request.user.is_authenticated
+        )
+        icon = (
+            get_icon(instance, variant) if show_data and variant in VARIANTS else None
+        )
+        if not icon:
+            return Response(
+                {"error": "No app icon available"}, status=status.HTTP_404_NOT_FOUND
+            )
+        return Response({"data": icon, "mime_type": "image/png"})
 
     def handle_file_upload(self, request, pk, field_name):
         # Raises 403/404 before anything is read; the blanket except below must

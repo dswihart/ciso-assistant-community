@@ -114,7 +114,13 @@
 	});
 </script>
 
-<svelte:head><link rel="icon" href="/favicon.ico" /></svelte:head>
+<svelte:head>
+	<link rel="icon" href="/favicon.ico" />
+	<!-- Identity of the installed app. The enterprise layout replaces it with the client's own. -->
+	<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+	<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+	<meta name="apple-mobile-web-app-title" content="CISO Assistant" />
+</svelte:head>
 <Dialog components={modalRegistry} />
 <!-- offset clears the ChatWidget button (fixed bottom-6 right-6, 56px) -->
 <Toaster position="bottom-right" offset={{ bottom: 96, right: 24 }} visibleToasts={3} gap={10} />

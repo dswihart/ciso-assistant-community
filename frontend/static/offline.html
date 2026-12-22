@@ -4,10 +4,10 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content="#4f46e5" />
-		<title>Offline - CISO Assistant</title>
+		<title>Offline</title>
 		<style>
 			:root {
-				color-scheme: light dark;
+				color-scheme: light;
 			}
 			body {
 				margin: 0;
@@ -50,18 +50,33 @@
 				border-radius: 0.5rem;
 				cursor: pointer;
 			}
-			@media (prefers-color-scheme: dark) {
-				body {
-					background: #0f1624;
-					color: #f8fafc;
-				}
+			:root.dark {
+				color-scheme: dark;
+			}
+			:root.dark body {
+				background: #0f1624;
+				color: #f8fafc;
 			}
 		</style>
+		<script>
+			// Same theme choice as app.html
+			(function () {
+				var theme = 'system';
+				try {
+					theme = localStorage.getItem('ciso-theme') || 'system';
+				} catch (e) {}
+				var isDark =
+					theme === 'dark' ||
+					(theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+				if (isDark) document.documentElement.classList.add('dark');
+				document.querySelector('meta[name="theme-color"]').content = isDark ? '#0f1624' : '#f8fafc';
+			})();
+		</script>
 	</head>
 	<body>
 		<main>
 			<h1>You are offline</h1>
-			<p>CISO Assistant needs a network connection. Check your connection and try again.</p>
+			<p>This app needs a network connection. Check your connection and try again.</p>
 			<button type="button" onclick="location.reload()">Retry</button>
 		</main>
 	</body>
