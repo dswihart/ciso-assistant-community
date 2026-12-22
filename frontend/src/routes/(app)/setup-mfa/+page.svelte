@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { m } from '#paraglide/messages.js';
-	import SuperForm from '#lib/components/Forms/Form.svelte';
-	import OTPInput from '#lib/components/Forms/OTP/OTPInput.svelte';
 	import QR from '@svelte-put/qr/svg/QR.svelte';
-	import { zod4 as zod } from 'sveltekit-superforms/adapters';
-	import { activateTOTPSchema } from '#lib/utils/schemas.js';
 	import { startRegistration } from '@simplewebauthn/browser';
-	import { refreshAll } from '$app/navigation';
+	import { tick } from 'svelte';
+	import { applyAction, deserialize, enhance, type SubmitFunction } from '$app/forms';
+	import AskAgain from './AskAgain.svelte';
+	import CopyButton from './CopyButton.svelte';
+	import RecoveryCodes from './RecoveryCodes.svelte';
+	import { choice, code, field, focusMark, mainButton, problem, quietButton } from './look';
 
-	let { data } = $props();
+	let { data, form } = $props();
 
 	type SetupMethod = 'choose' | 'totp' | 'webauthn';
 	let method: SetupMethod = $state('choose');
@@ -17,8 +18,64 @@
 	let webAuthnError: string | null = $state(null);
 	let webAuthnLoading = $state(false);
 
+	let busy = $state(false);
+	let notReached = $state(false);
+	let codeError: string | undefined = $state();
+
+	/** What the server wants to see once more, before anything else. */
+	const proof = $derived(form?.proof ?? data.proof);
+	/** Set after the last step. Null when the server does not show the codes. */
+	const codes = $derived(form?.recoveryCodes);
+
+	const step = $derived(codes !== undefined ? 3 : method === 'choose' ? 1 : 2);
+	const title = $derived.by(() => {
+		if (step === 3) return m.forkMfaCodesTitle();
+		if (proof) return proof === 'password' ? m.forkMfaPasswordTitle() : m.forkMfaRecoveryTitle();
+		if (method === 'choose') return m.forkMfaChoose();
+		return method === 'totp' ? m.forkMfaScanTitle() : m.addSecurityKey();
+	});
+
+	// The focus follows the steps, so that everybody notices the change.
+	let heading: HTMLElement | undefined = $state();
+	let shown = '';
+	$effect(() => {
+		if (shown && shown !== title) heading?.focus();
+		shown = title;
+	});
+
+	const submit: SubmitFunction = ({ action, cancel }) => {
+		if (busy) return cancel();
+		busy = true;
+		return async ({ result, update, formElement }) => {
+			notReached = result.type === 'error';
+			codeError = result.type === 'failure' ? result.data?.form?.errors?.code?.[0] : undefined;
+			if (!notReached) {
+				// Loading again makes a new secret, so it must not happen while the old one is in use.
+				const refreshAll = action.search === '?/prove' && method !== 'totp';
+				await update({ refreshAll, navigate: false, reset: false });
+			}
+			busy = false;
+			await tick();
+			const wrong = formElement.querySelector<HTMLInputElement>('[aria-invalid="true"]');
+			wrong?.focus();
+			wrong?.select();
+		};
+	};
+
+	function typed({ currentTarget: input }: { currentTarget: HTMLInputElement }) {
+		input.value = input.value.replace(/\D/g, '').slice(0, 6);
+		if (input.value.length === 6) input.form?.requestSubmit();
+	}
+
+	function back() {
+		method = 'choose';
+		codeError = undefined;
+		webAuthnError = null;
+		notReached = false;
+	}
+
 	async function handleWebAuthnRegister() {
-		if (!data.webauthnCreationOptions) return;
+		if (!data.webauthnCreationOptions || webAuthnLoading) return;
 		webAuthnError = null;
 		webAuthnLoading = true;
 
@@ -36,18 +93,12 @@
 				body: formData
 			});
 
-			if (response.status === 303) {
-				const location = response.headers.get('location');
-				window.location.href = location || '/';
-				return;
+			const result = deserialize(await response.text());
+			if (result.type === 'error' || (result.type === 'failure' && !result.data?.proof)) {
+				webAuthnError = m.webAuthnError();
+			} else {
+				await applyAction(result);
 			}
-
-			if (response.ok) {
-				window.location.href = '/';
-				return;
-			}
-
-			webAuthnError = m.webAuthnError();
 		} catch (err: any) {
 			if (err.name === 'NotAllowedError') {
 				webAuthnError = m.webAuthnCancelled();
@@ -61,133 +112,152 @@
 	}
 </script>
 
-<div class="flex items-center justify-center min-h-screen bg-surface-100 p-4">
-	<div class="card bg-surface-50 p-8 shadow-xl space-y-6 overflow-hidden max-w-3xl">
-		<header class="text-center space-y-4">
-			<i class="fa-solid fa-shield-halved text-4xl text-primary-500"></i>
-			<h2 class="h2 font-bold">{m.setupMfa()}</h2>
-			<p class="text-surface-600">{m.mfaRequiredByAdmin()}</p>
-		</header>
+{#snippet backButton()}
+	<button type="button" class={quietButton} onclick={back}>
+		<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+		{m.back()}
+	</button>
+{/snippet}
 
-		{#if method === 'choose'}
-			<div class="flex flex-col sm:flex-row gap-4 justify-center">
-				<button
-					class="card p-6 bg-inherit hover:bg-surface-200 cursor-pointer flex flex-col items-center space-y-3 flex-1"
-					onclick={() => (method = 'totp')}
-				>
-					<i class="fa-solid fa-mobile-screen-button text-3xl text-primary-500"></i>
-					<h4 class="h4 font-medium">{m.authenticatorApp()}</h4>
-					<p class="text-sm text-surface-600 text-center">{m.authenticatorAppDescription()}</p>
-				</button>
-
-				{#if data.webauthnCreationOptions}
-					<button
-						class="card p-6 bg-inherit hover:bg-surface-200 cursor-pointer flex flex-col items-center space-y-3 flex-1"
-						onclick={() => (method = 'webauthn')}
-					>
-						<i class="fa-solid fa-fingerprint text-3xl text-primary-500"></i>
-						<h4 class="h4 font-medium">{m.securityKeys()}</h4>
-						<p class="text-sm text-surface-600 text-center">{m.securityKeyDescription()}</p>
-					</button>
-				{/if}
-			</div>
-		{:else if method === 'totp'}
-			<div class="flex flex-col md:flex-row gap-8">
-				<div class="flex flex-col space-y-4 items-center min-w-0 max-w-xs">
-					<h4 class="h4">{m.step({ number: 1 })}</h4>
-					<p class="text-surface-900 text-center">{m.authenticatorAppDescription()}</p>
-					{#if data.totp?.totp_url}
-						<div class="bg-white p-3 rounded-container">
-							<QR
-								data={data.totp.totp_url.replace(
-									/issuer=[^&]+/,
-									'issuer=' + encodeURIComponent('CISO Assistant')
-								)}
-								moduleFill="black"
-								anchorInnerFill="black"
-								anchorOuterFill="black"
-								width="250"
-								height="250"
-							/>
-						</div>
-
-						<div class="flex items-center justify-center w-full space-x-2">
-							<hr class="w-32 bg-surface-200-800 border-0" />
-							<span class="text-surface-600-400 text-sm">{m.or()}</span>
-							<hr class="w-32 bg-surface-200-800 border-0" />
-						</div>
-
-						<div>
-							<p class="text-center text-surface-900-100">{m.enterTOTPCodeManually()}</p>
-							<p class="text-center font-mono text-sm break-all text-surface-900-100">
-								{data.totp.secret}
-							</p>
-						</div>
-					{/if}
-				</div>
-
-				<div class="hidden md:block w-px bg-surface-300 self-stretch"></div>
-
-				<div class="flex flex-col space-y-4 items-center min-w-0 self-center">
-					<h4 class="h4">{m.step({ number: 2 })}</h4>
-					<p class="text-surface-900 text-center">{m.enterCodeGeneratedByApp()}</p>
-					<SuperForm
-						dataType="json"
-						action="?/activateTOTP"
-						data={data.activateTOTPForm}
-						validators={zod(activateTOTPSchema)}
-						class="p-4 space-y-4 rounded-container w-full"
-						validationMethod="onsubmit"
-					>
-						{#snippet children({ form })}
-							<OTPInput {form} field="code" />
-							<button
-								class="btn preset-filled-primary-500 w-full"
-								data-testid="activate-totp-confirm-button"
-								type="submit">{m.enableTOTP()}</button
-							>
-						{/snippet}
-					</SuperForm>
-				</div>
-			</div>
-			<button class="btn hover:underline text-sm" onclick={() => (method = 'choose')}>
-				<i class="fa-solid fa-arrow-left mr-1"></i>
-				{m.back()}
-			</button>
-		{:else if method === 'webauthn'}
-			<div class="flex flex-col items-center space-y-6">
-				<i class="fa-solid fa-fingerprint text-5xl text-primary-500"></i>
-				<p class="text-surface-900 text-center max-w-md">{m.securityKeyDescription()}</p>
-				<label class="label w-full max-w-xs">
-					<span>{m.securityKeyName()}</span>
-					<input
-						class="input"
-						type="text"
-						bind:value={webAuthnName}
-						placeholder="Security Key"
-						maxlength="100"
-					/>
-				</label>
-				{#if webAuthnError}
-					<p class="text-sm text-error-500">{webAuthnError}</p>
-				{/if}
-				<button
-					class="btn preset-filled-primary-500"
-					disabled={webAuthnLoading}
-					onclick={handleWebAuthnRegister}
-				>
-					{#if webAuthnLoading}
-						<i class="fa-solid fa-spinner fa-spin mr-2"></i>
-					{:else}
-						<i class="fa-solid fa-fingerprint mr-2"></i>
-					{/if}
-					{m.addSecurityKey()}
-				</button>
-			</div>
-			<button class="btn hover:underline text-sm" onclick={() => (method = 'choose')}>
-				<i class="fa-solid fa-arrow-left mr-1"></i>
-				{m.back()}
-			</button>
+<div class="card space-y-6 border border-surface-300-700 bg-surface-50-950 p-4 break-words sm:p-8">
+	<header class="space-y-2">
+		<h1 class="text-[1.75rem] leading-snug font-bold">{m.forkMfaTitle()}</h1>
+		{#if step === 1}
+			<p>{m.forkMfaIntro()}</p>
 		{/if}
-	</div>
+	</header>
+
+	<h2 class="{focusMark} text-[1.375rem] leading-snug font-bold" tabindex="-1" bind:this={heading}>
+		{#if !proof}
+			<span class="block text-base font-semibold text-surface-700-300">
+				{m.forkMfaStep({ number: step })}
+			</span>
+		{/if}
+		{title}
+	</h2>
+
+	{#if codes !== undefined}
+		<RecoveryCodes {codes} />
+	{:else if proof}
+		<AskAgain
+			{proof}
+			{submit}
+			codesLeft={data.codesLeft}
+			error={notReached ? m.forkMfaFailed() : form?.proofError}
+		/>
+	{:else if method === 'choose'}
+		<div class="flex flex-col gap-4 sm:flex-row">
+			<button type="button" class={choice} onclick={() => (method = 'totp')}>
+				<span class="text-lg">
+					<i class="fa-solid fa-mobile-screen-button mr-2" aria-hidden="true"></i>
+					{m.authenticatorApp()}
+				</span>
+				<span class="font-normal">{m.authenticatorAppDescription()}</span>
+			</button>
+
+			{#if data.webauthnCreationOptions}
+				<button type="button" class={choice} onclick={() => (method = 'webauthn')}>
+					<span class="text-lg">
+						<i class="fa-solid fa-fingerprint mr-2" aria-hidden="true"></i>
+						{m.securityKeys()}
+					</span>
+					<span class="font-normal">{m.securityKeyDescription()}</span>
+				</button>
+			{/if}
+		</div>
+	{:else if method === 'totp'}
+		{@const error = notReached ? m.forkMfaFailed() : codeError}
+		<div class="flex flex-col gap-6 md:flex-row md:gap-8">
+			{#if data.totp?.totp_url}
+				<!-- White in dark mode too, or a camera cannot read it. -->
+				<div class="h-fit w-fit rounded-base bg-white p-3">
+					<QR
+						data={data.totp.totp_url.replace(
+							/issuer=[^&]+/,
+							'issuer=' + encodeURIComponent('CISO Assistant')
+						)}
+						moduleFill="black"
+						anchorInnerFill="black"
+						anchorOuterFill="black"
+						width="250"
+						height="250"
+						class="h-auto max-w-full"
+						role="img"
+						aria-label={m.forkMfaQrCode()}
+					/>
+				</div>
+			{/if}
+
+			<div class="min-w-0 flex-1 space-y-6">
+				<p>{m.forkMfaScanHelp()}</p>
+				{#if data.totp?.secret}
+					<div class="space-y-2">
+						<p>{m.enterTOTPCodeManually()}</p>
+						<p class={code}>{data.totp.secret.replace(/(.{4})(?=.)/g, '$1 ')}</p>
+						<CopyButton text={data.totp.secret} />
+					</div>
+				{/if}
+
+				<form method="POST" action="?/activateTOTP" class="space-y-2" use:enhance={submit}>
+					<label class="font-semibold" for="code">{m.forkMfaCodeLabel()}</label>
+					<p id="code-help">{m.forkMfaCodeHelp()}</p>
+					<input
+						id="code"
+						class="{field} {code} max-w-48"
+						type="text"
+						name="code"
+						inputmode="numeric"
+						autocomplete="one-time-code"
+						pattern="[0-9]{'{6}'}"
+						required
+						aria-describedby={error ? 'code-help code-error' : 'code-help'}
+						aria-invalid={!!error}
+						oninput={typed}
+					/>
+					{#if error}
+						<p id="code-error" class={problem} role="alert">{error}</p>
+					{/if}
+					<button class={mainButton} data-testid="activate-totp-confirm-button" type="submit">
+						{#if busy}
+							<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+						{/if}
+						{m.confirm()}
+					</button>
+				</form>
+			</div>
+		</div>
+		{@render backButton()}
+	{:else if method === 'webauthn'}
+		<p>{m.securityKeyDescription()}</p>
+		<div class="max-w-md space-y-1">
+			<label class="font-semibold" for="key-name">{m.securityKeyName()}</label>
+			<input
+				id="key-name"
+				class={field}
+				type="text"
+				bind:value={webAuthnName}
+				placeholder="Security Key"
+				maxlength="100"
+			/>
+		</div>
+		{#if webAuthnError}
+			<p class={problem} role="alert">{webAuthnError}</p>
+		{/if}
+		<div class="flex flex-wrap gap-2">
+			<button
+				type="button"
+				class={mainButton}
+				aria-disabled={webAuthnLoading}
+				onclick={handleWebAuthnRegister}
+			>
+				{#if webAuthnLoading}
+					<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+				{:else}
+					<i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
+				{/if}
+				{m.addSecurityKey()}
+			</button>
+			{@render backButton()}
+		</div>
+	{/if}
 </div>
