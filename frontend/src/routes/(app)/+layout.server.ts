@@ -2,6 +2,7 @@ import type { LayoutServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
 import { loadFlash } from 'sveltekit-flash-message/server';
 import { countOpenTasks } from '#lib/utils/vendorTasks.js';
+import { isRefused } from './setup-mfa/second-factor';
 
 const loginPageRegex = /^[a-zA-Z0-9]+:\/\/[^\/]+\/login\/?.*$/;
 
@@ -11,18 +12,17 @@ export const load = loadFlash(async ({ fetch, locals, url, cookies, request }) =
 		redirect(302, `/login?next=${url.pathname}`);
 	}
 
-	const [settings, featureflags] = await Promise.all([
+	const [settings, featureflags, refused] = await Promise.all([
 		locals.getSettings(),
-		locals.getFeatureFlags()
+		locals.getFeatureFlags(),
+		isRefused(fetch)
 	]);
 
+	// Nobody is exempt, also no administrator and no SSO user. The path is read last: a layout
+	// that has read it loads again on every navigation.
 	if (
 		user &&
-		settings?.enforce_mfa &&
-		!user.has_mfa_enabled &&
-		!user.is_superuser &&
-		user.is_local &&
-		!user.is_sso &&
+		(refused || (settings?.enforce_mfa && !user.has_mfa_enabled)) &&
 		!url.pathname.startsWith('/setup-mfa') &&
 		!url.pathname.startsWith('/reauthenticate')
 	) {

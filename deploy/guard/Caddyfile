@@ -1,0 +1,26 @@
+# The proxy of the local install (AD-17). It sends everything to the frontend, nothing to the backend.
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+# The second name is this PC in Tailscale, when .env sets it. Tailscale itself passes the requests
+# on to localhost, so the port stays closed for other devices.
+https://localhost:{$PORT}, https://{$TAILNET_NAME}:{$PORT} {
+	tls internal
+	encode zstd gzip
+	header {
+		# Browsers ignore this one for localhost. It counts as soon as the app has a real name.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		# Other websites never learn which page a link came from.
+		Referrer-Policy "same-origin"
+		# Pictures and embedded files come from the app itself, and no other site can frame it.
+		Content-Security-Policy "img-src 'self' data: blob:; object-src 'self' blob:; base-uri 'self'; frame-ancestors 'self'"
+		# Last, so that no header stands in the answer twice.
+		defer
+	}
+	reverse_proxy frontend:3000
+}

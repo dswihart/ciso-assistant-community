@@ -6,9 +6,21 @@ import { setError, superValidate } from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { safeTranslate } from '#lib/utils/i18n.js';
 import { m } from '#paraglide/messages.js';
-import { setFlash } from 'sveltekit-flash-message/server';
+import {
+	isRefused,
+	prove,
+	readRecoveryCodes,
+	reason,
+	wantedProof,
+	type Proof
+} from './second-factor';
 
 export const load: PageServerLoad = async (event) => {
+	// This page has its own frame (+layout@.svelte), so the check of the (app) layout does not run.
+	const user = await event.locals.getUser();
+	if (!user) redirect(302, '/login?next=/setup-mfa');
+	event.setHeaders({ 'cache-control': 'no-store' }); // the page shows the secret
+
 	const authenticatorsEndpoint = `${ALLAUTH_API_URL}/account/authenticators`;
 	const authenticatorsResponse = await event
 		.fetch(authenticatorsEndpoint)
@@ -18,7 +30,9 @@ export const load: PageServerLoad = async (event) => {
 		const authenticators = authenticatorsResponse.data;
 		if (
 			Array.isArray(authenticators) &&
-			authenticators.some((auth) => auth.type === 'totp' || auth.type === 'webauthn')
+			authenticators.some((auth) => auth.type === 'totp' || auth.type === 'webauthn') &&
+			// The (app) layout asks the same, so the two never send a person in circles.
+			!(await isRefused(event.fetch))
 		) {
 			redirect(302, '/');
 		}
@@ -29,6 +43,7 @@ export const load: PageServerLoad = async (event) => {
 	const totp = totpResponse.meta;
 
 	let webauthnCreationOptions = null;
+	let proof: Proof | undefined;
 	try {
 		const webauthnEndpoint = `${ALLAUTH_API_URL}/account/authenticators/webauthn`;
 		const webauthnRes = await event.fetch(webauthnEndpoint);
@@ -37,16 +52,20 @@ export const load: PageServerLoad = async (event) => {
 			webauthnCreationOptions = webauthnData.data?.creation_options ?? null;
 		}
 	} catch (err) {
-		if (isRedirect(err)) throw err;
-		console.error('Could not fetch WebAuthn creation options');
+		if (isRedirect(err)) proof = wantedProof(err);
+		else console.error('Could not fetch WebAuthn creation options');
 	}
 
-	const activateTOTPForm = await superValidate(zod(activateTOTPSchema));
 	const registerWebAuthnForm = await superValidate(zod(registerWebAuthnSchema));
 
 	return {
+		proof,
+		// For a person who has nothing but recovery codes.
+		codesLeft: authenticatorsResponse.data?.find?.(
+			(auth: { type: string }) => auth.type === 'recovery_codes'
+		)?.unused_code_count as number | undefined,
+		preferences: user.preferences,
 		totp,
-		activateTOTPForm,
 		webauthnCreationOptions,
 		registerWebAuthnForm,
 		title: m.setupMfa()
@@ -54,6 +73,7 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
+	prove,
 	activateTOTP: async (event) => {
 		const formData = await event.request.formData();
 		if (!formData) return fail(400, { error: 'No form data' });
@@ -67,16 +87,16 @@ export const actions: Actions = {
 			body: JSON.stringify(form.data)
 		};
 
-		const response = await event.fetch(endpoint, requestInitOptions);
-		const data = await response.json();
+		let data;
+		try {
+			data = await event.fetch(endpoint, requestInitOptions).then((res) => res.json());
+		} catch (err) {
+			return fail(401, { form, proof: wantedProof(err) });
+		}
 
 		if (data.status !== 200) {
 			console.error('Could not activate TOTP', data);
-			if (Object.hasOwn(data, 'errors')) {
-				data.errors.forEach((error: { param: string; code: string; message: string }) => {
-					setError(form, error.param, error.message);
-				});
-			}
+			setError(form, 'code', reason(data, m.forkMfaCodeWrong()));
 			return fail(data.status, { form });
 		}
 
@@ -92,8 +112,8 @@ export const actions: Actions = {
 			console.error('Error revoking other sessions', error);
 		}
 
-		setFlash({ type: 'success', message: m.successfullyActivatedTOTP() }, event);
-		redirect(302, '/');
+		// The page shows the codes at once. A redirect would lose them.
+		return { recoveryCodes: await readRecoveryCodes(event.fetch) };
 	},
 	registerWebAuthn: async (event) => {
 		const formData = await event.request.formData();
@@ -124,7 +144,8 @@ export const actions: Actions = {
 		try {
 			const res = await event.fetch(endpoint, requestInitOptions);
 			response = await res.json();
-		} catch {
+		} catch (err) {
+			if (isRedirect(err)) return fail(401, { form, proof: wantedProof(err) });
 			return fail(502, { error: 'Could not register WebAuthn credential' });
 		}
 
@@ -150,7 +171,6 @@ export const actions: Actions = {
 			console.error('Error revoking other sessions', error);
 		}
 
-		setFlash({ type: 'success', message: m.successfullyAddedSecurityKey() }, event);
-		redirect(302, '/');
+		return { recoveryCodes: await readRecoveryCodes(event.fetch) };
 	}
 };

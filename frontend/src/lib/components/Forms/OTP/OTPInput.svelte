@@ -141,5 +141,6 @@
 		display: flex;
 		gap: 0.5rem;
 		align-items: center;
+		max-width: calc(100vw - 4rem); /* fork: all boxes fit on a phone */
 	}
 </style>
