@@ -170,7 +170,7 @@
 
 	<!-- Timeline Table -->
 	{#if Array.isArray(data) && data.length > 0}
-		<div class="bg-surface-50-950 shadow-sm overflow-x-auto">
+		<div class="bg-surface-50-950 shadow-sm overflow-x-auto mobile-scroll-fade">
 			<div class="w-full">
 				<table class="min-w-full border-collapse">
 					<thead>
@@ -294,6 +294,26 @@
 
 	thead .sticky-col {
 		z-index: 20;
+	}
+
+	/* Narrow screens: slimmer first column and padding so the time columns stay reachable
+	   (the wrapper scrolls horizontally). */
+	@media screen and (max-width: 1023.98px) {
+		th,
+		td {
+			padding-left: 0.5rem;
+			padding-right: 0.5rem;
+		}
+
+		.sticky-col {
+			min-width: 110px;
+			max-width: 140px;
+		}
+
+		tbody td:not(.sticky-col),
+		thead th:not(.sticky-col) {
+			min-width: 4.5rem;
+		}
 	}
 
 	/* Footer styling */

@@ -3,7 +3,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 
 const SHOTS = process.env.MOBILE_SHOTS_DIR ?? 'tests/mobile/screenshots';
 
-const STATE = 'tests/mobile/.auth/state.json';
+const STATE = process.env.MOBILE_STATE ?? 'tests/mobile/.auth/state.json';
 
 setup('authenticate', async ({ page }) => {
 	const email = process.env.MOBILE_EMAIL;

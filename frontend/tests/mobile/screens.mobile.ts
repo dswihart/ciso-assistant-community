@@ -1,9 +1,10 @@
-import { test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import {
 	CREATE_MODAL_MODELS,
 	DETAIL_SUFFIXES,
+	ENTERPRISE_ROUTES,
 	STATIC_ROUTES,
 	URL_MODELS,
 	slugOf
@@ -43,7 +44,10 @@ function log(info: TestInfo, entry: Record<string, unknown>) {
 }
 
 async function settle(page: Page) {
-	await page.locator('body[data-hydrated="true"]').waitFor({ timeout: 15000 }).catch(() => {});
+	await page
+		.locator('body[data-hydrated="true"]')
+		.waitFor({ timeout: 15000 })
+		.catch(() => {});
 	await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
 	await page.addStyleTag({ content: FREEZE }).catch(() => {});
 }
@@ -54,7 +58,50 @@ async function shoot(page: Page, info: TestInfo, slug: string, fullPage = true) 
 	await page.screenshot({ path: path.join(dir, `${slug}.png`), fullPage });
 }
 
-/** goto + settle + screenshot; never throws. Returns final URL or null. */
+/**
+ * Text and controls cut off at the viewport edge with no way to scroll to them.
+ * The app shell uses overflow-x-clip, so scrollWidth alone cannot see these.
+ */
+async function findClipped(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const vw = document.documentElement.clientWidth;
+		const reachable = (el: Element) => {
+			for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+				const o = getComputedStyle(p).overflowX;
+				if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth) return true;
+			}
+			return false;
+		};
+		const out: string[] = [];
+		for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+			const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim());
+			if (!hasText && !el.matches('button, a, input, select, textarea, canvas')) continue;
+			if (el.closest('#app-sidebar, .sr-only, [inert], svg, .svelte-flow')) continue;
+			const b = el.getBoundingClientRect();
+			if (b.width < 2 || b.height < 2 || (b.right <= vw + 1 && b.left >= -1)) continue;
+			if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+			if (reachable(el)) continue;
+			const cls = (el.getAttribute('class') ?? '').slice(0, 80);
+			const text = (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+			out.push(
+				`${el.tagName.toLowerCase()}[${Math.round(b.left)}..${Math.round(b.right)}] "${text}" .${cls}`
+			);
+			if (out.length >= 12) break;
+		}
+		return out;
+	});
+}
+
+/** These routes redirect a signed-in user to /login on purpose. */
+const LOGIN_REDIRECTS = ['/setup-mfa', '/my-profile/settings'];
+
+/** An expired session redirects every page to /login, which would otherwise pass as a clean page. */
+function assertSignedIn(page: Page, url: string) {
+	if (url.startsWith('/login') || LOGIN_REDIRECTS.includes(url)) return;
+	expect(new URL(page.url()).pathname, `signed out while opening ${url}`).not.toMatch(/^\/login/);
+}
+
+/** goto + settle + screenshot. Page errors are logged; only a lost session or strict mode fails. */
 async function capture(page: Page, info: TestInfo, url: string, slug: string, kind: string) {
 	const issues = watch(page);
 	const entry: Record<string, unknown> = { kind, url, slug };
@@ -63,10 +110,12 @@ async function capture(page: Page, info: TestInfo, url: string, slug: string, ki
 		entry.status = res?.status();
 		await settle(page);
 		entry.finalUrl = page.url().replace(/^https?:\/\/[^/]+/, '');
-		// horizontal overflow in CSS px (0 = fits); recorded, not asserted
+		// horizontal overflow in CSS px (0 = fits); recorded, not asserted.
+		// clientWidth, not innerWidth: mobile Chromium grows innerWidth to fit overflowing content
 		entry.overflowX = await page
-			.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+			.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 			.catch(() => null);
+		entry.clipped = await findClipped(page).catch(() => null);
 		await shoot(page, info, slug);
 		entry.shot = true;
 	} catch (e) {
@@ -82,6 +131,11 @@ async function capture(page: Page, info: TestInfo, url: string, slug: string, ki
 	entry.pageErrors = issues.pageerrors;
 	entry.http5xx = issues.http5xx;
 	log(info, entry);
+	assertSignedIn(page, url);
+	// MOBILE_STRICT=1: fail when text or controls are cut off below lg
+	if (process.env.MOBILE_STRICT && (page.viewportSize()?.width ?? 0) < 1024) {
+		expect(entry.clipped ?? [], `content cut off on ${url}`).toEqual([]);
+	}
 }
 
 async function tryClick(loc: Locator, note: string[]) {
@@ -95,16 +149,37 @@ async function tryClick(loc: Locator, note: string[]) {
 
 const idCache = new Map<string, string | null>();
 
+/** Ask the list endpoint first: an empty list would cost 10s+ of waiting for rows on the page. */
+async function isEmptyList(page: Page, model: string): Promise<boolean> {
+	try {
+		const res = await page.request.get(`/${model}?limit=1`, {
+			headers: { accept: 'application/json' },
+			timeout: 15000
+		});
+		if (!res.ok()) return false;
+		const body = await res.json();
+		return Array.isArray(body?.results) && body.results.length === 0;
+	} catch {
+		return false; // not a JSON list: fall back to reading the page
+	}
+}
+
 async function resolveId(page: Page, model: string): Promise<string | null> {
 	if (idCache.has(model)) return idCache.get(model)!;
+	if (await isEmptyList(page, model)) {
+		idCache.set(model, null);
+		return null;
+	}
 	let id: string | null = null;
 	try {
 		await page.goto(`/${model}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 		await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
 		const links = page.locator(`a[href^="/${model}/"]`);
-		await links.first().waitFor({ timeout: 10000 }).catch(() => {});
-		const hrefs = await links
-			.evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
+		await links
+			.first()
+			.waitFor({ timeout: 10000 })
+			.catch(() => {});
+		const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
 		const re = new RegExp(`^/${model}/(${UUID})`);
 		for (const h of hrefs) {
 			const m = re.exec(h);
@@ -114,9 +189,10 @@ async function resolveId(page: Page, model: string): Promise<string | null> {
 			}
 		}
 	} catch {
-		id = null;
+		return null; // transient failure: not cached, the next test retries
 	}
-	if (id) idCache.set(model, id);
+	assertSignedIn(page, `/${model}`);
+	idCache.set(model, id);
 	return id;
 }
 
@@ -129,7 +205,8 @@ test.describe('lists', () => {
 });
 
 test.describe('static routes', () => {
-	for (const route of STATIC_ROUTES) {
+	const enterprise = process.env.MOBILE_ENTERPRISE ? ENTERPRISE_ROUTES : [];
+	for (const route of [...STATIC_ROUTES, ...enterprise]) {
 		test(`static: ${route}`, async ({ page }, info) => {
 			await capture(page, info, route, `static__${slugOf(route)}`, 'static');
 		});
@@ -163,7 +240,20 @@ test.describe('chrome', () => {
 			await settle(page);
 			await shoot(page, info, 'sidebar__initial', false);
 			const toggle = page.getByTestId('sidebar-toggle-btn');
-			if (await toggle.isVisible().catch(() => false)) {
+			const hamburger = page.getByTestId('sidebar-hamburger-btn');
+			if (await hamburger.isVisible().catch(() => false)) {
+				// below lg: off-canvas drawer, closed with Escape
+				const notes: string[] = [];
+				await tryClick(hamburger, notes);
+				entry.notes = notes;
+				await page.waitForTimeout(600);
+				entry.drawerOpened = (await hamburger.getAttribute('aria-expanded')) === 'true';
+				await shoot(page, info, 'sidebar__after-toggle', false);
+				await page.keyboard.press('Escape');
+				await page.waitForTimeout(600);
+				entry.drawerClosed = (await hamburger.getAttribute('aria-expanded')) === 'false';
+				await shoot(page, info, 'sidebar__after-toggle-2', false);
+			} else if (await toggle.isVisible().catch(() => false)) {
 				const notes: string[] = [];
 				await tryClick(toggle, notes);
 				entry.notes = notes;
@@ -191,10 +281,16 @@ test.describe('chrome', () => {
 test.describe('create modals', () => {
 	for (const model of CREATE_MODAL_MODELS) {
 		test(`modal: ${model}`, async ({ page }, info) => {
-			const entry: Record<string, unknown> = { kind: 'modal', url: `/${model}`, slug: `modal__${model}` };
+			const entry: Record<string, unknown> = {
+				kind: 'modal',
+				url: `/${model}`,
+				slug: `modal__${model}`
+			};
+			let signedOut = false;
 			try {
 				await page.goto(`/${model}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
 				await settle(page);
+				signedOut = page.url().includes('/login');
 				// sidebar starts open on mobile and covers content: close it first
 				const toggle = page.getByTestId('sidebar-toggle-btn');
 				if (await toggle.isVisible().catch(() => false)) {
@@ -218,6 +314,7 @@ test.describe('create modals', () => {
 				await shoot(page, info, `modal__${model}`, false).catch(() => {});
 			}
 			log(info, entry);
+			expect(signedOut, `signed out while opening /${model}`).toBe(false);
 		});
 	}
 });

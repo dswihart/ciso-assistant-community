@@ -17,9 +17,9 @@ interface ThemeAwareChartOptions {
 	compact?: boolean;
 }
 
-const MOBILE_QUERY = '(max-width: 1023.98px)';
+const MOBILE_QUERY = 'screen and (max-width: 1023.98px)';
 
-const isCompactViewport = (): boolean =>
+export const isCompactViewport = (): boolean =>
 	typeof window !== 'undefined' &&
 	typeof window.matchMedia === 'function' &&
 	window.matchMedia(MOBILE_QUERY).matches;
@@ -30,6 +30,8 @@ function compactOption(option: any): any {
 	const tweakLegend = (legend: any) =>
 		legend && legend.show !== false
 			? {
+					itemWidth: 14,
+					itemGap: 8,
 					...legend,
 					type: 'scroll',
 					orient: 'horizontal',
@@ -43,7 +45,12 @@ function compactOption(option: any): any {
 	else if (out.legend) out.legend = tweakLegend(out.legend);
 	if (out.legend && out.grid && !Array.isArray(out.grid)) {
 		const b = out.grid.bottom;
-		out.grid = { ...out.grid, bottom: typeof b === 'number' ? Math.max(b, 48) : 48 };
+		// A centred axis name sits below the tick labels: leave room for it above the legend row.
+		const named = [out.xAxis]
+			.flat()
+			.some((axis: any) => axis?.name && ['middle', 'center'].includes(axis.nameLocation));
+		const min = named ? 80 : 48;
+		out.grid = { ...out.grid, bottom: typeof b === 'number' ? Math.max(b, min) : min };
 	}
 	const tweakAxis = (axis: any) =>
 		axis && axis.type !== 'value'
@@ -55,7 +62,9 @@ function compactOption(option: any): any {
 	}
 	if (Array.isArray(out.series))
 		out.series = out.series.map((se: any) =>
-			se?.type === 'pie' ? { ...se, labelLayout: { hideOverlap: true, ...(se.labelLayout ?? {}) } } : se
+			se?.type === 'pie'
+				? { ...se, labelLayout: { hideOverlap: true, ...(se.labelLayout ?? {}) } }
+				: se
 		);
 	return out;
 }
@@ -70,14 +79,21 @@ export function mountThemeAwareChart(
 	echarts: any,
 	container: HTMLElement,
 	buildOption: () => any,
-	{ rendererOpts = { renderer: 'svg' }, onChart, manageResize = true, compact = true }: ThemeAwareChartOptions = {}
+	{
+		rendererOpts = { renderer: 'svg' },
+		onChart,
+		manageResize = true,
+		compact = true
+	}: ThemeAwareChartOptions = {}
 ): () => void {
 	let dark = isDarkTheme();
 	let chart: any;
 	let firstPaint = true;
+	let builtWidth = 0;
 
 	const init = () => {
 		chart = echarts.init(container, dark ? 'dark' : null, rendererOpts);
+		builtWidth = container.clientWidth;
 		const built = buildOption();
 		const option = {
 			...(compact && isCompactViewport() ? compactOption(built) : built),
@@ -94,7 +110,14 @@ export function mountThemeAwareChart(
 	init();
 	container.setAttribute('data-theme-managed', 'true');
 
-	const resize = () => chart?.resize();
+	const resize = () => {
+		// Compact options may size labels from the container: rebuild when a phone is rotated.
+		const width = container.clientWidth;
+		if (compact && isCompactViewport() && width && Math.abs(width - builtWidth) > 1) {
+			chart.dispose();
+			init();
+		} else chart?.resize();
+	};
 	if (manageResize) window.addEventListener('resize', resize);
 
 	// Containers resize without the window doing so (detail tables, accordions, tabs).
@@ -119,7 +142,10 @@ export function mountThemeAwareChart(
 	observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 	// Crossing the lg breakpoint (rotation, split view) rebuilds so compact tweaks apply/lift.
-	const mq = compact && typeof window.matchMedia === 'function' ? window.matchMedia(MOBILE_QUERY) : undefined;
+	const mq =
+		compact && typeof window.matchMedia === 'function'
+			? window.matchMedia(MOBILE_QUERY)
+			: undefined;
 	const onBreakpoint = () => {
 		chart.dispose();
 		init();

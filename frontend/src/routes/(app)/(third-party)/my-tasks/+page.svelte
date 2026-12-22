@@ -62,8 +62,11 @@
 	{#if !tasks.length}
 		<p class="text-sm text-surface-600-400">{m.noTaskTemplates()}</p>
 	{:else}
-		<div class="overflow-x-auto">
-			<table class="w-full text-sm" data-testid="my-tasks-table">
+		<div class="overflow-x-auto mobile-scroll-fade">
+			<table
+				class="w-full text-sm max-lg:min-w-[36rem] max-lg:[&_td]:pr-3 max-lg:[&_th]:pr-3"
+				data-testid="my-tasks-table"
+			>
 				<thead class="text-surface-600-400 border-b border-surface-200-800">
 					<tr>
 						<th class="text-left font-medium py-2">{m.name()}</th>
@@ -94,7 +97,7 @@
 									--
 								{/each}
 							</td>
-							<td class="py-2">{due(task) ?? '--'}</td>
+							<td class="py-2 max-lg:whitespace-nowrap">{due(task) ?? '--'}</td>
 							<td class="py-2">
 								{#if task.status}
 									<select

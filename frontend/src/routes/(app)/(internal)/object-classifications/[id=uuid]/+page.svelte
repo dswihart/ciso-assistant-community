@@ -207,7 +207,7 @@
 		<ul class="space-y-1.5">
 			{#each levels as l, i (l.id)}
 				<li
-					class="flex items-center gap-3 rounded-lg border border-surface-200-800 bg-surface-100-900/50 px-3 py-2 {l.is_visible
+					class="flex max-lg:flex-wrap items-center gap-3 rounded-lg border border-surface-200-800 bg-surface-100-900/50 px-3 py-2 {l.is_visible
 						? ''
 						: 'opacity-50'}"
 				>
@@ -243,12 +243,14 @@
 						>
 					{:else}
 						<span
-							class="inline-flex min-w-24 items-center justify-center rounded px-2 py-1 text-xs font-semibold uppercase ring-1 ring-black/10"
+							class="inline-flex min-w-24 max-lg:min-w-0 items-center justify-center rounded px-2 py-1 text-xs font-semibold uppercase ring-1 ring-black/10"
 							style="background:{l.hexcolor || '#64748b'};color:{isDark(l.hexcolor)
 								? '#fff'
 								: '#0f172a'}">{l.abbreviation || l.name}</span
 						>
-						<span class="flex-1 truncate text-sm">{l.name || l.label}</span>
+						<span class="flex-1 truncate max-lg:whitespace-normal max-lg:basis-full text-sm"
+							>{l.name || l.label}</span
+						>
 						{#if canEdit}
 							<button
 								class="text-surface-400 hover:text-primary-500 disabled:opacity-30"

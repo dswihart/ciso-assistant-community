@@ -298,8 +298,8 @@
 	});
 </script>
 
-<div class="grid grid-cols-4 gap-4" onclick={handleClickOutside}>
-	<div class=" col-span-2 bg-surface-50-950 shadow-sm py-4 px-6 space-y-2">
+<div class="grid grid-cols-4 max-lg:grid-cols-1 gap-4" onclick={handleClickOutside}>
+	<div class=" col-span-2 max-lg:col-span-1 bg-surface-50-950 shadow-sm py-4 px-6 space-y-2">
 		<form enctype="multipart/form-data" method="post" use:enhance bind:this={formElement}>
 			<div>
 				<h4 class="h4 font-bold">
@@ -536,7 +536,7 @@
 				<label class="block text-sm font-semibold text-surface-900-100 mb-3"
 					>{m.dataWizardOnConflict()}</label
 				>
-				<div class="flex gap-2">
+				<div class="flex gap-2 max-lg:flex-col">
 					<label
 						class="flex-1 cursor-pointer rounded-lg border-2 px-3 py-2 text-center text-sm transition-colors {onConflict ===
 						'stop'
@@ -702,7 +702,7 @@
 			</div>
 		</form>
 	</div>
-	<div class="col-span-2 p-4">
+	<div class="col-span-2 max-lg:col-span-1 p-4">
 		{m.dataWizardParsingResults()}
 		{#if formSubmitted}
 			<div class="col-span-full mb-4">

@@ -9052,5 +9052,8 @@
 	],
 	"domainDetailIncludeSubdomains": "Include sub-domains",
 	"openNavigationMenu": "Open navigation menu",
-	"closeNavigationMenu": "Close navigation menu"
+	"closeNavigationMenu": "Close navigation menu",
+	"bestViewedOnLargerScreen": "Best viewed on a larger screen",
+	"moreFields": "More fields ({count})",
+	"fewerFields": "Fewer fields"
 }

@@ -133,7 +133,11 @@ export const URL_MODELS = [
 ] as const;
 
 /** Third-party layout models are a subset of URL_MODELS plus these. */
-export const THIRD_PARTY_MODELS = ['compliance-assessments', 'evidences', 'evidence-revisions'] as const;
+export const THIRD_PARTY_MODELS = [
+	'compliance-assessments',
+	'evidences',
+	'evidence-revisions'
+] as const;
 
 /** Pages with no dynamic segment (outside the generic [model] list page). */
 export const STATIC_ROUTES: string[] = [
@@ -210,6 +214,23 @@ export const STATIC_ROUTES: string[] = [
 ];
 
 /** Detail sub-pages: /<model>/<id>/<suffix>. '' = the detail page itself (generic for every model). */
+/** Pages that only exist in the enterprise overlay; added with MOBILE_ENTERPRISE=1. */
+export const ENTERPRISE_ROUTES = [
+	'/audit-log',
+	'/domain-analytics',
+	'/extra/data-wizard',
+	'/insights/impact-analysis',
+	'/insights/priority-review',
+	'/insights/timeline-view',
+	'/portal-editor/requests',
+	'/settings?tab=scim',
+	'/settings?tab=emailTemplates',
+	'/settings?tab=integrations',
+	'/settings?tab=auditLogForwarding',
+	'/settings/client-settings',
+	'/settings/infra-config'
+];
+
 export const DETAIL_SUFFIXES: Record<string, string[]> = {
 	'asset-assessments': ['action-plan', 'dependencies'],
 	'business-impact-analysis': ['action-plan', 'dependencies', 'report', 'visual'],
@@ -286,4 +307,7 @@ export const UNRESOLVABLE = [
 ];
 
 export const slugOf = (path: string) =>
-	path.replace(/^\/+|\/+$/g, '').replace(/\//g, '__') || 'home';
+	path
+		.replace(/^\/+|\/+$/g, '')
+		.replace(/\//g, '__')
+		.replace(/[?=&]/g, '_') || 'home';

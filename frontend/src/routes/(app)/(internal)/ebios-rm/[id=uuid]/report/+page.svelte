@@ -132,13 +132,15 @@
 	};
 </script>
 
-<div class="bg-surface-50-950 shadow-sm p-4 px-8 max-w-5xl mx-auto relative">
+<div
+	class="bg-surface-50-950 shadow-sm p-4 px-8 max-lg:px-3 max-lg:pb-28 max-w-5xl mx-auto relative"
+>
 	<!-- Workshop Navigation Pad -->
 	<div
-		class="fixed top-36 right-8 z-10 bg-surface-50-950 border-2 border-surface-300-700 rounded-lg shadow-lg p-3 no-print"
+		class="fixed top-36 right-8 max-lg:top-auto max-lg:bottom-2 max-lg:left-2 max-lg:right-2 z-10 bg-surface-50-950 border-2 border-surface-300-700 rounded-lg shadow-lg p-3 no-print"
 	>
 		<div class="text-xs font-semibold text-surface-600-400 mb-2 text-center">{m.workshops()}</div>
-		<div class="flex flex-col gap-2 items-center">
+		<div class="flex flex-col gap-2 items-center max-lg:flex-row max-lg:justify-center">
 			<a
 				href="#workshop-1"
 				class="w-10 h-10 flex items-center justify-center rounded-lg bg-pink-600 hover:bg-pink-700 dark:bg-pink-700 dark:hover:bg-pink-800 text-white font-bold transition-colors"

@@ -704,7 +704,7 @@
 		{/if}
 		<Panel position="top-right">
 			<div
-				class="flex items-center gap-1 rounded-base border border-surface-300-700 bg-surface-100-900 p-1 shadow-sm"
+				class="flex items-center gap-1 max-lg:flex-wrap max-lg:justify-end max-lg:max-w-[calc(100vw-5rem)] rounded-base border border-surface-300-700 bg-surface-100-900 p-1 shadow-sm"
 			>
 				{#each [{ key: 'perimeters', label: m.perimeters() }, { key: 'enclaves', label: m.includeEnclaves() }] as const as toggle (toggle.key)}
 					<label class="flex cursor-pointer items-center gap-1.5 px-2 text-xs">
@@ -763,9 +763,9 @@
 				</button>
 			</div>
 		</Panel>
-		<Panel position="top-left">
+		<Panel position="top-left" class={pendingCount > 0 ? 'max-lg:top-64!' : 'max-lg:top-36!'}>
 			<div
-				class="max-w-md rounded-base border border-surface-300-700 bg-surface-100-900 text-xs leading-relaxed text-surface-700-300 shadow-sm"
+				class="max-w-md max-lg:max-w-[calc(100vw-5rem)] rounded-base border border-surface-300-700 bg-surface-100-900 text-xs leading-relaxed text-surface-700-300 shadow-sm"
 			>
 				<button
 					type="button"

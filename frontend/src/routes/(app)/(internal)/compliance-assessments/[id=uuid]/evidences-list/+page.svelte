@@ -21,7 +21,9 @@
 	};
 </script>
 
-<div class="bg-surface-50-950 p-2 shadow-sm rounded-lg space-x-2 flex flex-row justify-center mb-2">
+<div
+	class="bg-surface-50-950 p-2 shadow-sm rounded-lg space-x-2 flex flex-row max-lg:flex-col max-lg:space-x-0 justify-center mb-2"
+>
 	<p class="font-semibold text-lg">
 		{#if data.compliance_assessment.perimeter}
 			{m.perimeter()}:
@@ -39,7 +41,7 @@
 			>
 		{/if}
 	</p>
-	<p>/</p>
+	<p class="max-lg:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.complianceAssessment()}:
 		<a
@@ -48,7 +50,7 @@
 			>{data.compliance_assessment.name} - {data.compliance_assessment.version}</a
 		>
 	</p>
-	<p>/</p>
+	<p class="max-lg:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.framework()}:
 		<a

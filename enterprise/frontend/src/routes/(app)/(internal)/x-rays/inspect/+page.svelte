@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#paraglide/messages.js';
+	import LargeScreenHint from '#lib/components/LargeScreenHint/LargeScreenHint.svelte';
 	import DomainBoard from './DomainBoard.svelte';
 	import type { PageData } from './$types';
 
@@ -10,6 +11,7 @@
 	let { data }: Props = $props();
 </script>
 
+<LargeScreenHint />
 <div class="flex h-[calc(100vh-12rem)] flex-col">
 	<div class="min-h-0 flex-1">
 		<!-- Both: without the receiving tree every domain reads as unable to accept

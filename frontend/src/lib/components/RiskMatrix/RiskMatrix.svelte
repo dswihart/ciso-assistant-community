@@ -102,7 +102,12 @@
 		>
 			<Tooltip openDelay={0} closeDelay={100}>
 				<Tooltip.Trigger>
-					<span class="font-semibold p-1 break-all" data-testid="x-header-name">{xHeader.name}</span
+					<span
+						class="font-semibold p-1 break-all max-lg:p-0 max-lg:text-[10px] max-lg:[overflow-wrap:anywhere] max-lg:[word-break:normal] {xAxisHeaders.length >
+						3
+							? 'max-lg:max-sm:inline-block max-lg:max-sm:max-h-24 max-lg:max-sm:rotate-180 max-lg:max-sm:[writing-mode:vertical-rl] max-lg:max-sm:[text-orientation:sideways]'
+							: ''}"
+						data-testid="x-header-name">{xHeader.name}</span
 					>
 					{#if xHeader.description}
 						<i class="fa-solid fa-circle-info cursor-help *:pointer-events-none mt-1"></i>
@@ -168,7 +173,7 @@
 				{#each finalMatrix as row, i}
 					{@const yHeader = yAxisHeaders[finalMatrix.length - 1 - i]}
 					<div
-						class="flex flex-col items-center min-h-20 max-lg:min-h-14 max-lg:text-xs justify-center bg-surface-200-800 border-dotted border-black border-2 text-center p-1 {classesCellText(
+						class="flex flex-col items-center min-h-20 max-lg:min-h-14 max-lg:text-[10px] max-lg:max-w-[4.5rem] max-lg:[overflow-wrap:anywhere] max-lg:p-0.5 justify-center bg-surface-200-800 border-dotted border-black border-2 text-center p-1 {classesCellText(
 							yHeader.hexcolor
 						)}"
 						style={yHeader.hexcolor ? `background: ${yHeader.hexcolor}` : ''}
@@ -176,7 +181,9 @@
 					>
 						<Tooltip openDelay={0} closeDelay={100} positioning={{ placement: 'bottom-end' }}>
 							<Tooltip.Trigger>
-								<span class="font-semibold p-1" data-testid="y-header-name">{yHeader.name}</span>
+								<span class="font-semibold p-1 max-lg:p-0" data-testid="y-header-name"
+									>{yHeader.name}</span
+								>
 								{#if yHeader.description}
 									<i class="fa-solid fa-circle-info cursor-help *:pointer-events-none mt-1"></i>
 								{/if}

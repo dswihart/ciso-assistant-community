@@ -285,7 +285,7 @@
 		</div>
 
 		<!-- Category toggles -->
-		<div class="flex items-center gap-2">
+		<div class="flex items-center gap-2 max-lg:flex-wrap">
 			<span class="text-xs font-semibold text-surface-500">{m.show()}</span>
 			{#each CATEGORIES as cat}
 				<button
@@ -316,7 +316,7 @@
 		</label>
 
 		<!-- Risk scenario filter (applied controls only) -->
-		<div class="w-80" data-testid="timeline-scenario-filter">
+		<div class="w-80 max-lg:w-full" data-testid="timeline-scenario-filter">
 			<AutocompleteSelect
 				form={scenarioFilterForm}
 				field="risk_scenarios"

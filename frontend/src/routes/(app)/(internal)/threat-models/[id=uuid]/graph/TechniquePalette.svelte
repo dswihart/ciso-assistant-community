@@ -84,7 +84,7 @@
 </script>
 
 <div
-	class="w-72 shrink-0 bg-surface-50-950 border-r border-surface-200-800 flex flex-col h-full overflow-hidden"
+	class="w-72 shrink-0 bg-surface-50-950 border-r border-surface-200-800 flex flex-col h-full overflow-hidden max-lg:w-full max-lg:h-60 max-lg:border-r-0 max-lg:border-b"
 >
 	<div class="p-3 border-b border-surface-200-800">
 		<input

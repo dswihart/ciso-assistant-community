@@ -219,8 +219,8 @@
 							label={m.owner()}
 						/>
 					</div>
-					<div class="flex flex-row gap-4 shrink-0">
-						<div class="w-48">
+					<div class="flex flex-row gap-4 shrink-0 max-lg:shrink max-lg:w-full max-lg:flex-wrap">
+						<div class="w-48 max-lg:w-auto max-lg:flex-1 max-lg:min-w-40">
 							<Select
 								form={_form}
 								options={data.treatmentChoices}
@@ -228,7 +228,7 @@
 								label={m.treatmentStatus()}
 							/>
 						</div>
-						<div class="w-44">
+						<div class="w-44 max-lg:w-auto max-lg:flex-1 max-lg:min-w-40">
 							<TextField
 								form={_form}
 								type="date"
@@ -336,7 +336,7 @@
 		</div>
 
 		<!-- ── Risk Origin & Antecedent Scenarios ── -->
-		<div class="flex flex-col sm:flex-row gap-3">
+		<div class="flex flex-col sm:flex-row max-lg:flex-col! gap-3">
 			<div class="card px-5 py-4 bg-surface-50-950 shadow-lg flex-1">
 				<div class="flex items-center gap-2 mb-2">
 					<i class="fa-solid fa-crosshairs text-xs text-indigo-400"></i>
@@ -493,7 +493,7 @@
 					<!-- Existing controls -->
 					<div class="xl:w-1/2">
 						<div class="flex items-center gap-2">
-							<div class="flex-1">
+							<div class="flex-1 max-lg:min-w-0">
 								{#key refreshKey}
 									<AutocompleteSelect
 										multiple
@@ -587,7 +587,7 @@
 					<!-- Extra controls -->
 					<div class="xl:w-1/2">
 						<div class="flex items-center gap-2">
-							<div class="flex-1">
+							<div class="flex-1 max-lg:min-w-0">
 								{#key refreshKey}
 									<AutocompleteSelect
 										multiple

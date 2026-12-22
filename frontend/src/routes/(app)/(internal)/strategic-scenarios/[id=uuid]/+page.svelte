@@ -32,7 +32,7 @@
 	{#snippet widgets()}
 		<div class="h-full flex flex-col space-y-4">
 			<div class="card p-4 bg-surface-50-950 shadow-xs grow">
-				<div class="flex items-center justify-between mb-4">
+				<div class="flex items-center justify-between mb-4 max-lg:flex-wrap max-lg:gap-2">
 					<h3 class="text-lg font-semibold">
 						<i class="fa-solid fa-route mr-2"></i>
 						{m.attackPaths()}

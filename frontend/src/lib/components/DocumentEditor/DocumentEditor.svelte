@@ -908,17 +908,17 @@
 	}
 </script>
 
-<div class="flex flex-col h-full -m-8 bg-surface-50-950 min-h-screen">
+<div class="flex flex-col h-full -m-8 max-lg:-m-3 bg-surface-50-950 min-h-screen">
 	<!-- Sticky header bar -->
 	<div
-		class="flex items-center justify-between px-6 py-3 border-b border-surface-300-700 bg-surface-50-950"
+		class="flex items-center justify-between px-6 py-3 border-b border-surface-300-700 bg-surface-50-950 max-lg:flex-wrap max-lg:gap-2 max-lg:px-3"
 	>
-		<div class="flex items-center gap-3">
+		<div class="flex items-center gap-3 max-lg:min-w-0 max-lg:flex-wrap">
 			<a href={backHref} class="btn btn-sm preset-tonal-surface" title={m.backToPolicy()}>
 				<i class="fa-solid fa-arrow-left"></i>
 			</a>
-			<div class="flex items-center gap-2">
-				<h1 class="text-lg font-semibold truncate max-w-md">{policy.name}</h1>
+			<div class="flex items-center gap-2 max-lg:min-w-0 max-lg:flex-wrap">
+				<h1 class="text-lg font-semibold truncate max-w-md max-lg:max-w-full">{policy.name}</h1>
 
 				<!-- Locale selector -->
 				{#if document || availableLocales.length > 0}
@@ -1014,7 +1014,7 @@
 			</div>
 		</div>
 
-		<div class="flex items-center gap-2">
+		<div class="flex items-center gap-2 max-lg:flex-wrap">
 			{#if currentRevision}
 				<button
 					class="btn btn-sm preset-tonal-surface"
@@ -1319,11 +1319,13 @@
 			</div>
 		{/if}
 
-		<div class="flex flex-1 overflow-hidden p-6 gap-4">
+		<div
+			class="flex flex-1 overflow-hidden p-6 gap-4 max-lg:flex-col max-lg:overflow-visible max-lg:p-3"
+		>
 			<!-- Editor / Preview column -->
 			<div class="flex-1 flex flex-col min-w-0">
 				<!-- Tab bar + change summary -->
-				<div class="flex items-center gap-1 mb-3">
+				<div class="flex items-center gap-1 mb-3 max-lg:flex-wrap">
 					<div class="flex rounded-lg border border-surface-300-700 overflow-hidden">
 						<button
 							class="px-3 py-1.5 text-sm font-medium transition-colors {!showPreview && !showDiff
@@ -1446,8 +1448,8 @@
 					{/if}
 
 					{#if isDraft}
-						<div class="flex-1"></div>
-						<div class="flex items-center gap-2">
+						<div class="flex-1 max-lg:hidden"></div>
+						<div class="flex items-center gap-2 max-lg:w-full">
 							<label for="change-summary" class="text-xs text-surface-500 whitespace-nowrap">
 								{m.changeSummary()}
 							</label>
@@ -1455,7 +1457,7 @@
 								id="change-summary"
 								type="text"
 								bind:value={changeSummary}
-								class="input text-sm w-56"
+								class="input text-sm w-56 max-lg:flex-1 max-lg:min-w-0"
 								placeholder={m.describeYourChanges()}
 							/>
 						</div>
@@ -1540,7 +1542,7 @@
 
 			<!-- Version history sidebar -->
 			{#if showVersionHistory}
-				<div class="w-72 flex-shrink-0 flex flex-col">
+				<div class="w-72 flex-shrink-0 flex flex-col max-lg:w-full">
 					<div class="card border border-surface-200-800 flex flex-col overflow-hidden flex-1">
 						<div class="px-4 py-3 border-b border-surface-200-800 bg-surface-50-950">
 							<h3 class="text-sm font-semibold flex items-center gap-2">

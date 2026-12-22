@@ -222,16 +222,19 @@
 		</p>
 	{:else if taskNode.is_recurrent}
 		<!-- The task's history, with this occurrence ringed, and a way to the others -->
-		<div class="flex items-center justify-between gap-4" data-testid="occurrence-navigation">
+		<div
+			class="flex items-center justify-between gap-4 max-lg:flex-wrap"
+			data-testid="occurrence-navigation"
+		>
 			{@render occurrenceLink(data.previousOccurrence, m.previous(), 'fa-chevron-left', true)}
-			<div class="min-w-0 space-y-1">
+			<div class="min-w-0 space-y-1 max-lg:order-first max-lg:w-full">
 				<OccurrenceHistory occurrences={history} markedId={taskNode.id} markedLabel={null} />
 			</div>
 			{@render occurrenceLink(data.nextOccurrence, m.next(), 'fa-chevron-right', false)}
 		</div>
 	{/if}
 	<!-- HEADER COMPACT -->
-	<div class="flex flex-row justify-between">
+	<div class="flex flex-row justify-between max-lg:flex-col max-lg:gap-4">
 		<!-- Task -->
 		<div class="space-y-1">
 			<p class="text-surface-700-300 text-md font-medium tracking-wide">
@@ -270,7 +273,7 @@
 		</div>
 
 		<!-- Dates -->
-		<div class="flex flex-row gap-6">
+		<div class="flex flex-row gap-6 max-lg:flex-wrap">
 			{#if taskNode.scheduled_date && taskNode.scheduled_date !== taskNode.due_date}
 				<div class="space-y-1 items-center flex flex-col">
 					<p class="text-surface-600-400 text-md font-medium tracking-wide">

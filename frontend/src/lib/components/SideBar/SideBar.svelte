@@ -299,7 +299,20 @@
 		const driverObj = driver({
 			showProgress: true,
 			steps: translatedSteps,
-			popoverClass: 'custom-driver-theme'
+			popoverClass: 'custom-driver-theme',
+			// Below lg: show the drawer only for steps that point inside it. Page content is
+			// inert while the drawer is open, so its steps could not be followed otherwise.
+			onHighlightStarted: (element) => {
+				if (!element || !get(isBelowLg)) return;
+				const inDrawer = !!asideEl?.contains(element);
+				if (inDrawer === get(mobileNavOpen)) return;
+				mobileNavOpen.set(inDrawer);
+				// Reposition once the drawer transition (300ms) has ended
+				setTimeout(() => driverObj.isActive() && driverObj.refresh(), 350);
+			},
+			onDestroyed: () => {
+				if (get(isBelowLg)) closeMobileNav();
+			}
 		});
 		$driverInstance = driverObj;
 		driverObj.drive();
@@ -392,6 +405,16 @@
 			: 'max-lg:-translate-x-full'} {classesSidebarOpen(open)}"
 	>
 		<nav class="flex-1 flex flex-col overflow-y-auto overflow-x-hidden bg-surface-50-950 py-4 px-3">
+			<!-- The hamburger is inert while the drawer is open, so the drawer needs its own close button -->
+			<button
+				type="button"
+				class="lg:hidden print:hidden self-end shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center"
+				aria-label={m.closeNavigationMenu()}
+				data-testid="sidebar-close-btn"
+				onclick={closeMobileNav}
+			>
+				<i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+			</button>
 			<SideBarHeader />
 			<SideBarNavigation {sideBarVisibleItems} />
 			<SideBarFooter on:getStarted={modalFirstLogin} />

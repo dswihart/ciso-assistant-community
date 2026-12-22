@@ -217,7 +217,7 @@
 
 <!-- As wide as it gets: narrower, the cells shrink with their container. -->
 <table
-	class="w-96 max-w-full table-fixed border-separate border-spacing-0"
+	class="w-96 max-w-full max-lg:w-full table-fixed border-separate border-spacing-0"
 	data-testid="occurrence-history"
 >
 	<thead>

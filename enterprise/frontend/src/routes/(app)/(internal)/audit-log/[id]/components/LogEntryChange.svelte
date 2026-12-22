@@ -13,11 +13,13 @@
 	let { action, field, before, after }: Props = $props();
 </script>
 
-<div class="grid grid-cols-[1fr_3fr]">
+<div class="grid grid-cols-[1fr_3fr] max-lg:grid-cols-1">
 	<dt class="font-medium text-surface-900-100" data-testid="{field.replace('_', '-')}-field-title">
 		{safeTranslate(field)}
 	</dt>
-	<dd class="text-surface-700-300 whitespace-pre-line grid grid-cols-4">
+	<dd
+		class="text-surface-700-300 whitespace-pre-line grid grid-cols-4 max-lg:flex max-lg:flex-wrap max-lg:items-baseline max-lg:gap-x-2 max-lg:[overflow-wrap:anywhere]"
+	>
 		{#if ['update', 'delete'].includes(action)}
 			<span class={action === 'delete' ? 'col-span-4' : ''}>
 				{before}

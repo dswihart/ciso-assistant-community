@@ -367,9 +367,9 @@
 	}
 </script>
 
-<div class="max-w-5xl mx-auto p-4">
+<div class="max-w-5xl mx-auto p-4 max-lg:min-w-0">
 	<!-- Header bar -->
-	<div class="flex items-center justify-between mb-6">
+	<div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2 mb-6">
 		<div>
 			{#if incidentRef}
 				<div class="flex items-center gap-2 text-sm mb-1">
@@ -387,7 +387,7 @@
 			</h1>
 		</div>
 		{#if validation && mode === 'edit'}
-			<div class="flex-shrink-0">
+			<div class="flex-shrink-0 max-lg:w-full">
 				{#if validation.valid}
 					<span
 						class="inline-flex items-center gap-2 bg-green-50 dark:bg-surface-800 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-900 px-4 py-2 rounded-full text-sm font-medium"
@@ -465,7 +465,7 @@
 		action={formAction}
 	>
 		{#snippet children({ form: formCtx })}
-			<fieldset disabled={isSubmitted} class="flex flex-col space-y-6">
+			<fieldset disabled={isSubmitted} class="flex flex-col space-y-6 max-lg:min-w-0">
 				<!-- Section 1: Report Metadata -->
 				<div class="dora-section" id="dora-section-1">
 					<h2 class="dora-section-header">
@@ -538,7 +538,7 @@
 
 					<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
 						<div class="space-y-3">
-							<div class="flex items-center justify-between gap-2">
+							<div class="flex items-center justify-between gap-2 max-lg:flex-wrap">
 								<h3 class="font-medium text-sm text-surface-600-400">{m.doraPrimaryContact()}</h3>
 								<AutocompleteSelect
 									form={contactFillForm}
@@ -568,7 +568,7 @@
 							/>
 						</div>
 						<div class="space-y-3">
-							<div class="flex items-center justify-between gap-2">
+							<div class="flex items-center justify-between gap-2 max-lg:flex-wrap">
 								<h3 class="font-medium text-sm text-surface-600-400">{m.doraSecondaryContact()}</h3>
 								<AutocompleteSelect
 									form={contactFillForm}
@@ -760,10 +760,12 @@
 					</h2>
 					{#each classificationTypes as criterion, index}
 						<div class="border rounded-lg p-4 space-y-3 bg-surface-50-950">
-							<div class="flex justify-between items-center">
+							<div
+								class="flex justify-between items-center max-lg:flex-col max-lg:items-end max-lg:gap-2"
+							>
 								<select
 									bind:value={criterion.classificationCriterion}
-									class="select w-full max-w-md"
+									class="select w-full max-w-md max-lg:max-w-none"
 								>
 									<option value="">--</option>
 									{#each allChoices.classificationCriterion as choice}
@@ -1000,41 +1002,43 @@
 					<!-- Affected Assets -->
 					<div class="border rounded-lg p-4 space-y-3 bg-surface-50-950">
 						<h3 class="font-medium text-sm">{m.doraAffectedAssets()}</h3>
-						<table class="w-full text-sm">
-							<thead>
-								<tr class="text-left text-xs text-surface-600-400">
-									<th class="py-1 pr-4"></th>
-									<th class="py-1 px-2">{m.number()}</th>
-									<th class="py-1 px-2">{m.percentage()}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each [{ key: 'affectedClients', label: m.affectedClientsLabel() }, { key: 'affectedFinancialCounterparts', label: m.affectedFinancialCounterpartsLabel() }, { key: 'affectedTransactions', label: m.affectedTransactionsLabel() }] as item}
-									<tr>
-										<td class="py-2 pr-4 font-medium whitespace-nowrap">{item.label}</td>
-										<td class="py-2 px-2">
-											<input
-												id="{item.key}-number"
-												type="number"
-												bind:value={affectedAssets[item.key].number}
-												class="input w-full"
-											/>
-										</td>
-										<td class="py-2 px-2">
-											<input
-												id="{item.key}-pct"
-												type="number"
-												step="0.01"
-												min="0"
-												max="100"
-												bind:value={affectedAssets[item.key].percentage}
-												class="input w-full"
-											/>
-										</td>
+						<div class="max-lg:overflow-x-auto">
+							<table class="w-full text-sm">
+								<thead>
+									<tr class="text-left text-xs text-surface-600-400">
+										<th class="py-1 pr-4"></th>
+										<th class="py-1 px-2">{m.number()}</th>
+										<th class="py-1 px-2">{m.percentage()}</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each [{ key: 'affectedClients', label: m.affectedClientsLabel() }, { key: 'affectedFinancialCounterparts', label: m.affectedFinancialCounterpartsLabel() }, { key: 'affectedTransactions', label: m.affectedTransactionsLabel() }] as item}
+										<tr>
+											<td class="py-2 pr-4 font-medium whitespace-nowrap">{item.label}</td>
+											<td class="py-2 px-2">
+												<input
+													id="{item.key}-number"
+													type="number"
+													bind:value={affectedAssets[item.key].number}
+													class="input w-full"
+												/>
+											</td>
+											<td class="py-2 px-2">
+												<input
+													id="{item.key}-pct"
+													type="number"
+													step="0.01"
+													min="0"
+													max="100"
+													bind:value={affectedAssets[item.key].percentage}
+													class="input w-full"
+												/>
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 						<div class="grid grid-cols-2 gap-4">
 							<div>
 								<label class="text-sm text-surface-700-300" for="txValue"
@@ -1215,8 +1219,8 @@
 						</div>
 					</div>
 				{:else}
-					<div class="flex justify-between items-center">
-						<div class="flex space-x-3">
+					<div class="flex justify-between items-center max-lg:flex-wrap max-lg:gap-3">
+						<div class="flex space-x-3 max-lg:flex-wrap max-lg:gap-y-2">
 							{#if mode === 'edit' && reportId}
 								{#if validation?.valid}
 									<a
@@ -1243,7 +1247,7 @@
 								{/if}
 							{/if}
 						</div>
-						<div class="flex space-x-3">
+						<div class="flex space-x-3 max-lg:flex-wrap max-lg:gap-y-2">
 							{#if mode === 'edit' && reportId && !isSubmitted && validation?.valid}
 								<button
 									type="button"
@@ -1325,5 +1329,15 @@
 	.dora-section-header i {
 		color: rgb(129, 140, 248);
 		font-size: 0.85rem;
+	}
+	@media screen and (max-width: 1023.98px) {
+		.dora-section {
+			min-width: 0;
+			max-width: 100%;
+			padding: 1rem;
+		}
+		.dora-section :global(.grid > *) {
+			min-width: 0;
+		}
 	}
 </style>

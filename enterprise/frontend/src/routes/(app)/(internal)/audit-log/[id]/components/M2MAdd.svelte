@@ -10,7 +10,7 @@
 	let { action, field, objects }: Props = $props();
 </script>
 
-<div class="grid grid-cols-[1fr_3fr]">
+<div class="grid grid-cols-[1fr_3fr] max-lg:grid-cols-1">
 	<dt class="font-medium text-surface-900-100" data-testid="{field.replace('_', '-')}-field-title">
 		{safeTranslate(field)}
 	</dt>

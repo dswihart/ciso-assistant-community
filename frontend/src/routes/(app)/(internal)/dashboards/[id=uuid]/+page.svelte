@@ -89,8 +89,8 @@
 
 <div class="p-6 space-y-4 dashboard-print">
 	<!-- Header -->
-	<div class="flex justify-between items-start gap-2">
-		<div class="flex items-start grow gap-4">
+	<div class="flex justify-between items-start gap-2 max-lg:flex-col">
+		<div class="flex items-start grow gap-4 max-lg:flex-wrap max-lg:min-w-0">
 			<a href="/dashboards" class="btn preset-tonal no-print">
 				<i class="fa-solid fa-arrow-left"></i>
 				{m.back()}
@@ -100,7 +100,9 @@
 				<span class="text-surface-500">- {dashboard.description}</span>
 			{/if}
 		</div>
-		<div class="flex justify-end items-start gap-2 no-print">
+		<div
+			class="flex justify-end items-start gap-2 no-print max-lg:flex-wrap max-lg:justify-start max-lg:w-full"
+		>
 			{#if widgetTitles.length > 0}
 				<MultiSelect
 					bind:selected={selectedTitles}
@@ -108,7 +110,7 @@
 					placeholder={m.widgets()}
 					aria-label={m.widgets()}
 					closeDropdownOnSelect={false}
-					outerDivClass="!input !bg-surface-100-900 !px-2 !flex min-w-64 max-w-1/2!"
+					outerDivClass="!input !bg-surface-100-900 !px-2 !flex min-w-64 max-w-1/2! max-lg:max-w-full! max-lg:min-w-0! max-lg:w-full"
 					liSelectedClass="!chip !bg-surface-300-700 !text-surface-900-100"
 					inputClass="focus:ring-0! focus:outline-hidden!"
 				/>
@@ -132,7 +134,9 @@
 	</div>
 
 	<!-- Widgets Grid -->
-	<div class="bg-surface-50-950 rounded-lg p-4 -mx-2">
+	<div
+		class="bg-surface-50-950 rounded-lg p-4 -mx-2 max-lg:[&>.grid]:grid-cols-1! max-lg:[&>.grid]:grid-rows-none! max-lg:[&>.grid>*]:col-auto! max-lg:[&>.grid>*]:row-auto!"
+	>
 		{#if filteredWidgets.length > 0}
 			<DashboardGrid widgets={filteredWidgets} />
 		{:else}

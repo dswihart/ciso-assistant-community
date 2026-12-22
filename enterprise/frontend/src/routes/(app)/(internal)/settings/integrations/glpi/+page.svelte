@@ -159,7 +159,7 @@
 					{:else}
 						<p class="font-semibold text-sm -mb-4">{m.clientSecret()} / {m.password()}</p>
 						<div
-							class="w-full p-4 flex flex-row justify-evenly items-center preset-tonal-secondary"
+							class="w-full p-4 flex flex-row justify-evenly items-center max-lg:flex-wrap max-lg:gap-2 preset-tonal-secondary"
 						>
 							<p>{m.glpiSecretsAlreadySetHelpText()}</p>
 							<button
@@ -175,7 +175,7 @@
 							</button>
 						</div>
 					{/if}
-					<span class="flex flex-row justify-between gap-4">
+					<span class="flex flex-row justify-between gap-4 max-lg:flex-wrap">
 						<button
 							disabled={!connectionInUse}
 							type="button"
@@ -221,7 +221,7 @@
 					{:else}
 						<p class="font-semibold text-sm -mb-4">{m.webhookSecret()}</p>
 						<div
-							class="text-center w-full p-4 flex flex-row justify-evenly items-center preset-tonal-secondary"
+							class="text-center w-full p-4 flex flex-row justify-evenly items-center max-lg:flex-wrap max-lg:gap-2 preset-tonal-secondary"
 						>
 							<p>{m.webhookSecretAlreadySetHelpText()}</p>
 							<button
@@ -241,7 +241,8 @@
 					<span
 						class="flex flex-row justify-between gap-2 preset-tonal-secondary items-center card pl-2 text-xs"
 					>
-						<pre>&lt;API_HOST&gt;{page.data?.config?.webhook_url_full}</pre>
+						<pre class="max-lg:min-w-0 max-lg:overflow-x-auto">&lt;API_HOST&gt;{page.data?.config
+								?.webhook_url_full}</pre>
 						<button
 							type="button"
 							class="btn px-2 py-1 preset-tonal-secondary rounded-l-none"

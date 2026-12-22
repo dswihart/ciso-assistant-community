@@ -317,15 +317,17 @@
 					{#each group.rows as row (row.id)}
 						<a
 							href={href(row)}
-							class="flex items-center gap-4 p-4 transition-colors hover:bg-surface-100-900"
+							class="flex max-lg:flex-wrap items-center gap-4 p-4 transition-colors hover:bg-surface-100-900"
 						>
 							<span class="h-2 w-2 shrink-0 rounded-full {STATUS_META[row.status]?.dot}"></span>
-							<div class="min-w-0 flex-1">
+							<div class="min-w-0 flex-1 max-lg:basis-[calc(100%-2rem)]">
 								<div class="flex flex-wrap items-center gap-2">
 									{#if row.ref}
 										<span class="shrink-0 font-mono text-[11px] text-surface-400">{row.ref}</span>
 									{/if}
-									<span class="truncate font-semibold text-surface-900-100">{row.name}</span>
+									<span class="truncate max-lg:whitespace-normal font-semibold text-surface-900-100"
+										>{row.name}</span
+									>
 									{@render formBadge(row)}
 								</div>
 								<div class="mt-1.5">{@render outcomeChips(row)}</div>

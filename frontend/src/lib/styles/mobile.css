@@ -3,7 +3,7 @@
   max-width: 1023.98px so desktop rendering is unchanged.
   Owner: modals/forms (findings M1, M2, F3).
 */
-@media (max-width: 1023.98px) {
+@media screen and (max-width: 1023.98px) {
 	/*
 	  M1/M2: modals become a full-width bottom sheet.
 	  `w-modal` / `w-modal-wide` are not defined anywhere, so modal width was
@@ -68,5 +68,22 @@
 		min-height: 44px;
 		display: flex;
 		align-items: center;
+	}
+
+	/* viewport-fit=cover: keep the shell clear of the notch and the home indicator. */
+	.sidebar ~ header,
+	/* enterprise shell: the header sits in a sticky wrapper under the license banner */
+	.sidebar ~ .sticky > header {
+		padding-left: max(0.5rem, env(safe-area-inset-left));
+		padding-right: max(0.5rem, env(safe-area-inset-right));
+	}
+	.sidebar ~ main {
+		padding-left: max(0.75rem, env(safe-area-inset-left));
+		padding-right: max(0.75rem, env(safe-area-inset-right));
+		padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+	}
+	#app-sidebar > nav {
+		padding-left: max(0.75rem, env(safe-area-inset-left));
+		padding-bottom: max(1rem, env(safe-area-inset-bottom));
 	}
 }

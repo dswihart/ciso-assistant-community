@@ -279,6 +279,6 @@
 
 <div
 	id={chart_id}
-	class="{height} {width} {classesContainer}"
-	style="height: 400px; min-width: min(600px, 100%);"
+	class="{height} {width} {classesContainer} min-w-[600px]! max-lg:min-w-[min(600px,100%)]!"
+	style="height: 400px;"
 ></div>

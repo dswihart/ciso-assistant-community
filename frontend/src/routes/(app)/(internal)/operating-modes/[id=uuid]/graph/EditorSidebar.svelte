@@ -77,7 +77,7 @@
 </script>
 
 <div
-	class="w-64 bg-surface-50-950 border-r border-surface-200-800 flex flex-col h-full overflow-hidden"
+	class="w-64 bg-surface-50-950 border-r border-surface-200-800 flex flex-col h-full overflow-hidden max-lg:w-full max-lg:h-60 max-lg:shrink-0 max-lg:border-r-0 max-lg:border-b"
 >
 	<div class="p-3 border-b border-surface-200-800">
 		<div class="flex items-center justify-between mb-2">

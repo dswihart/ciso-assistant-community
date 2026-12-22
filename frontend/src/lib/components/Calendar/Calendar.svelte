@@ -6,6 +6,7 @@
 	import { writable } from 'svelte/store';
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
 	import { m } from '#paraglide/messages.js';
+	import { getLocale } from '#paraglide/runtime.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { CALENDAR_CATEGORIES, type CalendarEvent, type CalendarCategory } from './types';
 
@@ -52,6 +53,11 @@
 		m.saturday(),
 		m.sunday()
 	];
+	// 2024-01-01 is a Monday; short names shown below lg where full names overlap.
+	const shortWeekdayFormat = new Intl.DateTimeFormat(getLocale(), { weekday: 'short' });
+	const shortDaysOfWeek = Array.from({ length: 7 }, (_, i) =>
+		shortWeekdayFormat.format(new Date(2024, 0, 1 + i))
+	);
 	const monthNames = [
 		m.january(),
 		m.february(),
@@ -198,9 +204,10 @@
 
 		<!-- Day of week headers -->
 		<div class="grid grid-cols-7 gap-1 text-xs font-semibold text-surface-500 px-1 max-md:gap-0.5">
-			{#each daysOfWeek as dayName}
+			{#each daysOfWeek as dayName, i}
 				<div class="flex justify-center py-1">
-					{dayName}
+					<span class="max-lg:hidden">{dayName}</span>
+					<span class="hidden max-lg:inline">{shortDaysOfWeek[i]}</span>
 				</div>
 			{/each}
 		</div>

@@ -82,7 +82,7 @@
 	{/if}
 	{#if helpText}
 		<p
-			class="absolute top-full mt-1 text-sm text-surface-600-400 w-80 break-words whitespace-pre-line"
+			class="absolute top-full mt-1 text-sm text-surface-600-400 w-80 max-lg:static max-lg:w-auto max-lg:max-w-80 break-words whitespace-pre-line"
 		>
 			{helpText}
 		</p>

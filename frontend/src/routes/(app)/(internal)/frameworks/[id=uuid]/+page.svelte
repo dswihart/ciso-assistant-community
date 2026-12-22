@@ -67,7 +67,7 @@
 <div class="flex flex-col space-y-4">
 	<!-- Hero card -->
 	<div
-		class="card px-6 py-5 bg-surface-50-950 shadow-lg flex flex-row justify-between gap-6 items-start"
+		class="card px-6 py-5 bg-surface-50-950 shadow-lg flex flex-row max-lg:flex-col justify-between gap-6 items-start"
 	>
 		<div class="flex-1 min-w-0">
 			<div
@@ -101,7 +101,7 @@
 			{/if}
 		</div>
 
-		<div class="flex flex-col gap-2 shrink-0 w-64">
+		<div class="flex flex-col gap-2 shrink-0 w-64 max-lg:w-full">
 			<a class="btn preset-filled-primary-500" href="/frameworks/{fw.id}/report/">{m.insights()}</a>
 			<a class="btn btn-quiet" href="/frameworks/{fw.id}/excel-template/">
 				{m.downloadExcelTemplate()}

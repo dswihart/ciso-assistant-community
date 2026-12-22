@@ -233,7 +233,7 @@
 				<div class="space-y-3 max-w-2xl">
 					{#each probabilityOptions as prob, index}
 						<div
-							class="flex items-center space-x-4 p-3 bg-surface-50-950 rounded-lg border border-surface-200-800"
+							class="flex items-center space-x-4 max-lg:space-x-2 p-3 bg-surface-50-950 rounded-lg border border-surface-200-800"
 						>
 							<div
 								class="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-700 rounded-full font-semibold text-sm"
@@ -260,7 +260,7 @@
 								min="0.1"
 								max="99.9"
 								bind:value={probabilityAnchors[index]}
-								class="input w-32"
+								class="input w-32 max-lg:w-24 max-lg:min-w-0 max-lg:shrink"
 								placeholder="0 - 100 %"
 								required
 							/>
@@ -285,7 +285,7 @@
 				<div class="space-y-3 max-w-2xl">
 					{#each impactOptions as impact, index}
 						<div
-							class="flex items-center space-x-4 p-3 bg-surface-50-950 rounded-lg border border-surface-200-800"
+							class="flex items-center space-x-4 max-lg:space-x-2 p-3 bg-surface-50-950 rounded-lg border border-surface-200-800"
 						>
 							<div
 								class="flex items-center justify-center w-8 h-8 bg-green-100 text-green-700 rounded-full font-semibold text-sm"
@@ -311,7 +311,7 @@
 								step="1000"
 								min="1"
 								bind:value={impactAnchors[index]}
-								class="input w-40"
+								class="input w-40 max-lg:w-28 max-lg:min-w-0 max-lg:shrink"
 								placeholder="e.g., 25000"
 								required
 							/>
@@ -357,7 +357,7 @@
 				}}
 			>
 				<input type="hidden" name="data" value="" />
-				<div class="flex space-x-4 pt-4 border-t">
+				<div class="flex space-x-4 max-lg:space-x-0 max-lg:gap-2 max-lg:flex-wrap pt-4 border-t">
 					<button
 						type="submit"
 						class="btn preset-filled-primary-500"

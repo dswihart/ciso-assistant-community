@@ -488,7 +488,7 @@
 					{#if metrics.risk?.high_current}
 						<a
 							href="/risk-scenarios?top_level=current&inactive_assessment=false"
-							class="whitespace-nowrap rounded-full bg-error-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-error-700-300 hover:bg-error-500/20"
+							class="rounded-full bg-error-500/10 whitespace-nowrap px-2 py-0.5 text-xs font-semibold tabular-nums text-error-700-300 hover:bg-error-500/20"
 							>{fmt(metrics.risk.high_current)} {m.briefingHighRisks()}</a
 						>
 					{/if}
@@ -776,7 +776,7 @@
 	.stat + .stat {
 		border-inline-start: 1px solid rgb(124 58 237 / 0.12);
 	}
-	@media (max-width: 639px) {
+	@media screen and (max-width: 639px) {
 		.stat {
 			padding: 0.875rem 1rem 1rem;
 		}
@@ -822,6 +822,11 @@
 		gap: 0.625rem;
 		margin-top: 0.75rem;
 		min-height: 28px;
+	}
+	@media screen and (max-width: 1023.98px) {
+		.stat-foot {
+			flex-wrap: wrap;
+		}
 	}
 	.meter-error > span {
 		background: var(--color-error-500);

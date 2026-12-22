@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Signed-in session, written by the setup project. One file per backend.
+const storageState = process.env.MOBILE_STATE ?? 'tests/mobile/.auth/state.json';
 const baseURL = process.env.MOBILE_BASE_URL ?? 'https://localhost:8443';
 
 export default defineConfig({
@@ -28,20 +30,20 @@ export default defineConfig({
 			name: 'iphone-15',
 			testMatch: /.*\.mobile\.ts/,
 			dependencies: ['setup'],
-			use: { ...devices['iPhone 15'], storageState: 'tests/mobile/.auth/state.json' }
+			use: { ...devices['iPhone 15'], storageState }
 		},
 		{
 			name: 'pixel-7',
 			testMatch: /.*\.mobile\.ts/,
 			dependencies: ['setup'],
-			use: { ...devices['Pixel 7'], storageState: 'tests/mobile/.auth/state.json' }
+			use: { ...devices['Pixel 7'], storageState }
 		},
 		{
 			// 768px: top of the mobile range
 			name: 'ipad-mini',
 			testMatch: /.*\.mobile\.ts/,
 			dependencies: ['setup'],
-			use: { ...devices['iPad Mini'], storageState: 'tests/mobile/.auth/state.json' }
+			use: { ...devices['iPad Mini'], storageState }
 		},
 		{
 			// >= lg baseline: must stay pixel-identical across the mobile work
@@ -51,7 +53,7 @@ export default defineConfig({
 			use: {
 				...devices['Desktop Chrome'],
 				viewport: { width: 1280, height: 800 },
-				storageState: 'tests/mobile/.auth/state.json'
+				storageState
 			}
 		}
 	]

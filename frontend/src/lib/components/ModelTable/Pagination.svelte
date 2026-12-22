@@ -133,7 +133,7 @@
 		cursor: default;
 	}
 	/* Below lg: compact pager (previous, current / total, next) with 44px targets. */
-	@media (max-width: 1023.98px) {
+	@media screen and (max-width: 1023.98px) {
 		section {
 			width: 100%;
 			max-width: 100%;

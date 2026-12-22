@@ -41,8 +41,8 @@
 
 			<!-- Header -->
 			<div class="bg-surface-50-950 rounded-lg p-6 shadow-sm">
-				<div class="flex justify-between items-start mb-4">
-					<div>
+				<div class="flex justify-between items-start mb-4 max-lg:flex-col max-lg:gap-3">
+					<div class="max-lg:w-full max-lg:min-w-0">
 						<h1 class="text-2xl font-bold text-surface-950-50 mb-2">
 							{summaryData.study_name}
 						</h1>
@@ -83,7 +83,7 @@
 					</div>
 					<Anchor
 						href={`/quantitative-risk-studies/${page.params.id}`}
-						class="btn preset-ghost-surface"
+						class="btn preset-ghost-surface max-lg:order-first"
 						breadcrumbAction="pop"
 					>
 						<i class="fa-solid fa-arrow-left mr-2"></i>{m.backToStudy()}
@@ -149,7 +149,7 @@
 				{@const toleranceCurve = curves.find((c) => c.type === 'tolerance')}
 
 				<div class="bg-surface-50-950 rounded-lg p-6 shadow-sm">
-					<div class="flex justify-between items-center mb-4">
+					<div class="flex justify-between items-center mb-4 max-lg:flex-wrap max-lg:gap-2">
 						<div class="flex items-center gap-3">
 							<h2 class="text-xl font-semibold">{m.portfolioRiskProfile()}</h2>
 							{#if aleComparisonData?.scenarios && aleComparisonData.scenarios.length > 0}

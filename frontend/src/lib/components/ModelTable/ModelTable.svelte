@@ -59,6 +59,7 @@
 	import type { CustomFieldDef } from '#lib/utils/customFields.js';
 	import { countMasked, isMaskedPlaceholder } from '#lib/utils/related-visibility.js';
 	import { m } from '#paraglide/messages.js';
+	import { isBelowLg } from '#lib/utils/viewport.js';
 	import { getLocale } from '#paraglide/runtime.js';
 	import type { SvelteEvent } from '#lib/utils/types.js';
 	import { DataHandler, type State } from '@vincjo/datatables/remote';
@@ -1142,6 +1143,16 @@
 	// Batch selection state
 	let selectedIds: Set<string> = $state(new Set());
 
+	// Below lg a card shows the first fields only; the rest open per card.
+	const CARD_FIELD_COUNT = 4;
+	let expandedCards: Set<string | number> = $state(new Set());
+
+	function toggleCard(cardKey: string | number) {
+		const next = new Set(expandedCards);
+		if (!next.delete(cardKey)) next.add(cardKey);
+		expandedCards = next;
+	}
+
 	const noBatchFieldEdit = $derived(disableBatchEdit ?? disableEdit);
 
 	const currentBatchActions: BatchActionConfig[] = $derived(
@@ -1205,6 +1216,7 @@
 		const sig = $rows.map((r: any) => r.meta?.id).join(',');
 		if (previousRowSignature && sig !== previousRowSignature) {
 			selectedIds = new Set();
+			expandedCards = new Set();
 		}
 		previousRowSignature = sig;
 	});
@@ -1214,10 +1226,7 @@
 	// iOS has no contextmenu event: a kebab button (below lg) opens the same row menu by
 	// replaying a contextmenu event at the button, so the existing menu handler is reused.
 	let hasContextMenu = $derived(
-		!disableView ||
-			!disableEdit ||
-			!disableDelete ||
-			Object.hasOwn(contextMenuActions, URLModel)
+		!disableView || !disableEdit || !disableDelete || Object.hasOwn(contextMenuActions, URLModel)
 	);
 	function openRowMenu(e: MouseEvent, row: any) {
 		e.stopPropagation();
@@ -1242,7 +1251,9 @@
 </script>
 
 <div class="card w-full {classesBase}" bind:this={tableWrapEl}>
-	<header class="flex items-center justify-between gap-2 px-2 h-16 max-lg:h-auto max-lg:flex-wrap max-lg:py-2">
+	<header
+		class="flex items-center justify-between gap-2 px-2 h-16 max-lg:h-auto max-lg:flex-wrap max-lg:py-2"
+	>
 		{#if hasBatchActions && selectedIds.size > 0}
 			<BatchActionBar
 				{selectedIds}
@@ -1369,7 +1380,9 @@
 				class:table-interactive={interactive}
 			>
 				<thead class="table-head {regionHead} max-lg:block">
-					<tr class="max-lg:flex max-lg:flex-nowrap max-lg:items-center max-lg:overflow-x-auto">
+					<tr
+						class="max-lg:flex max-lg:flex-nowrap max-lg:items-center max-lg:overflow-x-auto mobile-scroll-fade"
+					>
 						{#if hasBatchActions}
 							<th
 								class="{regionHeadCell} group/check w-10 text-center cursor-pointer max-lg:shrink-0 max-lg:min-h-11 max-lg:min-w-11"
@@ -1396,7 +1409,8 @@
 							<Th
 								{handler}
 								orderBy={isUnsortableColumn(key) ? undefined : key}
-								class="{regionHeadCell} max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:[&>button]:min-h-11 max-lg:[&>button]:px-2">{safeTranslate(tableSource.head[key])}</Th
+								class="{regionHeadCell} max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:[&>button]:min-h-11 max-lg:[&>button]:px-2"
+								>{safeTranslate(tableSource.head[key])}</Th
 							>
 						{/each}
 						{#if displayActions}
@@ -1427,6 +1441,8 @@
 							>
 								{#each $rows as row, rowIndex}
 									{@const meta = row?.meta ?? row}
+									{@const cardKey = meta?.id ?? rowIndex}
+									{@const cardExpanded = expandedCards.has(cardKey)}
 									<tr
 										onclick={(e) => onRowClick(e, rowIndex)}
 										oncontextmenu={() => (contextMenuOpenRow = row)}
@@ -1466,9 +1482,12 @@
 											{@const component = fieldComponentMap[key]}
 											<td
 												data-label={colIdx === 0 ? undefined : safeTranslate(tableSource.head[key])}
-												class="max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-0 max-lg:border-0 max-lg:px-0 max-lg:py-1 max-lg:data-[label]:before:shrink-0 max-lg:data-[label]:before:text-xs max-lg:data-[label]:before:text-surface-600-400 max-lg:data-[label]:before:content-[attr(data-label)] {colIdx === 0
+												class="max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-0 max-lg:border-0 max-lg:px-0 max-lg:py-1 max-lg:data-[label]:before:shrink-0 max-lg:data-[label]:before:text-xs max-lg:data-[label]:before:text-surface-600-400 max-lg:data-[label]:before:content-[attr(data-label)] {colIdx ===
+												0
 													? 'max-lg:font-semibold'
-													: ''} {colIdx >= 4 ? 'max-lg:hidden' : ''}"
+													: ''} {colIdx >= CARD_FIELD_COUNT && !cardExpanded
+													? 'max-lg:hidden'
+													: ''}"
 											>
 												<div class="{regionCell} max-lg:w-full max-lg:min-w-0">
 													{#if component && browser}
@@ -1729,6 +1748,26 @@
 												</div>
 											</td>
 										{/each}
+										{#if $isBelowLg && renderColumnKeys.length > CARD_FIELD_COUNT}
+											<td class="block border-0 px-0 py-0">
+												<button
+													type="button"
+													class="unstyled inline-flex min-h-11 items-center gap-2 text-sm text-primary-600-400"
+													aria-expanded={cardExpanded}
+													data-testid="card-fields-toggle"
+													onclick={(e) => {
+														e.stopPropagation();
+														toggleCard(cardKey);
+													}}
+												>
+													<i class="fa-solid {cardExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}"
+													></i>
+													{cardExpanded
+														? m.fewerFields()
+														: m.moreFields({ count: renderColumnKeys.length - CARD_FIELD_COUNT })}
+												</button>
+											</td>
+										{/if}
 										{#if displayActions}
 											<td
 												class="text-end {regionCell} max-lg:flex max-lg:items-center max-lg:justify-end max-lg:overflow-visible max-lg:border-0 max-lg:px-0 max-lg:py-1"
@@ -1782,7 +1821,7 @@
 												{#if hasContextMenu}
 													<button
 														type="button"
-														class="unstyled lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center text-xl text-surface-700-300 hover:text-primary-500"
+														class="unstyled lg:hidden print:hidden inline-flex min-h-11 min-w-11 items-center justify-center text-xl text-surface-700-300 hover:text-primary-500"
 														aria-label={m.actions()}
 														aria-haspopup="menu"
 														data-testid="tablerow-menu-button"

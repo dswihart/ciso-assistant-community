@@ -502,7 +502,9 @@
 						</div>
 					{/if}
 					{#if data.compliance_assessment.scoring_enabled && sections.some((s: any) => s.scored_count > 0)}
-						<div class="mt-5 border-t border-surface-100-900 pt-5">
+						<div
+							class="mt-5 border-t border-surface-100-900 pt-5 max-lg:overflow-x-auto mobile-scroll-fade"
+						>
 							<table class="w-full text-sm">
 								<thead>
 									<tr class="text-[11px] uppercase tracking-wider text-surface-500">
@@ -906,7 +908,10 @@
 						const names = groups.map((g: any) => g.name || g.ref_id);
 						return { data: chartData, names };
 					})()}
-					<div class="h-[350px]">
+					<div
+						class="h-[350px] max-lg:h-(--compact-height)"
+						style="--compact-height: {Math.max(350, groups.length * 28 + 130)}px"
+					>
 						<StackedBarsNormalized
 							name="ig_breakdown"
 							data={chartInfo.data}
@@ -916,7 +921,9 @@
 							seriesNames={RESULT_KEYS.map((k) => safeTranslate(k))}
 						/>
 					</div>
-					<div class="mt-5 border-t border-surface-100-900 pt-5">
+					<div
+						class="mt-5 border-t border-surface-100-900 pt-5 max-lg:overflow-x-auto mobile-scroll-fade"
+					>
 						<table class="w-full text-sm">
 							<thead>
 								<tr class="text-[11px] uppercase tracking-wider text-surface-500">

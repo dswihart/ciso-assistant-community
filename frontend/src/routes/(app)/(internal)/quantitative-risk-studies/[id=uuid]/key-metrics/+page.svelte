@@ -424,14 +424,14 @@
 			<!-- Scenarios Grid -->
 			<div class="bg-surface-50-950 rounded-lg shadow-sm overflow-hidden">
 				<div class="px-6 py-4 border-b border-surface-200-800">
-					<div class="flex justify-between items-start">
+					<div class="flex justify-between items-start max-lg:flex-col max-lg:gap-3">
 						<div>
 							<h2 class="text-xl font-semibold text-surface-950-50">{m.riskScenariosAnalysis()}</h2>
 							<p class="text-sm text-surface-600-400 mt-1">
 								{m.detailedMetricsForEachRisk()}
 							</p>
 						</div>
-						<div class="flex items-center space-x-2">
+						<div class="flex items-center space-x-2 max-lg:w-full max-lg:justify-between">
 							<span class="text-sm text-surface-600-400">
 								{getVisibleColumnsCount()}
 								{m.columnsOfColumns()}
@@ -508,8 +508,8 @@
 					</div>
 				</div>
 
-				<div class="p-4">
-					<div style="height: 500px; width: 100%;">
+				<div class="p-4 max-lg:overflow-x-auto mobile-scroll-fade">
+					<div class="max-lg:min-w-[60rem]" style="height: 500px; width: 100%;">
 						{#snippet gridContent()}
 							<Grid
 								data={prepareGridData(keyMetricsData)}

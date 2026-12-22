@@ -313,7 +313,7 @@
 
 			<div class="p-4 space-y-4">
 				<!-- Language selector row -->
-				<div class="flex items-center justify-between">
+				<div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2">
 					<div class="flex items-center gap-3">
 						<label class="label font-medium" for="template-lang">{m.language()}</label>
 						<select
@@ -439,7 +439,7 @@
 							class="flex items-center gap-4 px-4 py-3 hover:bg-surface-100-900 transition-colors"
 						>
 							<div class="flex-1 min-w-0 {template.is_enabled ? '' : 'opacity-50'}">
-								<div class="flex items-center gap-2">
+								<div class="flex items-center gap-2 max-lg:flex-wrap">
 									<span class="font-medium">{templateName(template.template_key)}</span>
 									{#if customLangs.length > 0}
 										{#each customLangs as lang}

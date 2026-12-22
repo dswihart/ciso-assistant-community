@@ -11,6 +11,8 @@
 
 	import SideBar from '#lib/components/SideBar/SideBar.svelte';
 	import SideBarHamburger from '#lib/components/SideBar/SideBarHamburger.svelte';
+	import { mobileNavOpen } from '#lib/components/SideBar/mobileNav.js';
+	import { isBelowLg } from '#lib/utils/viewport.js';
 	import Breadcrumbs from '#lib/components/Breadcrumbs/Breadcrumbs.svelte';
 	import {
 		pageTitle,
@@ -45,7 +47,9 @@
 
 	let sidebarOpen = $state(true);
 
-	let classesSidebarOpen = $derived((open: boolean) => (open ? 'ml-64 max-lg:ml-0' : 'ml-7 max-lg:ml-0'));
+	let classesSidebarOpen = $derived((open: boolean) =>
+		open ? 'ml-64 max-lg:ml-0' : 'ml-7 max-lg:ml-0'
+	);
 
 	interface Props {
 		data: LayoutData;
@@ -182,6 +186,7 @@
 		<SideBar bind:open={sidebarOpen} {sideBarVisibleItems} />
 
 		<AppBar
+			inert={$mobileNavOpen && $isBelowLg}
 			class="sticky top-0 z-50 border-b border-surface-200-800 transition-all duration-300 bg-surface-50-950 w-auto pb-2 px-4 max-lg:px-2 {classesSidebarOpen(
 				sidebarOpen
 			)}"
@@ -232,7 +237,7 @@
 					>
 						<i class="fa-solid fa-magnifying-glass text-surface-500"></i>
 						<span class="hidden sm:inline text-surface-500">{m.searchEllipsis()}</span>
-						<Kbd keys={['mod', 'K']} class="hidden lg:inline-flex" />
+						<Kbd keys={['mod', 'K']} class="max-lg:hidden" />
 					</button>
 					{#if data?.user?.is_admin && data?.settings?.show_get_started !== false}
 						<button
@@ -258,7 +263,10 @@
 		{#if page.data.featureflags?.chat_mode}
 			<ChatWidget />
 		{/if}
-		<main class="p-8 max-lg:p-3 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}">
+		<main
+			inert={$mobileNavOpen && $isBelowLg}
+			class="p-8 max-lg:p-3 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}"
+		>
 			{@render children?.()}
 		</main>
 		<!-- ---- / ---- -->

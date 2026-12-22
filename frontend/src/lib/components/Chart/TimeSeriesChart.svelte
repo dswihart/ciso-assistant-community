@@ -90,6 +90,6 @@
 
 <div
 	id={chart_id}
-	class="{height} {width} {classesContainer}"
-	style="width: min(400px, 100%); height:400px;"
+	class="{height} {width} {classesContainer} max-lg:max-w-full"
+	style="width: 400px; height:400px;"
 ></div>

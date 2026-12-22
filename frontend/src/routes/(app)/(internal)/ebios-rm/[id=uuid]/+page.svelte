@@ -280,7 +280,7 @@
 	}
 </script>
 
-<div class="h-full w-full p-8 flex flex-col gap-6">
+<div class="h-full w-full p-8 max-lg:p-2 flex flex-col gap-6">
 	<section class="card bg-surface-50-950 shadow-lg w-full p-6 border-l-4 border-pink-600 space-y-2">
 		<h2 class="text-2xl font-bold">
 			{data.data.name}
@@ -306,7 +306,7 @@
 		{/if}
 	</section>
 	<div
-		class="card relative bg-surface-50-950 shadow-lg w-full flex-1 grid xl:grid-cols-3 lg:grid-cols-2 md:grid-cols-1 gap-8 p-8"
+		class="card relative bg-surface-50-950 shadow-lg w-full flex-1 grid xl:grid-cols-3 lg:grid-cols-2 md:grid-cols-1 gap-8 p-8 max-lg:gap-4 max-lg:p-3"
 	>
 		{#if data.data.classification}
 			<ClassificationBadge

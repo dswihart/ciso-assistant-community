@@ -902,7 +902,9 @@
 				bind:clientHeight={headerHeight}
 			>
 				<!-- Row 1: navigation + global controls -->
-				<div class="flex flex-row items-center justify-between gap-4">
+				<div
+					class="flex flex-row items-center justify-between gap-4 max-lg:flex-col max-lg:items-stretch"
+				>
 					<a
 						href="/compliance-assessments/{complianceAssessment.id}"
 						class="flex items-center space-x-2 text-primary-800-200 hover:text-primary-600-400 min-w-0"
@@ -911,9 +913,9 @@
 						<i class="fa-solid fa-arrow-left"></i>
 						<p class="truncate">{m.goBackToAudit()} {complianceAssessment.name}</p>
 					</a>
-					<div class="flex items-center gap-4 shrink-0">
+					<div class="flex items-center gap-4 shrink-0 max-lg:shrink max-lg:flex-wrap max-lg:gap-2">
 						{#if !shallow}
-							<div class="flex items-center gap-1">
+							<div class="flex items-center gap-1 max-lg:flex-wrap">
 								<Anchor
 									href="/compliance-assessments/{complianceAssessment.id}/edit?next={page.url
 										.pathname}"
