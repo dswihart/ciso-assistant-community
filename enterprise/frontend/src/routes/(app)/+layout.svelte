@@ -19,9 +19,6 @@
 	import Breadcrumbs from '#lib/components/Breadcrumbs/Breadcrumbs.svelte';
 	import MarkdownRenderer from '#lib/components/MarkdownRenderer.svelte';
 	import SideBar from '#lib/components/SideBar/SideBar.svelte';
-	import SideBarHamburger from '#lib/components/SideBar/SideBarHamburger.svelte';
-	import { mobileNavOpen } from '#lib/components/SideBar/mobileNav.js';
-	import { isBelowLg } from '#lib/utils/viewport.js';
 	import FocusModeSelector from '#lib/components/FocusMode/FocusModeSelector.svelte';
 	import { deleteCookie, getCookie } from '#lib/utils/cookies.js';
 	import {
@@ -57,9 +54,7 @@
 
 	let sidebarOpen = $state(true);
 
-	let classesSidebarOpen = $derived((open: boolean) =>
-		open ? 'ml-64 max-lg:ml-0' : 'ml-7 max-lg:ml-0'
-	);
+	let classesSidebarOpen = $derived((open: boolean) => (open ? 'ml-64' : 'ml-7'));
 
 	// Apply the theme persisted in the user's server-side preferences (ui.theme).
 	// Falls back to localStorage / system preference when no server value is set.
@@ -204,10 +199,7 @@
 	<div class="overflow-x-clip">
 		<SideBar bind:open={sidebarOpen} {sideBarVisibleItems} />
 
-		<div
-			inert={$mobileNavOpen && $isBelowLg}
-			class="sticky top-0 z-50 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}"
-		>
+		<div class="sticky top-0 z-50 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}">
 			{#if data.licenseStatus.status === 'expired'}
 				<aside class="preset-tonal-warning text-center w-full items-center py-2">
 					{m.licenseExpiredMessage()}
@@ -234,13 +226,10 @@
 				</aside>
 			{/if}
 			<AppBar class="border-b border-surface-200-800 bg-surface-50-950 w-auto">
-				<div
-					class="flex items-start justify-between px-4 max-lg:px-0 max-lg:flex-wrap max-lg:gap-2"
-				>
-					<SideBarHamburger />
-					<div class="max-lg:flex-1 max-lg:min-w-0 max-lg:self-center">
+				<div class="flex items-start justify-between px-4">
+					<div>
 						<div
-							class="text-2xl max-lg:text-lg font-bold pb-1 bg-linear-to-r from-pink-500 to-violet-600 bg-clip-text text-transparent"
+							class="text-2xl font-bold pb-1 bg-linear-to-r from-pink-500 to-violet-600 bg-clip-text text-transparent"
 							id="page-title"
 						>
 							{safeTranslate(displayTitle)}
@@ -251,12 +240,12 @@
 							</div>
 						{/if}
 						{#if displayModelDescription}
-							<div class="text-xs text-surface-500 italic max-lg:hidden">
+							<div class="text-xs text-surface-500 italic">
 								{safeTranslate(displayModelDescription)}
 							</div>
 						{/if}
 					</div>
-					<div class="flex items-center gap-3 shrink-0 max-lg:w-full max-lg:flex-wrap max-lg:gap-2">
+					<div class="flex items-center gap-3 shrink-0">
 						{#if sideBarVisibleItems.notifications}
 							<NotificationBell />
 						{/if}
@@ -278,11 +267,11 @@
 							data-testid="command-palette-trigger"
 							class="flex items-center gap-2 shrink-0 rounded-lg border border-surface-200-800 bg-surface-100-900/80 px-3 py-1.5
 				text-xs text-surface-600-400 hover:bg-surface-200-800 hover:border-surface-300-700 hover:text-surface-700-300
-				transition-all duration-150 cursor-pointer max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center"
+				transition-all duration-150 cursor-pointer"
 						>
 							<i class="fa-solid fa-magnifying-glass text-surface-500"></i>
 							<span class="hidden sm:inline text-surface-500">{m.searchEllipsis()}</span>
-							<Kbd keys={['mod', 'K']} class="max-lg:hidden" />
+							<Kbd keys={['mod', 'K']} class="hidden sm:inline-flex" />
 						</button>
 						{#if data?.featureflags?.focus_mode}
 							<FocusModeSelector orgTree={data?.orgTree} />
@@ -293,7 +282,7 @@
 								class="shrink-0 px-3 py-1.5 rounded-full bg-violet-500 text-white text-xs font-semibold shadow-lg
 				ring-2 ring-violet-400 ring-offset-2 transition-all duration-300 hover:bg-violet-600
 				hover:ring-violet-300 hover:ring-offset-violet-100 hover:shadow-violet-500/50
-				focus:outline-hidden focus:ring-violet-500 cursor-pointer max-lg:min-h-11"
+				focus:outline-hidden focus:ring-violet-500 cursor-pointer"
 							>
 								<i class="fa-solid fa-rocket mr-1"></i>
 								{m.getStarted()}
@@ -301,7 +290,7 @@
 						{/if}
 					</div>
 				</div>
-				<div class="px-4 max-lg:px-0">
+				<div class="px-4">
 					<hr class="my-1" />
 					<Breadcrumbs />
 				</div>
@@ -313,8 +302,7 @@
 			<ChatWidget />
 		{/if}
 		<main
-			inert={$mobileNavOpen && $isBelowLg}
-			class="min-h-screen p-8 max-lg:p-3 bg-linear-to-br from-violet-100 to-slate-200 dark:from-surface-900 dark:to-surface-950 transition-all duration-300 {classesSidebarOpen(
+			class="min-h-screen p-8 bg-linear-to-br from-violet-100 to-slate-200 dark:from-surface-900 dark:to-surface-950 transition-all duration-300 {classesSidebarOpen(
 				sidebarOpen
 			)}"
 		>

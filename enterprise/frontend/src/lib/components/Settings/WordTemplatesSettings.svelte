@@ -268,7 +268,7 @@
 
 			<div class="p-4 space-y-4">
 				<!-- Language selector row -->
-				<div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2">
+				<div class="flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<label class="label font-medium" for="word-template-lang">{m.language()}</label>
 						<select id="word-template-lang" class="select w-48" bind:value={editingLang}>
@@ -402,7 +402,7 @@
 							: 'fa-file-word'} text-primary-500"
 					></i>
 					<div class="flex-1 min-w-0">
-						<div class="flex items-center gap-2 max-lg:flex-wrap">
+						<div class="flex items-center gap-2">
 							<span class="font-medium">{templateName(template.template_key)}</span>
 							{#if customLangs.length > 0}
 								{#each customLangs as lang}

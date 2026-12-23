@@ -255,7 +255,7 @@
 			</header>
 
 			<div class="space-y-4 p-4">
-				<div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2">
+				<div class="flex items-center justify-between">
 					<div class="flex items-center gap-3">
 						<label class="label font-medium" for="doc-html-template-lang">{m.language()}</label>
 						<select id="doc-html-template-lang" class="select w-48" bind:value={editingLang}>
@@ -362,7 +362,7 @@
 				<div class="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-100-900">
 					<i class="fa-solid fa-file-code text-primary-500"></i>
 					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-2 max-lg:flex-wrap">
+						<div class="flex items-center gap-2">
 							<span class="font-medium">{templateName(template.template_key)}</span>
 							{#if customLangs.length > 0}
 								{#each customLangs as lang}

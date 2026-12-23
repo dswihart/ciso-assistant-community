@@ -89,15 +89,13 @@
 				<Accordion.Item value="requirement">
 					<Accordion.ItemTrigger class="flex w-full items-center cursor-pointer">
 						<i class="fa-solid fa-sitemap text-primary-500 mr-2"></i>
-						<div
-							class="flex flex-row flex-1 space-x-4 max-lg:min-w-0 items-center text-left max-lg:flex-col max-lg:items-start max-lg:space-x-0 max-lg:space-y-2"
-						>
+						<div class="flex flex-row flex-1 space-x-4 items-center text-left">
 							<span class="font-bold text-lg text-surface-800-200">{domain.name}</span>
 
 							<!-- Compliance section -->
 							{#if isFieldShown(domain, 'result')}
-								<div class="max-lg:w-full">
-									<div class="flex items-center space-x-2 text-sm max-lg:flex-wrap">
+								<div>
+									<div class="flex items-center space-x-2 text-sm">
 										<p class="text-surface-600-400">{m.compliantRequirementsSemiColon()}</p>
 										<span class="font-bold text-green-500">
 											{domain.compliance_result.compliance_percentage}%
@@ -118,8 +116,8 @@
 
 							<!-- Progress section -->
 							{#if isFieldShown(domain, 'status')}
-								<div class="max-lg:w-full">
-									<div class="flex items-center space-x-2 text-sm max-lg:flex-wrap">
+								<div>
+									<div class="flex items-center space-x-2 text-sm">
 										<p class="text-surface-600-400">{m.requirementsProgressionSemiColon()}</p>
 										<span class="font-bold text-blue-500">
 											{domain.assessment_progress.assessment_completion_rate}%
