@@ -452,7 +452,7 @@
 
 <div class="flex flex-col h-full min-h-screen bg-surface-100-900 p-4">
 	<!-- Header -->
-	<div class="flex justify-between items-center mb-4">
+	<div class="flex justify-between items-center mb-4 max-lg:flex-wrap max-lg:gap-2">
 		<a
 			href={data.backUrl}
 			class="flex items-center space-x-2 text-primary-800-200 hover:text-primary-600-400"
@@ -481,11 +481,11 @@
 	</div>
 
 	<!-- Kanban Board -->
-	<div class="flex-1 overflow-auto">
+	<div class="flex-1 overflow-auto mobile-scroll-fade max-lg:snap-x max-lg:snap-proximity">
 		<div class="min-w-max">
 			<!-- Column Headers -->
 			<div class="flex sticky top-0 z-10 bg-surface-100-900 pb-2">
-				<div class="w-48 flex-shrink-0 px-2">
+				<div class="w-48 max-lg:hidden flex-shrink-0 px-2">
 					<!-- Folder column header -->
 					<div class="h-10 flex items-center font-semibold text-surface-700-300">
 						<i class="fa-solid fa-folder mr-2"></i>
@@ -494,7 +494,7 @@
 				</div>
 				{#each statusColumns as column}
 					{@const count = getStatusCount(column.id)}
-					<div class="w-64 flex-shrink-0 px-2">
+					<div class="w-64 max-lg:snap-start flex-shrink-0 px-2">
 						<div
 							class="h-10 flex items-center justify-center gap-2 font-semibold rounded-t-lg {column.color} border-t-2 {column.borderColor} {column.headerText}"
 						>
@@ -516,11 +516,12 @@
 				{@const folderCount = lane.count}
 				<div class="mb-2 border-b border-surface-200-800 pb-2">
 					<!-- Folder Header Row (clickable to collapse) -->
-					<div class="flex">
-						<div class="w-48 flex-shrink-0 px-2">
+					<!-- Below lg the label takes its own line, pinned while the columns scroll -->
+					<div class="flex max-lg:grid max-lg:grid-cols-[repeat(7,16rem)]">
+						<div class="w-48 max-lg:w-full max-lg:col-span-full flex-shrink-0 px-2">
 							<button
 								type="button"
-								class="w-full flex items-center gap-2 py-2 font-medium text-surface-700-300 hover:text-surface-900-100 text-left group"
+								class="w-full max-lg:sticky max-lg:left-2 max-lg:w-fit max-lg:max-w-[calc(100vw-5rem)] flex items-center gap-2 py-2 font-medium text-surface-700-300 hover:text-surface-900-100 text-left group"
 								onclick={() => toggleFolder(folder.id)}
 							>
 								<i
@@ -541,7 +542,9 @@
 							<!-- Collapsed summary: real counts, no cards fetched yet -->
 							{#each statusColumns as column}
 								{@const count = lane.perStatus[column.id] ?? 0}
-								<div class="w-64 flex-shrink-0 px-2 flex items-center justify-center">
+								<div
+									class="w-64 max-lg:snap-start flex-shrink-0 px-2 flex items-center justify-center"
+								>
 									{#if count > 0}
 										<span class="text-xs font-medium {column.headerText}">
 											{count}
@@ -555,14 +558,14 @@
 					<!-- Expanded content -->
 					{#if !isCollapsed}
 						<div class="flex">
-							<div class="w-48 flex-shrink-0 px-2"></div>
+							<div class="w-48 max-lg:hidden flex-shrink-0 px-2"></div>
 							<!-- Status Columns for this Folder -->
 							{#each statusColumns as column}
 								{@const controls = getControlsForFolderAndStatus(folder.id, column.id)}
 								{@const cellTotal = lane.perStatus[column.id] ?? 0}
 								{@const hiddenInCell = Math.max(0, cellTotal - controls.length)}
 								<div
-									class="w-64 flex-shrink-0 px-2"
+									class="w-64 max-lg:snap-start flex-shrink-0 px-2"
 									ondragenter={(e) => handleDragEnter(e, column.id, folder.id)}
 									ondragover={handleDragOver}
 									ondragleave={(e) => handleDragLeave(e, column.id, folder.id)}
@@ -822,7 +825,7 @@
 							{/each}
 						</div>
 						{#if loadedFolders.has(folder.id) && loadedCountForFolder(folder.id) < lane.count}
-							<div class="flex pl-48">
+							<div class="flex pl-48 max-lg:pl-2">
 								<button
 									type="button"
 									class="btn preset-tonal-surface text-xs my-1"
@@ -836,7 +839,7 @@
 								</button>
 							</div>
 						{:else if failedFolders.has(folder.id)}
-							<div class="flex pl-48">
+							<div class="flex pl-48 max-lg:pl-2">
 								<button
 									type="button"
 									class="btn preset-tonal-error text-xs my-1"

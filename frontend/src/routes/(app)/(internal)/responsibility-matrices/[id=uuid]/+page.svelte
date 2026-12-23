@@ -2022,4 +2022,23 @@
 		border-color: var(--color-surface-700);
 		color: var(--color-surface-300);
 	}
+	@media screen and (max-width: 1023.98px) {
+		.matrix-header {
+			flex-wrap: wrap;
+			align-items: flex-start;
+			gap: 1rem;
+			padding: 1rem;
+		}
+		.header-toolbar {
+			flex-wrap: wrap;
+			width: 100%;
+		}
+		.actor-picker {
+			min-width: 0;
+			flex: 1 1 100%;
+		}
+		.col-activity {
+			min-width: 11rem;
+		}
+	}
 </style>

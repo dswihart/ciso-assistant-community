@@ -10,6 +10,9 @@
 	import { URL_MODEL_MAP } from '#lib/utils/crud.js';
 
 	import SideBar from '#lib/components/SideBar/SideBar.svelte';
+	import SideBarHamburger from '#lib/components/SideBar/SideBarHamburger.svelte';
+	import { mobileNavOpen } from '#lib/components/SideBar/mobileNav.js';
+	import { isBelowLg } from '#lib/utils/viewport.js';
 	import Breadcrumbs from '#lib/components/Breadcrumbs/Breadcrumbs.svelte';
 	import {
 		pageTitle,
@@ -44,7 +47,9 @@
 
 	let sidebarOpen = $state(true);
 
-	let classesSidebarOpen = $derived((open: boolean) => (open ? 'ml-64' : 'ml-7'));
+	let classesSidebarOpen = $derived((open: boolean) =>
+		open ? 'ml-64 max-lg:ml-0' : 'ml-7 max-lg:ml-0'
+	);
 
 	interface Props {
 		data: LayoutData;
@@ -181,14 +186,16 @@
 		<SideBar bind:open={sidebarOpen} {sideBarVisibleItems} />
 
 		<AppBar
-			class="sticky top-0 z-50 border-b border-surface-200-800 transition-all duration-300 bg-surface-50-950 w-auto pb-2 px-4 {classesSidebarOpen(
+			inert={$mobileNavOpen && $isBelowLg}
+			class="sticky top-0 z-50 border-b border-surface-200-800 transition-all duration-300 bg-surface-50-950 w-auto pb-2 px-4 max-lg:px-2 {classesSidebarOpen(
 				sidebarOpen
 			)}"
 		>
-			<div class="flex items-start justify-between px-4">
-				<div>
+			<div class="flex items-start justify-between px-4 max-lg:px-0 max-lg:flex-wrap max-lg:gap-2">
+				<SideBarHamburger />
+				<div class="max-lg:flex-1 max-lg:min-w-0 max-lg:self-center">
 					<div
-						class="text-2xl font-bold pb-1 bg-linear-to-r from-pink-500 to-violet-600 bg-clip-text text-transparent"
+						class="text-2xl max-lg:text-lg font-bold pb-1 bg-linear-to-r from-pink-500 to-violet-600 bg-clip-text text-transparent"
 						id="page-title"
 					>
 						{safeTranslate(displayTitle)}
@@ -199,12 +206,12 @@
 						</div>
 					{/if}
 					{#if displayModelDescription}
-						<div class="text-xs text-surface-600-400 italic">
+						<div class="text-xs text-surface-600-400 italic max-lg:hidden">
 							{safeTranslate(displayModelDescription)}
 						</div>
 					{/if}
 				</div>
-				<div class="flex items-center gap-2">
+				<div class="flex items-center gap-2 max-lg:w-full max-lg:flex-wrap">
 					{#if sideBarVisibleItems.notifications}
 						<NotificationBell />
 					{/if}
@@ -226,11 +233,11 @@
 						data-testid="command-palette-trigger"
 						class="flex items-center gap-2 shrink-0 rounded-lg border border-surface-200-800 bg-surface-100-900/80 px-3 py-1.5
 			text-xs text-surface-600-400 hover:bg-surface-200-800 hover:border-surface-300-700 hover:text-surface-700-300
-			transition-all duration-150 cursor-pointer"
+			transition-all duration-150 cursor-pointer max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center"
 					>
 						<i class="fa-solid fa-magnifying-glass text-surface-500"></i>
 						<span class="hidden sm:inline text-surface-500">{m.searchEllipsis()}</span>
-						<Kbd keys={['mod', 'K']} class="hidden sm:inline-flex" />
+						<Kbd keys={['mod', 'K']} class="max-lg:hidden" />
 					</button>
 					{#if data?.user?.is_admin && data?.settings?.show_get_started !== false}
 						<button
@@ -238,7 +245,7 @@
 							class="shrink-0 px-3 py-1.5 rounded-full bg-violet-500 dark:bg-violet-600 text-white text-xs font-semibold shadow-lg
 				ring-2 ring-violet-400 ring-offset-2 transition-all duration-300 hover:bg-violet-600
 				hover:ring-violet-300 hover:ring-offset-violet-100 hover:shadow-violet-500/50
-				focus:outline-hidden focus:ring-violet-500 cursor-pointer"
+				focus:outline-hidden focus:ring-violet-500 cursor-pointer max-lg:min-h-11"
 						>
 							<i class="fa-solid fa-rocket mr-1"></i>
 							{m.getStarted()}
@@ -246,7 +253,7 @@
 					{/if}
 				</div>
 			</div>
-			<div class="px-4">
+			<div class="px-4 max-lg:px-0">
 				<hr class="my-1" />
 				<Breadcrumbs />
 			</div>
@@ -256,7 +263,10 @@
 		{#if page.data.featureflags?.chat_mode}
 			<ChatWidget />
 		{/if}
-		<main class="p-8 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}">
+		<main
+			inert={$mobileNavOpen && $isBelowLg}
+			class="p-8 max-lg:p-3 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}"
+		>
 			{@render children?.()}
 		</main>
 		<!-- ---- / ---- -->

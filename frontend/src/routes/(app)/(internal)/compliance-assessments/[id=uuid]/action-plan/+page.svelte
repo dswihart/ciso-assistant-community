@@ -98,7 +98,9 @@
 		'px-4 py-3 text-sm font-medium text-surface-600-400 hover:text-surface-700-300 border-b-2 border-transparent transition-colors aria-[selected=true]:!text-primary-700 aria-[selected=true]:!border-primary-500';
 </script>
 
-<div class="bg-surface-50-950 p-2 shadow-sm rounded-lg space-x-2 flex flex-row justify-center mb-2">
+<div
+	class="bg-surface-50-950 p-2 shadow-sm rounded-lg space-x-2 flex flex-row max-lg:flex-col max-lg:space-x-0 justify-center mb-2"
+>
 	<p class="font-semibold text-lg">
 		{#if data.compliance_assessment.perimeter}
 			{m.perimeter()}:
@@ -116,7 +118,7 @@
 			>
 		{/if}
 	</p>
-	<p>/</p>
+	<p class="max-lg:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.complianceAssessment()}:
 		<a
@@ -125,7 +127,7 @@
 			>{data.compliance_assessment.name} - {data.compliance_assessment.version}</a
 		>
 	</p>
-	<p>/</p>
+	<p class="max-lg:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.framework()}:
 		<a
@@ -151,14 +153,16 @@
 			<ActionPlanBudgetOverview
 				budgetEndpoint={`/compliance-assessments/${page.params.id}/action-plan/budget-overview`}
 			/>
-			<div class="flex justify-between items-center w-full">
+			<div
+				class="flex justify-between items-center w-full max-lg:flex-col max-lg:items-start max-lg:gap-2"
+			>
 				<div class="flex-1">
 					<p class="text-xl font-extrabold">{m.associatedAppliedControls()}</p>
 					<p class="text-sm text-surface-600-400">
 						{m.actionPlanHelpText()}
 					</p>
 				</div>
-				<div class="flex gap-2 ml-auto items-center">
+				<div class="flex gap-2 ml-auto items-center max-lg:ml-0 max-lg:flex-wrap">
 					<Anchor
 						breadcrumbAction="push"
 						href={`/compliance-assessments/${page.params.id}/action-plan/analytics${tableFilterSearch}`}
@@ -207,14 +211,16 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="task-templates" class="p-4 space-y-4">
-			<div class="flex justify-between items-center w-full">
+			<div
+				class="flex justify-between items-center w-full max-lg:flex-col max-lg:items-start max-lg:gap-2"
+			>
 				<div class="flex-1">
 					<p class="text-xl font-extrabold">{m.associatedTaskTemplates()}</p>
 					<p class="text-sm text-surface-600-400">
 						{m.auditActionPlanTasksHelpText()}
 					</p>
 				</div>
-				<div class="flex gap-2 ml-auto items-center">
+				<div class="flex gap-2 ml-auto items-center max-lg:ml-0 max-lg:flex-wrap">
 					<Anchor
 						breadcrumbAction="push"
 						href={`/task-templates/analytics?compliance_assessments=${page.params.id}&backUrl=${encodeURIComponent(page.url.pathname)}&backLabel=${encodeURIComponent(m.actionPlan())}`}

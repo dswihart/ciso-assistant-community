@@ -7,6 +7,8 @@
 
 	import { getModalStore, type ModalSettings } from '#lib/components/Modals/stores.js';
 	import { createEventDispatcher, onMount } from 'svelte';
+	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { mobileNavOpen } from './mobileNav.js';
 	const dispatch = createEventDispatcher();
 
 	const modalStore = getModalStore();
@@ -42,11 +44,30 @@
 
 	let openState = $state(false);
 	let triggerEl: HTMLButtonElement | undefined = $state();
+	let menuEl: HTMLDivElement | undefined = $state();
 	let menuStyle = $derived.by(() => {
 		if (!openState || !triggerEl) return '';
 		const rect = triggerEl.getBoundingClientRect();
 		const centerX = rect.left + rect.width / 2;
 		return `position: fixed; bottom: ${window.innerHeight - rect.top + 8}px; left: ${centerX}px; transform: translateX(-50%);`;
+	});
+
+	// Closing the drawer also closes the menu, or it would still be open the next time.
+	$effect(() => {
+		if ($isBelowLg && !$mobileNavOpen) openState = false;
+	});
+
+	// Below lg the menu is centred on a trigger near the drawer's right edge: shift it back into the viewport.
+	$effect(() => {
+		if (!openState || !menuEl || !$isBelowLg) return;
+		menuEl.style.transform = 'translateX(-50%)';
+		const rect = menuEl.getBoundingClientRect();
+		const margin = 8;
+		let dx = 0;
+		if (rect.right > window.innerWidth - margin) dx = window.innerWidth - margin - rect.right;
+		if (rect.left + dx < margin) dx = margin - rect.left;
+		if (dx) menuEl.style.transform = `translateX(calc(-50% + ${dx}px))`;
+		menuEl.style.maxWidth = `calc(100vw - ${margin * 2}px)`;
 	});
 </script>
 
@@ -89,6 +110,7 @@
 						onkeydown={(e) => e.key === 'Escape' && (openState = false)}
 					></div>
 					<div
+						bind:this={menuEl}
 						style={menuStyle}
 						class="z-[1000] card whitespace-nowrap bg-surface-50-950 py-2 w-fit shadow-lg space-y-1 rounded-lg"
 						data-testid="sidebar-more-panel"

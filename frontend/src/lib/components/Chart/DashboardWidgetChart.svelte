@@ -5,7 +5,7 @@
 	import { formatDate } from '#lib/utils/datetime.js';
 	import { getLocale } from '#paraglide/runtime.js';
 
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { isCompactViewport, mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
 	import { m } from '#paraglide/messages.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { resolveBreakdownColor } from '#lib/utils/constants.js';
@@ -363,6 +363,12 @@
 					}
 				: baseYAxis;
 
+		// On small screens there is no room past the end of the line: put the label above it.
+		const targetLabel = {
+			formatter: `${m.target()}: ${targetValue}`,
+			...(isCompactViewport() ? { position: 'insideEndTop' } : {})
+		};
+
 		// For breakdown metrics, render as a time series, pie or donut
 		if (isBreakdownMetric) {
 			const tsData = breakdownTimeSeriesData();
@@ -510,7 +516,7 @@
 										markLine: {
 											data: [{ yAxis: targetValue, name: m.target() }],
 											lineStyle: { color: 'rgb(34, 197, 94)', type: 'dashed' },
-											label: { formatter: `${m.target()}: ${targetValue}` }
+											label: targetLabel
 										}
 									}
 								: {})
@@ -545,7 +551,7 @@
 										markLine: {
 											data: [{ yAxis: targetValue, name: m.target() }],
 											lineStyle: { color: 'rgb(34, 197, 94)', type: 'dashed' },
-											label: { formatter: `${m.target()}: ${targetValue}` }
+											label: targetLabel
 										}
 									}
 								: {})
@@ -586,7 +592,7 @@
 										markLine: {
 											data: [{ yAxis: targetValue, name: m.target() }],
 											lineStyle: { color: 'rgb(34, 197, 94)', type: 'dashed' },
-											label: { formatter: `${m.target()}: ${targetValue}` }
+											label: targetLabel
 										}
 									}
 								: {})

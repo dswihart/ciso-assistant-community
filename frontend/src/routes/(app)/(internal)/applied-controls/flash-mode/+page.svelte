@@ -201,7 +201,7 @@
 
 <div class="flex flex-col min-h-screen justify-center items-center">
 	<div
-		class="flex flex-col bg-surface-50-950 w-3/4 max-w-4xl h-3/4 min-h-[600px] rounded-xl shadow-xl p-4 border-4 border-primary-500"
+		class="flex flex-col bg-surface-50-950 w-3/4 max-w-4xl h-3/4 min-h-[600px] max-lg:w-[calc(100%-1rem)] max-lg:h-auto max-lg:min-h-[90dvh] rounded-xl shadow-xl p-4 border-4 border-primary-500"
 	>
 		{#if currentAppliedControl}
 			<!-- Header -->

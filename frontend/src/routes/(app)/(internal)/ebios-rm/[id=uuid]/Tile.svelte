@@ -70,7 +70,7 @@
 	}
 </script>
 
-<div class="p-5 {accent_color}">
+<div class="p-5 max-lg:p-2 max-lg:min-w-0 {accent_color}">
 	<div class="rounded-lg bg-surface-50-950 p-4 flex flex-col justify-between h-full">
 		<div class="flex justify-between mb-2">
 			<div class="font-semibold">{title}</div>
@@ -90,11 +90,11 @@
 		{#if content}
 			{@render content()}
 		{:else if meta}
-			<div class="flex mx-auto w-full px-6">
+			<div class="flex mx-auto w-full px-6 max-lg:px-1">
 				<div>
 					<ol class="relative text-surface-600-400 border-s border-surface-200-800">
 						{#each steps as step, i}
-							<li class="flex flex-row justify-between items-start gap-8 mb-10 ms-6">
+							<li class="flex flex-row justify-between items-start gap-8 max-lg:gap-2 mb-10 ms-6">
 								{#if createRiskAnalysis && i === 0}
 									{@render addRiskAnalysis?.()}
 								{:else if !step.disabled}

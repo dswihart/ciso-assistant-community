@@ -310,7 +310,7 @@
 
 	<!-- ═══════════════ AVAILABLE PRESETS ═══════════════ -->
 	<section>
-		<div class="flex items-center justify-between mb-4">
+		<div class="flex items-center justify-between mb-4 max-lg:flex-wrap max-lg:gap-2">
 			<button
 				class="flex items-center gap-3 cursor-pointer"
 				onclick={() => (presetsCollapsed = !presetsCollapsed)}
@@ -333,7 +333,7 @@
 
 			<!-- Region filter pills -->
 			{#if allRegions.length > 1}
-				<div class="flex items-center gap-1.5">
+				<div class="flex items-center gap-1.5 max-lg:flex-wrap">
 					<button
 						class="px-3 py-1 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer
 							{activeFilter === 'all'

@@ -96,8 +96,8 @@
 	}
 </script>
 
-<div class="grid grid-cols-4 gap-4">
-	<div class="col-span-2 bg-surface-50-950 shadow-sm py-4 px-6 space-y-2">
+<div class="grid grid-cols-4 gap-4 max-lg:grid-cols-1">
+	<div class="col-span-2 max-lg:col-span-1 bg-surface-50-950 shadow-sm py-4 px-6 space-y-2">
 		<div>
 			<h4 class="h4 font-bold">
 				<i class="fa-solid {typeLabels[selectedType].icon} mr-2"></i>Batch Creation
@@ -110,7 +110,7 @@
 		<!-- Type Selector -->
 		<div class="py-2">
 			<label class="block text-sm font-medium text-surface-950-50 mb-2"> Type * </label>
-			<div class="flex gap-2">
+			<div class="flex gap-2 max-lg:flex-wrap">
 				<button
 					type="button"
 					class="btn {selectedType === 'assets' ? 'preset-filled' : 'preset-outlined'}"
@@ -158,7 +158,7 @@
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
 					<p class="font-semibold mb-1">Example:</p>
-					<pre class="font-mono">PR:Customer Database
+					<pre class="font-mono max-lg:overflow-x-auto">PR:Customer Database
   SP:User Data
     SP:Login Data
 Web Application</pre>
@@ -172,7 +172,7 @@ Web Application</pre>
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
 					<p class="font-semibold mb-1">Example:</p>
-					<pre class="font-mono">Vendor A
+					<pre class="font-mono max-lg:overflow-x-auto">Vendor A
 REF-002:Vendor B
 Subsidiary C</pre>
 				</div>
@@ -185,7 +185,7 @@ Subsidiary C</pre>
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
 					<p class="font-semibold mb-1">Example:</p>
-					<pre class="font-mono">Data breach
+					<pre class="font-mono max-lg:overflow-x-auto">Data breach
 REF-002:System outage
 Loss of customer trust</pre>
 				</div>
@@ -266,7 +266,7 @@ Loss of customer trust</pre>
 		</form>
 	</div>
 
-	<div class="col-span-2 p-4">
+	<div class="col-span-2 max-lg:col-span-1 p-4">
 		<h4 class="font-semibold mb-2">Results</h4>
 		{#if formSubmitted}
 			{#if form?.success}

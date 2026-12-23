@@ -248,26 +248,26 @@
 	}
 </script>
 
-<div class="flex justify-between items-center w-full h-full">
+<div class="flex justify-between items-center w-full h-full max-lg:flex-wrap max-lg:gap-2">
 	<div class="flex items-center gap-3">
 		<span class="text-sm font-medium text-surface-700-300">
 			{m.itemsSelected({ count: selectedIds.size })}
 		</span>
 		<button
 			type="button"
-			class="text-sm text-primary-600 hover:text-primary-800-200 underline"
+			class="text-sm text-primary-600 hover:text-primary-800-200 underline max-lg:min-h-11"
 			onclick={onClearSelection}
 		>
 			{m.clearSelection()}
 		</button>
 	</div>
-	<div class="flex gap-2 items-center">
+	<div class="flex gap-2 items-center max-lg:flex-wrap">
 		{#each actions as action, index}
 			{#if action.type === 'group' && action.children}
 				<div class="relative">
 					<button
 						type="button"
-						class="btn text-sm preset-tonal-primary hover:ring-2 hover:ring-primary-500"
+						class="btn text-sm preset-tonal-primary hover:ring-2 hover:ring-primary-500 max-lg:min-h-11"
 						onclick={() => toggleGroup(index)}
 					>
 						<i class={action.icon}></i>
@@ -276,7 +276,7 @@
 					</button>
 					{#if openGroupIndex === index}
 						<div
-							class="absolute right-0 top-full mt-1 bg-surface-50-950 border border-surface-200-800 rounded shadow-lg z-50 min-w-max"
+							class="absolute right-0 top-full mt-1 bg-surface-50-950 border border-surface-200-800 rounded shadow-lg z-50 min-w-max max-lg:max-w-[calc(100vw-2rem)]"
 						>
 							{#each action.children as child}
 								<button
@@ -294,7 +294,7 @@
 			{:else}
 				<button
 					type="button"
-					class="btn text-sm {action.type === 'delete' || action.type === 'parent_action'
+					class="btn text-sm max-lg:min-h-11 {action.type === 'delete' || action.type === 'parent_action'
 						? 'preset-tonal-error hover:ring-2 hover:ring-error-500'
 						: 'preset-tonal-primary hover:ring-2 hover:ring-primary-500'}"
 					onclick={() => triggerAction(action)}

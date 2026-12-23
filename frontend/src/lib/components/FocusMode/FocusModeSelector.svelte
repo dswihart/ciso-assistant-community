@@ -88,7 +88,7 @@
 	});
 </script>
 
-<div class="focus-mode-selector relative">
+<div class="focus-mode-selector relative max-lg:static">
 	<div class="relative">
 		<button
 			onclick={toggleDropdown}
@@ -122,7 +122,7 @@
 
 	{#if isOpen && hasNodes}
 		<div
-			class="absolute right-0 top-full mt-1 w-72 bg-surface-50-950 rounded-lg shadow-lg border border-surface-200-800 z-50 flex flex-col"
+			class="absolute right-0 max-lg:inset-x-2 top-full mt-1 w-72 max-lg:w-auto bg-surface-50-950 rounded-lg shadow-lg border border-surface-200-800 z-50 flex flex-col"
 			style="max-height: 26rem"
 		>
 			<!-- Header: label + sort toggle -->
@@ -231,7 +231,7 @@
 		</div>
 	{:else if isOpen && !hasNodes}
 		<div
-			class="absolute right-0 top-full mt-1 w-72 bg-surface-50-950 rounded-lg shadow-lg border border-surface-200-800 z-50 p-4"
+			class="absolute right-0 max-lg:inset-x-2 top-full mt-1 w-72 max-lg:w-auto bg-surface-50-950 rounded-lg shadow-lg border border-surface-200-800 z-50 p-4"
 		>
 			<p class="text-sm text-surface-500-500 text-center">
 				{m.noDomainsAvailable()}

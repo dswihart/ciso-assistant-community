@@ -20,14 +20,14 @@
 <DetailView {data} />
 
 <div class="card m-4 p-4 bg-surface-50-950 shadow-lg">
-	<div class="flex items-center justify-between gap-2 mb-3">
+	<div class="flex items-center justify-between gap-2 mb-3 max-lg:flex-wrap">
 		<div class="flex items-center gap-2">
 			<i class="fa-solid fa-diagram-project text-xs text-indigo-400"></i>
 			<span class="text-xs font-semibold uppercase tracking-wider text-surface-400-600">
 				{m.graph()}
 			</span>
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex items-center gap-2 max-lg:flex-wrap">
 			<Anchor
 				breadcrumbAction="push"
 				href={`${page.url.pathname}/select`}

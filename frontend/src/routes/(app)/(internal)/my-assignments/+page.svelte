@@ -34,9 +34,9 @@
 	}
 </script>
 
-<div class="flex items-center justify-between p-2 mb-2">
+<div class="flex items-center justify-between p-2 mb-2 max-lg:flex-wrap max-lg:gap-2">
 	<h2 class="text-xl font-semibold">{m.myAssignments()}</h2>
-	<div class="flex gap-2">
+	<div class="flex gap-2 max-lg:flex-wrap">
 		<button
 			type="button"
 			class="btn btn-sm preset-outlined-surface-500"
@@ -63,7 +63,7 @@
 {:then counts}
 	<div class="grid grid-cols-12 gap-4 p-2">
 		<div
-			class="col-span-7 bg-linear-to-br from-pink-200 to-pink-50 dark:from-pink-900/80 dark:to-pink-900/10 p-2 rounded"
+			class="col-span-7 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-pink-200 to-pink-50 dark:from-pink-900/80 dark:to-pink-900/10 p-2 rounded"
 		>
 			<div class="font-bold mb-2">
 				<i class="fa-solid fa-fire-extinguisher mr-2"></i>{m.appliedControls()}
@@ -89,12 +89,12 @@
 				baseEndpoint="/applied-controls?{ownerParams}"
 			/>
 		</div>
-		<div class="col-span-5 p-2 flex items-center justify-center">
+		<div class="col-span-5 max-lg:col-span-12 max-lg:min-w-0 p-2 flex items-center justify-center">
 			<ActivityTracker metrics={data.data.metrics} />
 		</div>
 		{#if showEmptySections || counts.tasks > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-note-sticky mr-2"></i>{m.tasks()}
@@ -121,7 +121,7 @@
 		{/if}
 		{#if showEmptySections || counts.complianceAssessments > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-certificate mr-2"></i>{m.complianceAssessments()}
@@ -149,7 +149,7 @@
 		{/if}
 		{#if showEmptySections || counts.riskAssessments > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-magnifying-glass-chart mr-2"></i>{m.riskAssessments()}
@@ -176,7 +176,7 @@
 		{/if}
 		{#if showEmptySections || counts.riskScenarios > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-clone mr-2"></i>{m.riskScenarios()}
@@ -204,7 +204,7 @@
 		{/if}
 		{#if showEmptySections || counts.incidents > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-bug mr-2"></i>{m.incidents()}
@@ -232,7 +232,7 @@
 		{/if}
 		{#if showEmptySections || counts.securityExceptions > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-circle-exclamation mr-2"></i>{m.securityExceptions()}
@@ -260,7 +260,7 @@
 		{/if}
 		{#if showEmptySections || counts.findingsAssessments > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-blue-200 to-blue-50 dark:from-blue-900/40 dark:to-blue-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-clipboard-list mr-2"></i>{m.findingsAssessments()}
@@ -287,7 +287,7 @@
 		{/if}
 		{#if (showEmptySections || counts.validationFlows > 0) && data.featureflags?.validation_flows}
 			<div
-				class="col-span-6 bg-linear-to-br from-orange-200 to-orange-50 dark:from-orange-900/40 dark:to-orange-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-orange-200 to-orange-50 dark:from-orange-900/40 dark:to-orange-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-check-circle mr-2"></i>{m.validationFlows()}
@@ -315,7 +315,7 @@
 		{/if}
 		{#if showEmptySections || counts.riskAcceptances > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-yellow-200 to-yellow-50 dark:from-yellow-900/40 dark:to-yellow-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-yellow-200 to-yellow-50 dark:from-yellow-900/40 dark:to-yellow-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-signature mr-2"></i>{m.riskAcceptances()}
@@ -341,7 +341,7 @@
 		{/if}
 		{#if showEmptySections || counts.findings > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-violet-200 to-violet-50 dark:from-violet-900/40 dark:to-violet-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-triangle-exclamation mr-2"></i>{m.findings()}
@@ -368,7 +368,7 @@
 		{/if}
 		{#if showEmptySections || counts.organisationObjectives > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-green-200 to-green-50 dark:from-green-900/40 dark:to-green-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-green-200 to-green-50 dark:from-green-900/40 dark:to-green-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-bullseye mr-2"></i>{m.organisationObjectives()}
@@ -396,7 +396,7 @@
 		{/if}
 		{#if showEmptySections || counts.rightRequests > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-orange-200 to-orange-50 dark:from-orange-900/40 dark:to-orange-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-orange-200 to-orange-50 dark:from-orange-900/40 dark:to-orange-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-user-shield mr-2"></i>{m.rightRequests()}
@@ -424,7 +424,7 @@
 		{/if}
 		{#if showEmptySections || counts.metricInstances > 0}
 			<div
-				class="col-span-6 bg-linear-to-br from-teal-200 to-teal-50 dark:from-teal-900/40 dark:to-teal-900/10 p-2 rounded"
+				class="col-span-6 max-lg:col-span-12 max-lg:min-w-0 bg-linear-to-br from-teal-200 to-teal-50 dark:from-teal-900/40 dark:to-teal-900/10 p-2 rounded"
 			>
 				<div class="font-bold mb-2">
 					<i class="fa-solid fa-chart-line mr-2"></i>{m.metricInstances()}

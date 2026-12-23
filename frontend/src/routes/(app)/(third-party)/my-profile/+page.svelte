@@ -75,8 +75,8 @@
 			>
 		</div>
 	</div>
-	<div class="flex flex-row w-full space-x-2">
-		<div class="flex flex-col w-1/2 card bg-surface-50-950 p-2 space-y-4">
+	<div class="flex flex-row max-lg:flex-col w-full space-x-2 max-lg:space-x-0 max-lg:space-y-2">
+		<div class="flex flex-col w-1/2 max-lg:w-full card bg-surface-50-950 p-2 space-y-4">
 			{#each Object.entries(filterUserData()) as [label, value]}
 				<div class="flex flex-col">
 					<p class="font-semibold text-sm">{safeTranslate(label)}</p>
@@ -84,7 +84,7 @@
 				</div>
 			{/each}
 		</div>
-		<div class="flex flex-col w-1/2 space-y-2">
+		<div class="flex flex-col w-1/2 max-lg:w-full space-y-2">
 			<div class="flex flex-col card bg-surface-50-950 p-2 space-y-4">
 				<h2 class="text-xl mb-1 font-semibold">{m.myUserGroups()}</h2>
 				<div class="overflow-auto space-y-2">

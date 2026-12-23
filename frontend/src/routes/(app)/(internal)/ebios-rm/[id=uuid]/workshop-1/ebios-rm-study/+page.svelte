@@ -113,7 +113,7 @@
 	</div>
 {/snippet}
 
-<div class="card p-4 bg-surface-50-950 shadow-lg">
+<div class="card p-4 max-lg:p-2 bg-surface-50-950 shadow-lg">
 	<div class="flex flex-col space-y-4">
 		<div class="flex flex-row justify-between items-center w-full">
 			<Anchor
@@ -137,7 +137,7 @@
 		</div>
 		<div
 			id="activityOne"
-			class="relative p-4 space-y-4 rounded-md w-full flex flex-col items-center
+			class="relative p-4 max-lg:p-2 space-y-4 rounded-md w-full flex flex-col items-center
                 {activeActivity === 'one'
 				? 'border-2 border-primary-500'
 				: 'border-2 border-surface-300-700 border-dashed'}"
@@ -147,7 +147,7 @@
 					? 'text-primary-500'
 					: 'text-surface-600-400'}">{m.activityOne()}</span
 			>
-			<div class="w-full p-4 bg-surface-50-950 border rounded-md shadow-xs space-y-4">
+			<div class="w-full p-4 max-lg:p-2 bg-surface-50-950 border rounded-md shadow-xs space-y-4">
 				<h3 class="font-semibold text-lg text-surface-700-300 flex items-center space-x-2">
 					<i class="fa-solid fa-bullseye text-purple-500"></i>
 					<span>{safeTranslate(m.ebiosWs1_1())}</span>
@@ -161,7 +161,7 @@
 							{ebiosRmStudy.ref_id}
 						</span>
 					{/if}
-					<div class="flex items-start justify-between gap-4">
+					<div class="flex items-start justify-between gap-4 max-lg:flex-wrap">
 						<h2 class="flex-1 min-w-0 text-left text-2xl font-bold wrap-break-word">
 							{ebiosRmStudy.name} - v{ebiosRmStudy.version}
 						</h2>
@@ -174,7 +174,7 @@
 					</div>
 				</div>
 				<section
-					class="w-full space-y-4 rounded-md border-l-4 border-pink-600 bg-surface-100-900 p-4"
+					class="w-full space-y-4 rounded-md border-l-4 border-pink-600 bg-surface-100-900 p-4 max-lg:p-2"
 				>
 					{#if !ebiosRmStudy.description}
 						<div class="alert preset-tonal-warning flex items-center gap-2">
@@ -255,7 +255,7 @@
 					{/if}
 				</div>
 			</div>
-			<div class="w-full p-4 bg-surface-50-950 border rounded-md shadow-xs">
+			<div class="w-full p-4 max-lg:p-2 bg-surface-50-950 border rounded-md shadow-xs">
 				<h3 class="font-semibold text-lg text-surface-700-300 flex items-center space-x-2">
 					<i class="fa-solid fa-user text-purple-500"></i>
 					<span>{m.authors()}</span>
@@ -278,7 +278,7 @@
 					{/if}
 				</ul>
 			</div>
-			<div class="w-full p-4 bg-surface-50-950 border rounded-md shadow-xs">
+			<div class="w-full p-4 max-lg:p-2 bg-surface-50-950 border rounded-md shadow-xs">
 				<h3 class="font-semibold text-lg text-surface-700-300 flex items-center space-x-2">
 					<i class="fa-solid fa-users text-blue-500"></i>
 					<span>{m.reviewers()}</span>
@@ -304,7 +304,7 @@
 		</div>
 		<div
 			id="activityTwo"
-			class="relative p-4 space-y-4 rounded-md w-full flex flex-col items-center
+			class="relative p-4 max-lg:p-2 space-y-4 rounded-md w-full flex flex-col items-center
                 {activeActivity === 'two'
 				? 'border-2 border-primary-500'
 				: 'border-2 border-surface-300-700 border-dashed'}"
@@ -383,7 +383,7 @@
 				</div>
 			{/if}
 		</div>
-		<div class="w-full p-4 bg-surface-50-950 border rounded-md shadow-xs">
+		<div class="w-full p-4 max-lg:p-2 bg-surface-50-950 border rounded-md shadow-xs">
 			<h3 class="font-semibold text-lg text-surface-700-300 flex items-center space-x-2">
 				<i class="fa-solid fa-clipboard-list text-surface-600-400 opacity-75"></i>
 				<span>{m.executiveSummary()}</span>

@@ -66,7 +66,7 @@
 	closeOnInteractOutside={true}
 >
 	<Popover.Trigger
-		class="btn preset-tonal-surface border border-surface-300 h-9 inline-flex items-center"
+		class="btn preset-tonal-surface border border-surface-300 h-9 inline-flex items-center max-lg:h-11 max-lg:min-w-11"
 		title={m.columns()}
 		aria-label={m.columns()}
 	>
@@ -77,7 +77,7 @@
 	</Popover.Trigger>
 	<Popover.Positioner class="z-50!">
 		<Popover.Content
-			class="card p-2 bg-surface-50-950 w-72 shadow-lg space-y-2 border border-surface-200"
+			class="card p-2 bg-surface-50-950 w-72 shadow-lg space-y-2 border border-surface-200 max-lg:max-w-[calc(100vw-1rem)] max-lg:max-h-[70dvh] max-lg:overflow-y-auto"
 		>
 			<!-- Render content only when open so column labels don't duplicate page text (breaks exact-text locators). -->
 			{#if open}

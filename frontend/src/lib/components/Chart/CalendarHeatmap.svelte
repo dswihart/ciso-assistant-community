@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { mountThemeAwareChart, isCompactViewport } from '#lib/utils/echartsTheme.js';
 	import { m } from '#paraglide/messages.js';
 	import { getLocale } from '#paraglide/runtime.js';
 
@@ -119,7 +119,10 @@
 							},
 							yearLabel: { show: false },
 							monthLabel: {
-								nameMap: monthNames,
+								// Narrow screens: every second month, otherwise the labels overlap.
+								nameMap: isCompactViewport()
+									? monthNames.map((name, i) => (i % 2 ? '' : name))
+									: monthNames,
 								fontSize: 12
 							},
 							dayLabel: {

@@ -79,7 +79,7 @@
 			<h1 class="h3">{threatModel.name}</h1>
 			<p class="text-sm text-surface-600-400">{matrix.catalog.name}</p>
 		</div>
-		<div class="flex items-center gap-3">
+		<div class="flex items-center gap-3 max-lg:flex-wrap">
 			<ViewSwitch threatModelId={threatModel.id} active="select" />
 			<span class="text-sm text-surface-600-400">
 				{selected.size}

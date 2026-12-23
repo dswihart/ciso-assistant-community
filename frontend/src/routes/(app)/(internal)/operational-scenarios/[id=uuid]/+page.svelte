@@ -84,7 +84,7 @@
 
 <div class="card p-4 bg-surface-50-950 shadow-lg">
 	<div class="flex flex-col space-y-4 items-center">
-		<div class="flex items-center justify-between w-full">
+		<div class="flex items-center justify-between w-full max-lg:flex-wrap max-lg:gap-2">
 			<a
 				href="/ebios-rm/{operationalScenario.ebios_rm_study.id}"
 				class="flex items-center space-x-2 text-primary-800-200 hover:text-primary-600-400"
@@ -150,7 +150,7 @@
 				<p class="text-surface-600-400">{m.noDescription()}</p>
 			{/if}
 			<div class="flex flex-col space-y-2 items-center">
-				<div class="flex items-center gap-4">
+				<div class="flex items-center gap-4 max-lg:flex-col">
 					{#if operationalScenario.strategic_scenario}
 						<div
 							class="flex flex-col space-y-2 p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 border-t-4 border-t-amber-400 rounded-md shadow-xs text-center min-w-48"
@@ -170,7 +170,7 @@
 						</div>
 					{/if}
 					{#if operationalScenario.strategic_scenario && operationalScenario.attack_path}
-						<i class="fa-solid fa-arrow-right text-2xl text-surface-400-600"></i>
+						<i class="fa-solid fa-arrow-right text-2xl text-surface-400-600 max-lg:rotate-90"></i>
 					{/if}
 					{#if operationalScenario.attack_path}
 						<div
@@ -191,7 +191,7 @@
 						</div>
 					{/if}
 				</div>
-				<div class="grid grid-cols-[1fr_auto_1fr_auto_1fr] gap-4 items-center">
+				<div class="grid grid-cols-[1fr_auto_1fr_auto_1fr] gap-4 items-center max-lg:grid-cols-1">
 					<div
 						class="flex flex-col space-y-4 p-4 h-full bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 border-t-4 border-t-red-400 rounded-md shadow-xs text-center"
 					>
@@ -203,7 +203,9 @@
 							{safeTranslate(operationalScenario.ro_to.risk_origin.str)}
 						</p>
 					</div>
-					<i class="fa-solid fa-arrow-right text-2xl text-surface-400-600"></i>
+					<i
+						class="fa-solid fa-arrow-right text-2xl text-surface-400-600 max-lg:rotate-90 max-lg:justify-self-center"
+					></i>
 					<div
 						class="flex flex-col space-y-4 p-4 h-full bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 border-t-4 border-t-violet-400 rounded-md shadow-xs text-center"
 					>
@@ -221,7 +223,9 @@
 							<p class="text-surface-600-400 italic">{m.noStakeholders()}</p>
 						{/each}
 					</div>
-					<i class="fa-solid fa-arrow-right text-2xl text-surface-400-600"></i>
+					<i
+						class="fa-solid fa-arrow-right text-2xl text-surface-400-600 max-lg:rotate-90 max-lg:justify-self-center"
+					></i>
 					<div
 						class="flex flex-col space-y-4 p-4 h-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 border-t-4 border-t-blue-400 rounded-md shadow-xs text-center"
 					>
@@ -369,7 +373,7 @@
 				{m.ebiosWs4_2()}
 			</h1>
 			<div
-				class="flex items-center w-full p-4 bg-surface-50-950 border rounded-md shadow-xs space-x-4 justify-between"
+				class="flex items-center w-full p-4 bg-surface-50-950 border rounded-md shadow-xs space-x-4 justify-between max-lg:flex-col max-lg:space-x-0 max-lg:gap-2"
 			>
 				<div
 					style="background-color: {operationalScenario.likelihood.hexcolor}"

@@ -1347,7 +1347,7 @@
 {/snippet}
 
 <aside
-	class="w-72 shrink-0 h-full overflow-y-auto border-l border-surface-200-800 bg-surface-100-900"
+	class="w-72 shrink-0 h-full overflow-y-auto border-l border-surface-200-800 bg-surface-100-900 max-lg:w-full max-lg:h-72 max-lg:border-l-0 max-lg:border-t"
 	data-testid="workflow-inspector"
 	onfocusincapture={trackFocus}
 	oninputcapture={trackInput}

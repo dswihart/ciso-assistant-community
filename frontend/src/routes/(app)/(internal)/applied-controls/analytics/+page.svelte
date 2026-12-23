@@ -13,8 +13,8 @@
 </script>
 
 <div class="p-4 space-y-4">
-	<div class="flex items-center justify-between">
-		<div class="flex items-center gap-3">
+	<div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2">
+		<div class="flex items-center gap-3 max-lg:flex-wrap">
 			<Anchor href={`${data.backUrl}${data.filterSearch}`} class="btn preset-outlined-surface-500">
 				<i class="fa-solid fa-arrow-left mr-2" aria-hidden="true"></i>
 				{safeTranslate(data.backLabel) || data.backLabel}

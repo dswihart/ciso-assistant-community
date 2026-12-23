@@ -57,7 +57,9 @@
 	});
 </script>
 
-<ol class="flex items-center gap-4 h-6 overflow-hidden whitespace-nowrap">
+<ol
+	class="flex items-center gap-4 h-6 overflow-hidden whitespace-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&>li]:shrink-0"
+>
 	{#each $breadcrumbs as c, i}
 		{#if i == $breadcrumbs.length - 1}
 			<li>

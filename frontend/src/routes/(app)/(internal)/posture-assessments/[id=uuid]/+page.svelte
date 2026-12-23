@@ -407,7 +407,7 @@
 
 	<div class="card bg-surface-50-950 shadow-xs">
 		<Tabs value={activeTab} onValueChange={(e) => (activeTab = e.value)} class="w-full">
-			<Tabs.List class="border-b border-surface-200-800 px-4">
+			<Tabs.List class="border-b border-surface-200-800 px-4 max-lg:overflow-x-auto">
 				<Tabs.Trigger
 					value="overview"
 					class="px-4 py-3 text-sm font-medium text-surface-600-400 hover:text-surface-700-300 border-b-2 border-transparent transition-colors aria-[selected=true]:!text-primary-700 aria-[selected=true]:!border-primary-500"
@@ -455,7 +455,7 @@
 							{/each}
 						</select>
 					</label>
-					<div class="flex items-center gap-1">
+					<div class="flex items-center gap-1 max-lg:flex-wrap">
 						{#each Object.entries(resultLabels) as [value, label]}
 							<button
 								type="button"
@@ -552,9 +552,9 @@
 
 			<Tabs.Content value="assets" class="p-4">
 				<div data-testid="posture-assets-card" class="space-y-3">
-					<div class="flex items-center justify-between relative">
+					<div class="flex items-center justify-between relative max-lg:flex-wrap max-lg:gap-2">
 						<h3 class="text-lg font-semibold">{m.assets()}</h3>
-						<div class="flex items-center gap-2">
+						<div class="flex items-center gap-2 max-lg:flex-wrap">
 							<a
 								href="/posture-assessments/{data.data.id}/export?file_format=csv"
 								class="btn btn-sm preset-tonal"
@@ -620,110 +620,115 @@
 							</div>
 						{/if}
 					</div>
-					<table class="table-auto w-full text-sm">
-						<thead>
-							<tr class="text-left">
-								<th class="px-2 py-1">{m.name()}</th>
-								<th class="px-2 py-1">{m.coverage()}</th>
-								<th class="px-2 py-1">{m.passRate()}</th>
-								<th class="px-2 py-1">{m.lastRun()}</th>
-								<th class="px-2 py-1"></th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each assetGroups as [folder, rows] (folder)}
-								<tr class="border-t border-surface-200-800 bg-surface-100-900">
-									<td colspan="5" class="px-2 py-1.5 font-semibold text-surface-700-300">
-										<i class="fa-solid fa-diagram-project mr-2 text-surface-500"></i>{folder || '—'}
-									</td>
+					<div class="max-lg:overflow-x-auto">
+						<table class="table-auto w-full text-sm">
+							<thead>
+								<tr class="text-left">
+									<th class="px-2 py-1">{m.name()}</th>
+									<th class="px-2 py-1">{m.coverage()}</th>
+									<th class="px-2 py-1">{m.passRate()}</th>
+									<th class="px-2 py-1">{m.lastRun()}</th>
+									<th class="px-2 py-1"></th>
 								</tr>
-								{#each rows as row (row.id)}
-									<tr class="border-t border-surface-200-800" data-testid="posture-asset-row">
-										<td class="px-2 py-2 font-medium pl-6">{row.shortName}</td>
+							</thead>
+							<tbody>
+								{#each assetGroups as [folder, rows] (folder)}
+									<tr class="border-t border-surface-200-800 bg-surface-100-900">
+										<td colspan="5" class="px-2 py-1.5 font-semibold text-surface-700-300">
+											<i class="fa-solid fa-diagram-project mr-2 text-surface-500"></i>{folder ||
+												'—'}
+										</td>
+									</tr>
+									{#each rows as row (row.id)}
+										<tr class="border-t border-surface-200-800" data-testid="posture-asset-row">
+											<td class="px-2 py-2 font-medium pl-6">{row.shortName}</td>
 
-										<td class="px-2 py-2 {row.measured === 0 ? 'text-surface-500' : ''}"
-											>{row.measured}/{totalChecks}</td
-										>
+											<td class="px-2 py-2 {row.measured === 0 ? 'text-surface-500' : ''}"
+												>{row.measured}/{totalChecks}</td
+											>
 
-										<td class="px-2 py-2">{row.passRate != null ? `${row.passRate}%` : '--'}</td>
-										<td class="px-2 py-2 whitespace-nowrap"
-											>{row.lastRun ? new Date(row.lastRun).toLocaleString() : '--'}</td
-										>
+											<td class="px-2 py-2">{row.passRate != null ? `${row.passRate}%` : '--'}</td>
+											<td class="px-2 py-2 whitespace-nowrap"
+												>{row.lastRun ? new Date(row.lastRun).toLocaleString() : '--'}</td
+											>
 
-										<td class="px-2 py-2">
-											<div class="flex items-center gap-3 justify-end">
-												<button
-													type="button"
-													class="text-surface-500 hover:text-primary-500 disabled:opacity-40 disabled:pointer-events-none"
-													disabled={row.measured === 0}
-													title={m.runHistory()}
-													onclick={() => {
-														filterAsset = row.id;
-														activeTab = 'overview';
-													}}
-												>
-													<i class="fa-solid fa-clock-rotate-left"></i>
-												</button>
-												<Anchor
-													href="/posture-assessments/{data.data.id}/tree?asset={row.id}"
-													class="text-surface-500 hover:text-primary-500"
-													label={m.treeView()}
-												>
-													<i class="fa-solid fa-folder-tree"></i>
-												</Anchor>
-												<Anchor
-													href="/posture-assessments/{data.data.id}/runs/new?asset={row.id}"
-													class="text-surface-500 hover:text-primary-500"
-													label={m.newManualRun()}
-												>
-													<i class="fa-solid fa-plus"></i>
-												</Anchor>
-												<a
-													href="/posture-assessments/{data.data
-														.id}/export?asset={row.id}&file_format=csv"
-													class="text-surface-500 hover:text-primary-500"
-													title="{m.exportButton()} {m.asCSV()}"
-												>
-													<i class="fa-solid fa-download"></i>
-												</a>
-												{#if row.measured === 0}
-													<form
-														method="POST"
-														action="?/removeAsset"
-														use:enhance={() =>
-															({ update }) =>
-																update({ navigate: false })}
-														class="inline"
+											<td class="px-2 py-2">
+												<div class="flex items-center gap-3 justify-end">
+													<button
+														type="button"
+														class="text-surface-500 hover:text-primary-500 disabled:opacity-40 disabled:pointer-events-none"
+														disabled={row.measured === 0}
+														title={m.runHistory()}
+														onclick={() => {
+															filterAsset = row.id;
+															activeTab = 'overview';
+														}}
 													>
-														<input type="hidden" name="asset" value={row.id} />
+														<i class="fa-solid fa-clock-rotate-left"></i>
+													</button>
+													<Anchor
+														href="/posture-assessments/{data.data.id}/tree?asset={row.id}"
+														class="text-surface-500 hover:text-primary-500"
+														label={m.treeView()}
+													>
+														<i class="fa-solid fa-folder-tree"></i>
+													</Anchor>
+													<Anchor
+														href="/posture-assessments/{data.data.id}/runs/new?asset={row.id}"
+														class="text-surface-500 hover:text-primary-500"
+														label={m.newManualRun()}
+													>
+														<i class="fa-solid fa-plus"></i>
+													</Anchor>
+													<a
+														href="/posture-assessments/{data.data
+															.id}/export?asset={row.id}&file_format=csv"
+														class="text-surface-500 hover:text-primary-500"
+														title="{m.exportButton()} {m.asCSV()}"
+													>
+														<i class="fa-solid fa-download"></i>
+													</a>
+													{#if row.measured === 0}
+														<form
+															method="POST"
+															action="?/removeAsset"
+															use:enhance={() =>
+																({ update }) =>
+																	update({ navigate: false })}
+															class="inline"
+														>
+															<input type="hidden" name="asset" value={row.id} />
+															<button
+																type="submit"
+																class="text-surface-400 hover:text-red-500"
+																title={m.remove()}
+															>
+																<i class="fa-solid fa-xmark"></i>
+															</button>
+														</form>
+													{:else}
 														<button
-															type="submit"
+															type="button"
 															class="text-surface-400 hover:text-red-500"
-															title={m.remove()}
+															title={m.purgeAssetColumn()}
+															onclick={() => confirmPurge(row)}
 														>
 															<i class="fa-solid fa-xmark"></i>
 														</button>
-													</form>
-												{:else}
-													<button
-														type="button"
-														class="text-surface-400 hover:text-red-500"
-														title={m.purgeAssetColumn()}
-														onclick={() => confirmPurge(row)}
-													>
-														<i class="fa-solid fa-xmark"></i>
-													</button>
-												{/if}
-											</div>
-										</td>
-									</tr>
+													{/if}
+												</div>
+											</td>
+										</tr>
+									{/each}
+								{:else}
+									<tr
+										><td colspan="5" class="px-2 py-4 text-surface-500">{m.noEntriesFound()}</td
+										></tr
+									>
 								{/each}
-							{:else}
-								<tr><td colspan="5" class="px-2 py-4 text-surface-500">{m.noEntriesFound()}</td></tr
-								>
-							{/each}
-						</tbody>
-					</table>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</Tabs.Content>
 

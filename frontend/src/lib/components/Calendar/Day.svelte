@@ -75,7 +75,7 @@
 	);
 
 	let cellClass = $derived(
-		`flex flex-col items-start p-1.5 rounded-lg text-sm min-h-20 w-full h-full border transition-all cursor-pointer hover:bg-surface-100-900 ${
+		`flex flex-col items-start p-1.5 rounded-lg text-sm min-h-20 max-md:min-h-14 max-md:p-1 w-full h-full border transition-all cursor-pointer hover:bg-surface-100-900 ${
 			isPast
 				? totalCount > 0
 					? 'bg-surface-100-900 text-surface-400-600 border-surface-200-800'
@@ -122,7 +122,7 @@
 	{/if}
 {/snippet}
 
-<div class="min-h-20">
+<div class="min-h-20 max-md:min-h-14">
 	{#if totalCount > 0}
 		<Tooltip openDelay={300} closeDelay={100} positioning={{ placement: 'top' }}>
 			<Tooltip.Trigger class={cellClass} onclick={openSidePanel}>

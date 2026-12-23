@@ -26,7 +26,9 @@
 </script>
 
 <div class="flex flex-col h-[calc(100vh-9rem)]">
-	<div class="flex items-center gap-3 mb-3 bg-surface-50-950 shadow-sm rounded-base p-3">
+	<div
+		class="flex items-center gap-3 mb-3 bg-surface-50-950 shadow-sm rounded-base p-3 max-lg:flex-wrap"
+	>
 		<h4 class="font-bold text-surface-800-200">
 			<i class="fa-solid fa-diagram-project mr-2"></i>Asset whiteboard
 		</h4>
@@ -37,7 +39,7 @@
 		</span>
 		<div class="flex-1"></div>
 		<span class="text-sm font-medium text-surface-700-300">Domain:</span>
-		<div class="w-80">
+		<div class="w-80 max-lg:w-full">
 			<FolderTreeSelect
 				form={folderPicker.form}
 				field="folder"

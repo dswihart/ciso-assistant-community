@@ -1,0 +1,103 @@
+/*
+  Mobile-only overrides (below lg = 1024px). Everything here is gated to
+  max-width: 1023.98px so desktop rendering is unchanged.
+  Owner: modals/forms (findings M1, M2, F3).
+*/
+@media screen and (max-width: 1023.98px) {
+	/*
+	  M1/M2: modals become a full-width bottom sheet.
+	  `w-modal` / `w-modal-wide` are not defined anywhere, so modal width was
+	  driven by content (w-fit); force the sheet to the viewport instead.
+	*/
+	.modal-backdrop {
+		padding: 0;
+		overscroll-behavior: contain;
+	}
+	.modal-backdrop > .modal-transition {
+		align-items: flex-end;
+		min-height: 100%;
+	}
+	.modal-backdrop > .modal-transition > .modal:not(.contents),
+	.modal-backdrop > .modal-transition > .modal.contents > * {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		max-height: 85vh;
+		max-height: 85dvh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border-bottom-left-radius: 0;
+		border-bottom-right-radius: 0;
+		padding-bottom: max(1rem, env(safe-area-inset-bottom));
+	}
+
+	/* Scrollable body: the preset modal body had a 400px cap; keep it inside the sheet. */
+	.modal-backdrop .modal-body {
+		max-height: none;
+	}
+
+	/* Footers (preset + custom modals): full-width, stacked buttons. */
+	.modal-backdrop .modal-footer {
+		flex-direction: column-reverse;
+		align-items: stretch;
+		gap: 0.5rem;
+	}
+	.modal-backdrop .modal-footer > .btn {
+		width: 100%;
+		min-height: 44px;
+		margin-left: 0;
+	}
+	.modal-backdrop .modal-footer.space-x-2 > * {
+		margin-inline: 0;
+	}
+
+	/* Keyboard: keep the focused field clear of the sticky save bar and the keyboard. */
+	.modal-backdrop :is(input, textarea, select, [contenteditable]),
+	form :is(input, textarea, select) {
+		scroll-margin-block: 6rem;
+	}
+
+	/* Modal form action bar (cancel / save): bigger targets. */
+	.modal-backdrop [data-testid='cancel-button'],
+	.modal-backdrop [data-testid='save-button'] {
+		min-height: 44px;
+	}
+
+	/* F3: autocomplete options (svelte-multiselect) >= 44px (tree-select rows use max-lg: classes). */
+	ul.options > li {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+	}
+
+	/* viewport-fit=cover: keep the shell clear of the notch and the home indicator. */
+	.sidebar ~ header,
+	/* enterprise shell: the header sits in a sticky wrapper under the license banner */
+	.sidebar ~ .sticky > header {
+		padding-left: max(0.5rem, env(safe-area-inset-left));
+		padding-right: max(0.5rem, env(safe-area-inset-right));
+	}
+	.sidebar ~ main {
+		padding-left: max(0.75rem, env(safe-area-inset-left));
+		padding-right: max(0.75rem, env(safe-area-inset-right));
+		padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+	}
+	/* A shell without a menu button in its header: the sidebar shows one at the top left. */
+	.sidebar:has(> .own-menu-button) ~ :is(.sticky, main) {
+		margin-left: 0;
+	}
+	.sidebar:has(> .own-menu-button) ~ .sticky > * {
+		padding-left: calc(3.25rem + max(0.5rem, env(safe-area-inset-left)));
+	}
+	.sidebar:has(> .own-menu-button)
+		~ .sticky
+		div:is(:has(> div > #page-title), :has(> [data-testid='command-palette-trigger'])) {
+		flex-wrap: wrap;
+		flex-shrink: 1;
+		row-gap: 0.5rem;
+	}
+	#app-sidebar > nav {
+		padding-left: max(0.75rem, env(safe-area-inset-left));
+		padding-bottom: max(1rem, env(safe-area-inset-bottom));
+	}
+}

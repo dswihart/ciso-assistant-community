@@ -81,7 +81,9 @@
 	);
 </script>
 
-<div class="bg-surface-50-950 p-2 shadow rounded-lg space-x-2 flex flex-row justify-center mb-2">
+<div
+	class="bg-surface-50-950 p-2 shadow rounded-lg space-x-2 flex flex-row max-lg:flex-col max-lg:space-x-0 justify-center mb-2"
+>
 	<p class="font-semibold text-lg">
 		{#if data.risk_assessment.perimeter}
 			{m.perimeter()}:
@@ -98,7 +100,7 @@
 			>
 		{/if}
 	</p>
-	<p>/</p>
+	<p class="max-lg:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.riskAssessment()}:
 		<a
@@ -125,7 +127,9 @@
 	)}
 />
 <div class="flex flex-col space-y-4 bg-surface-50-950 p-4 shadow rounded-lg space-x-2">
-	<div class="flex justify-between items-center w-full">
+	<div
+		class="flex justify-between items-center w-full max-lg:flex-col max-lg:items-start max-lg:gap-2"
+	>
 		<div class="flex-1">
 			<p class="text-xl font-extrabold">{m.associatedAppliedControls()}</p>
 			<p class="text-sm text-surface-600-400">
@@ -153,7 +157,7 @@
 			</div>
 		</div>
 		{#if hasAppliedControls}
-			<div class="flex gap-2 ml-auto items-center">
+			<div class="flex gap-2 ml-auto items-center max-lg:ml-0 max-lg:flex-wrap">
 				<Anchor
 					breadcrumbAction="push"
 					href={withParams(

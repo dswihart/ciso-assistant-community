@@ -15,7 +15,7 @@
 
 <div class="flex w-full h-full items-center justify-center">
 	<div
-		class="flex flex-col bg-surface-50-950 p-12 w-2/5 rounded-lg shadow-lg items-center space-y-4"
+		class="flex flex-col bg-surface-50-950 p-12 w-2/5 max-lg:w-full max-lg:p-4 rounded-lg shadow-lg items-center space-y-4"
 	>
 		<div class="bg-primary-300 px-6 py-5 rounded-full text-3xl">
 			<i class="fa-solid fa-key"></i>
@@ -40,7 +40,9 @@
 						field="confirm_new_password"
 						label={m.confirmNewPassword()}
 					/>
-					<div class="flex flex-row space-x-2 pt-3">
+					<div
+						class="flex flex-row max-lg:flex-col max-lg:space-x-0 max-lg:space-y-2 space-x-2 pt-3"
+					>
 						<a
 							class="btn bg-surface-400-600 text-white font-semibold w-full"
 							href="/my-profile"

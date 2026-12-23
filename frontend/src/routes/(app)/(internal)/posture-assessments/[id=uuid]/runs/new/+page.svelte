@@ -153,8 +153,13 @@
 				</div>
 				<div class="space-y-0.5">
 					{#each data.checks as check (check.id)}
-						<div class="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-100-900">
-							<span class="font-medium whitespace-nowrap">{check.ref_id}</span>
+						<div
+							class="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-100-900 max-lg:flex-wrap"
+						>
+							<span
+								class="font-medium whitespace-nowrap max-lg:whitespace-normal max-lg:break-all max-lg:min-w-0"
+								>{check.ref_id}</span
+							>
 							<span
 								class="grow truncate text-surface-700-300"
 								title={check.description ?? check.name}

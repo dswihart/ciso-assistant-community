@@ -1848,7 +1848,7 @@
 </script>
 
 <div class="workflow-builder flex flex-col h-full gap-3">
-	<div class="flex items-center gap-3 shrink-0">
+	<div class="flex items-center gap-3 shrink-0 max-lg:flex-wrap">
 		<span class="badge {badge.class} text-xs" data-testid="version-badge">
 			v{versionNumber} · {badge.label()}
 		</span>
@@ -1914,11 +1914,16 @@
 			</span>
 		{/if}
 		{#if workflowDescription}
-			<p class="text-sm text-surface-600-400 truncate min-w-0 flex-1" title={workflowDescription}>
+			<p
+				class="text-sm text-surface-600-400 truncate min-w-0 flex-1 max-lg:hidden"
+				title={workflowDescription}
+			>
 				{workflowDescription}
 			</p>
 		{/if}
-		<div class="ml-auto flex items-center justify-end gap-2 shrink-0">
+		<div
+			class="ml-auto flex items-center justify-end gap-2 shrink-0 max-lg:shrink max-lg:min-w-0 max-lg:flex-wrap"
+		>
 			{#if !readonly}
 				{#if saveState === 'saving' || saveState === 'dirty'}
 					<span class="text-xs text-surface-500 flex items-center gap-1">
@@ -2015,14 +2020,14 @@
 	</div>
 
 	<div
-		class="flex-1 min-h-0 flex bg-surface-50-950 rounded-base overflow-hidden border border-surface-200-800"
+		class="flex-1 min-h-0 flex max-lg:flex-col max-lg:overflow-y-auto bg-surface-50-950 rounded-base overflow-hidden border border-surface-200-800"
 	>
 		{#if !readonly}
 			<Palette onAdd={addNode} />
 		{/if}
 
-		<div class="flex-1 min-w-0 min-h-0 flex flex-col">
-			<div class="flex-1 min-h-0 relative">
+		<div class="flex-1 min-w-0 min-h-0 flex flex-col max-lg:min-h-fit max-lg:shrink-0">
+			<div class="flex-1 min-h-0 max-lg:min-h-[24rem] relative">
 				<SvelteFlow
 					bind:nodes
 					bind:edges
@@ -2084,8 +2089,8 @@
 					</Controls>
 					<MiniMap />
 
-					<Panel position="top-left">
-						<div class="flex items-center gap-2">
+					<Panel position="top-left" class="max-lg:max-w-[calc(100%-1.5rem)]">
+						<div class="flex items-center gap-2 max-lg:flex-wrap">
 							<button
 								type="button"
 								class="btn preset-tonal text-sm"
@@ -2128,7 +2133,7 @@
 							</button>
 						</div>
 					</Panel>
-					<Panel position="top-right">
+					<Panel position="top-right" class="max-lg:top-24!">
 						<div class="flex items-center gap-2">
 							{#if !isActive}
 								<span class="badge preset-tonal-warning text-[10px]" title={m.workflowPausedHint()}>

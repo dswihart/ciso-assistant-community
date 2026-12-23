@@ -22,6 +22,7 @@
 	import TechniquePalette from './TechniquePalette.svelte';
 	import NodeInspector from './NodeInspector.svelte';
 	import type { PaletteTechnique } from './TechniquePalette.svelte';
+	import { isCompactViewport } from '#lib/utils/echartsTheme.js';
 
 	interface GraphTactic {
 		id: string;
@@ -259,6 +260,14 @@
 
 	initGraph();
 	baseline = { nodes, edges };
+
+	// Fitting every lane into a phone width makes the nodes unreadable: open on the first two
+	// lanes; panning and the fit-view control reach the rest.
+	const visibleLanes = nodes.filter((node) => node.type === 'lane' && !node.hidden);
+	const initialFitOptions =
+		isCompactViewport() && visibleLanes.length > 2
+			? { nodes: visibleLanes.slice(0, 2).map(({ id }) => ({ id })) }
+			: undefined;
 
 	function relayout() {
 		const hidden = new Set(hiddenLaneKey ? hiddenLaneKey.split(',') : []);
@@ -685,7 +694,7 @@
 	}
 </script>
 
-<div class="flex h-full w-full overflow-hidden">
+<div class="flex h-full w-full overflow-hidden max-lg:flex-col max-lg:overflow-y-auto">
 	{#if !readonly}
 		<TechniquePalette
 			lanes={tactics}
@@ -695,7 +704,14 @@
 		/>
 	{/if}
 
-	<div class="relative flex-1" ondragover={handleDragOver} ondrop={handleDrop} role="application">
+	<div
+		class="relative flex-1 max-lg:shrink-0 {readonly
+			? 'max-lg:min-h-0 max-lg:h-full'
+			: 'max-lg:min-h-[60vh]'}"
+		ondragover={handleDragOver}
+		ondrop={handleDrop}
+		role="application"
+	>
 		<SvelteFlow
 			bind:nodes
 			bind:edges
@@ -716,6 +732,7 @@
 			snapGrid={[10, 10]}
 			minZoom={0.2}
 			fitView
+			fitViewOptions={initialFitOptions}
 			proOptions={{ hideAttribution: true }}
 			defaultEdgeOptions={{
 				markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-surface-600)' },
@@ -725,7 +742,7 @@
 			<Background variant={BackgroundVariant.Dots} gap={20} />
 			{#if !readonly}
 				<Panel position="top-left">
-					<div class="flex items-center gap-2">
+					<div class="flex items-center gap-2 max-lg:flex-wrap">
 						<button type="button" class="btn btn-sm preset-tonal-surface" onclick={addCustomNode}>
 							<i class="fa-solid fa-plus mr-1"></i>{m.addCustomNode()}
 						</button>
@@ -750,8 +767,8 @@
 						{/if}
 					</div>
 				</Panel>
-				<Panel position="top-right">
-					<div class="flex items-center gap-2">
+				<Panel position="top-right" class="max-lg:top-24!">
+					<div class="flex items-center gap-2 max-lg:flex-wrap max-lg:justify-end">
 						{#if errorMessage}
 							<span class="text-xs text-error-500 max-w-sm">{errorMessage}</span>
 						{/if}

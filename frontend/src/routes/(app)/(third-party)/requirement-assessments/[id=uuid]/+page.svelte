@@ -130,8 +130,8 @@
 </script>
 
 <div class="card space-y-2 p-4 bg-surface-50-950 shadow-sm">
-	<div class="flex flex-row space-x-2 items-center">
-		<code>{data.requirement.urn}</code>
+	<div class="flex flex-row max-lg:flex-wrap space-x-2 items-center max-lg:gap-y-2">
+		<code class="max-lg:whitespace-normal max-lg:break-all">{data.requirement.urn}</code>
 		{#if showStatus}
 			<span
 				class="badge h-fit"
@@ -237,7 +237,7 @@
 				</div>
 			{/if}
 		{/if}
-		<div class="ml-auto shrink-0 self-center flex flex-col gap-2">
+		<div class="ml-auto shrink-0 self-center flex flex-col gap-2 max-lg:ml-0 max-lg:w-full">
 			<ObjectValidationFlows
 				form={data.validationFlowForm}
 				model={data.validationFlowModel}
