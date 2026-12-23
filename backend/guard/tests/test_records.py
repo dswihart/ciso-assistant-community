@@ -1153,7 +1153,11 @@ def test_everything_that_goes_with_a_library_is_sorted():
         *("metrology.MetricDefinition", "sec_intel.CWE", "sec_intel.SecurityAdvisory"),
         *("sec_intel.Tactic", "sec_intel.Technique", "sec_intel.TTPCatalog"),
     }
-    guarded = {model._meta.label for model in records.KEEP}
+    # These go with a domain, never with a library.
+    of_a_domain = {
+        *("tprm.EntityAssessment", "tprm.Solution", "resilience.AssetAssessment"),
+    }
+    guarded = {model._meta.label for model in records.KEEP} - of_a_domain
     # Goes only together with an audit, a requirement or an answer that a rule lets go.
     part_of_an_audit = {
         *("core.ComplianceAssessment", "core.Comment", "core.AnswerAttachment"),

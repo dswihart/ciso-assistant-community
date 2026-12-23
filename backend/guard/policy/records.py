@@ -21,11 +21,14 @@ from django.db import transaction
 from django.db.models import CASCADE, Count, Q, QuerySet
 from django.db.models.signals import m2m_changed, pre_delete, pre_save
 from django.utils.text import Truncator
+from rest_framework.exceptions import ValidationError as AnswerWithReason
 
 from guard import context, upstream
 from guard.upstream import (
     Answer,
     AppliedControl,
+    AssetAssessment,
+    EntityAssessment,
     Folder,
     Framework,
     LoadedLibrary,
@@ -37,6 +40,7 @@ from guard.upstream import (
     ReferenceControl,
     RequirementAssessment,
     RequirementNode,
+    Solution,
 )
 
 logger = structlog.get_logger(__name__)
@@ -123,8 +127,9 @@ def _is_in_another_domain(row, origin) -> bool:
                 "pk", flat=True
             )
         }
-    rows = type(row).objects.filter(pk=row.pk)
-    stands_in = {*rows.values_list(*DOMAIN[type(row)]).get()} - {None}
+    # A service can be named in many contracts, so there can be many lines for one row.
+    lines = type(row).objects.filter(pk=row.pk).values_list(*DOMAIN[type(row)])
+    stands_in = {pk for line in lines for pk in line} - {None}
     return not stands_in <= origin.guard_domains
 
 
@@ -202,6 +207,35 @@ def _keep_posture_result(result):
         _refuse_delete("guard.assessed_work", _requirement(result.requirement), why)
 
 
+def _keep_vendor_work(row):
+    """Only asked when a domain goes: the supplier stands there, the work on it does not."""
+    _refuse_delete(
+        "guard.vendor_work",
+        f'{str(row._meta.verbose_name).lower()} "{_short(row)}"',
+        "belongs to another domain",
+        " Move the supplier to that domain first.",
+    )
+
+
+def _keep_service(row):
+    """The same for a service that another domain provides, receives or names in its work."""
+    _refuse_delete(
+        "guard.vendor_work",
+        f'{str(row._meta.verbose_name).lower()} "{_short(row)}"',
+        "another domain uses",
+        " Move its supplier, or the company that receives it, to that domain first.",
+    )
+
+
+def _keep_asset_assessment(row):
+    """The same for an asset and an impact analysis."""
+    _refuse_delete(
+        "guard.assessed_work",
+        f'the assessment of asset "{_short(row.asset)}"',
+        f'is part of the impact analysis "{_short(row.bia)}" of another domain',
+    )
+
+
 KEEP = {
     RequirementAssessment: _keep_requirement_assessment,
     RequirementNode: _keep_requirement,
@@ -209,6 +243,9 @@ KEEP = {
     QuestionChoice: _keep_choice,
     AppliedControl: _keep_control,
     PostureResult: _keep_posture_result,
+    EntityAssessment: _keep_vendor_work,
+    Solution: _keep_service,
+    AssetAssessment: _keep_asset_assessment,
 }
 
 # Where the domain of a row with work is written. A part of an audit stands where the audit
@@ -221,6 +258,14 @@ DOMAIN = {
     ),
     AppliedControl: ("folder",),
     PostureResult: ("run__posture_assessment__folder",),
+    EntityAssessment: ("folder",),
+    Solution: (
+        "provider_entity__folder",
+        "recipient_entity__folder",
+        "contracts__folder",
+        "entity_assessments__folder",
+    ),
+    AssetAssessment: ("bia__folder",),
 }
 
 
@@ -457,6 +502,21 @@ def _tells_why(change):
     return wrapped
 
 
+def _tells_the_batch_why(destroy):
+    """When many records are deleted at once, the answer carries the reason as text. One record
+    alone gets the same answer as before."""
+
+    @functools.wraps(destroy)
+    def wrapped(view, instance):
+        try:
+            return destroy(view, instance)
+        except Refused as refusal:
+            why = {"non_field_errors": refusal.messages}
+            raise AnswerWithReason(why) from refusal
+
+    return wrapped
+
+
 # AD-11: an import
 
 
@@ -531,5 +591,8 @@ def connect() -> None:
     upstream.wrap("core.models", "StoredLibrary.load", _tells_why)
     upstream.wrap(
         "core.models", "RequirementAssessment.recompute_assessment", _keeps_result
+    )
+    upstream.wrap(
+        "core.views", "BaseModelViewSet.perform_destroy", _tells_the_batch_why
     )
     upstream.wrap("chat.importer", "run_import", _is_an_import)
