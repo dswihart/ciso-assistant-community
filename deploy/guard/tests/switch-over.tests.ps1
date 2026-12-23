@@ -31,6 +31,11 @@ if ($args[0] -eq 'compose') {
   switch ($args[1]) {
     'run' {
       if ("$($args[-3..-1])" -match 'manage.py reset_mfa \S+@') { "OK $($args[-1]): second factors removed"; exit 0 }
+      if ("$args" -match 'manage.py end_sso( --remove-provider)?$') {
+        if (-not (Test-Path guard/management/commands/end_sso.py)) { Fail 'this guard does not know end_sso' }
+        if (Test-Path "$dir/ciso-guard-*.json") { Fail 'the app still runs' }
+        'OK Nobody is signed in through the provider any more'; exit 0
+      }
       if ($args[-1] -cne 'set -C; umask 077; head -c 32 /dev/urandom | base64 > db/guard_mfa_key') { Fail 'the shell command did not arrive in one piece' }
       if (Test-Path "$data\guard_mfa_key") { Fail 'cannot overwrite existing file' }
       Set-Content "$data\guard_mfa_key" 'pretend'
@@ -161,7 +166,27 @@ try {
   Check 'the second try puts it back' ((Get-Tree "$live\db") -eq $moved -and @(Get-ChildItem "$live\db-until-*" | Where-Object { (Get-Tree $_.FullName) -eq $today }).Count -eq 1) (Get-Tree "$live\db")
   Invoke-WithFolderInUse "$live\guard" { Invoke-Part 'Later', 'A newer guard' -breaks 'denied|used by' }
   Check 'a guard folder in use stays as it was' (-not (Test-Path "$live\guard\guard") -and (Test-Path "$live\guard\start.sh")) "$(Get-ChildItem "$live\guard")"
+  $files = 'Caddyfile', 'check_stack.py', 'docker-compose.guard.yml'
+  foreach ($file in $files) { Set-Content "$live\$file" 'older' }
+  Add-Content "$live\.env" '# of before'; Set-Content "$live\guard\of-before.txt" 'older'
+  $older = @(Get-Tree "$live\guard"; Get-Content "$live\.env" -Raw)
   Invoke-Part 'Later', 'A newer guard'
+  $wrong = $files + 'sso.md', 'switch-over.md' | Where-Object { (Get-FileHash "$live\$_").Hash -ne (Get-FileHash "$new\deploy\guard\$_").Hash }
+  Check 'a newer guard brings its Caddyfile, its check, its compose file and its guides' (-not $wrong) "$wrong"
+  Check 'the newer guard brings its table, and nothing of the older one stays in its folder' ((Test-Path "$live\guard\migrations\0001_initial.py") -and -not (Test-Path "$live\guard\of-before.txt")) "$(Get-ChildItem "$live\guard")"
+  Check 'the pages are named once in .env' (@(Get-Content "$live\.env" | Where-Object { $_ -match '^FRONTEND_IMAGE=sha256:0{64}$' }).Count -eq 1) "$(Get-Content "$live\.env" -Raw)"
+  Check 'and keeps the older ones beside the older guard' (@(Get-ChildItem "$live\guard-until-*\Caddyfile" | Where-Object { (Get-Content $_.FullName) -eq 'older' }).Count -eq 1) "$(Get-ChildItem "$live\guard-until-*")"
+  Add-Content "$live\.env" 'GUARD_SSO=on'; Set-Content "$live\db\new.txt" 'typed since'; $today = Get-Tree "$live\db"; $newer = Get-Tree "$live\guard"
+  Invoke-WithFolderInUse "$live\guard" { Invoke-Part 'Later', 'Back to the older guard' -breaks 'denied|used by' }
+  Check 'back with a folder in use: the newer guard stays whole' ((Get-Tree "$live\guard") -eq $newer -and -not (Test-Path "$live\guard\guard")) "$(Get-ChildItem "$live\guard")"
+  Invoke-Part 'Later', 'Back to the older guard'
+  Check 'sessions from the provider end before the older guard starts' ("$(Get-Content "$root\docker\log.txt")" -match 'compose down .*manage\.py end_sso .*compose up') "$(Get-Content "$root\docker\log.txt")"
+  Check 'the older guard and its .env are back' ((Get-Tree "$live\guard") -eq $older[0] -and (Get-Content "$live\.env" -Raw) -eq $older[1]) "$(Get-Content "$live\.env" -Raw)"
+  Check 'with its three files' (-not ($files | Where-Object { (Get-Content "$live\$_") -ne 'older' })) "$($files | ForEach-Object { Get-Content "$live\$_" -TotalCount 1 })"
+  Check 'and what was typed since stays' ((Get-Tree "$live\db") -eq $today) (Get-Tree "$live\db")
+  Remove-Item "$live\db\new.txt"; Get-ChildItem "$live\guard-until-*" | Remove-Item -Recurse -Force
+  Invoke-Part 'Later', 'Back to the older guard' -breaks 'There is no older guard'
+  Check 'without an older guard nothing moves' ((Get-Tree "$live\guard") -eq $older[0]) "$(Get-ChildItem $live)"
 
   Invoke-Part 'The way back', 'Way 1'
   Check 'way 1: the old app runs with the data of the backup, the new data stays' ((Get-Tree "$old\db") -eq $data -and (Get-Tree "$live\db") -eq $moved -and (Get-State backend, huey, frontend, caddy, qdrant) -eq 'backend True always, huey True always, frontend True always, caddy True unless-stopped, qdrant False unless-stopped') (Get-State backend, huey, frontend, caddy, qdrant)
@@ -175,6 +200,7 @@ try {
   Invoke-WithFolderInUse "$live\db" { Invoke-Part 'The way back', 'Way 2' -breaks 'denied|used by' }
   Check 'way 2 with a folder in use: the old app does not start without its data' ((Get-State backend, huey) -eq 'backend False no, huey False no' -and -not (Test-Path "$old\db")) (Get-State backend, huey)
   Invoke-Part 'The way back', 'Way 2'
+  Check 'way 2: the provider leaves the data before the old app gets it' ("$(Get-Content "$root\docker\log.txt")" -match 'compose down .*manage\.py end_sso --remove-provider .*manage\.py reset_mfa .*start backend') "$(Get-Content "$root\docker\log.txt")"
   Check 'way 2: the old app starts as before' ((Get-State backend, huey, frontend, caddy, qdrant) -eq 'backend True always, huey True always, frontend True always, caddy True unless-stopped, qdrant False unless-stopped') (Get-State backend, huey, frontend, caddy, qdrant)
   Check 'way 2: the old app runs with the data of the new one' (-not (Test-Path "$live\db") -and ((Get-Tree "$old\db") -replace '[\\/]guard_mfa_key\w+;?') -eq $data) (Get-Tree "$old\db")
 }

@@ -22,6 +22,7 @@ from django.urls import path
 from rest_framework.views import APIView
 
 from guard import checks, context, profile, upstream
+from guard.policy import recurring
 
 GUARD = Path(__file__).resolve().parent.parent
 BACKEND = GUARD.parent
@@ -231,6 +232,15 @@ def test_the_functions_that_need_a_rule_are_the_known_ones():
         "core.models.StoredLibrary.load",
         "core.models.RequirementAssessment.recompute_assessment",
         "chat.importer.run_import",
+        "iam.sso.models.SSOSettings.get_provider",
+        "iam.sso.oidc.views.oidc_redirect",
+        "iam.sso.saml.views.saml_redirect",
+        "iam.sso.slo._build_oidc_logout_url",
+        "iam.sso.slo._build_saml_logout_url",
+        "core.utils._generate_occurrences",
+        "crq.views.QuantitativeRiskStudyViewSet.combined_ale",
+        "core.views.BaseModelViewSet.perform_destroy",
+        "tprm.views.EntityAssessmentViewSet.metrics",
     }
 
 
@@ -240,6 +250,20 @@ def test_a_function_that_lost_its_rule_is_named(monkeypatch, entry):
     monkeypatch.setattr(owner, name, inspect.unwrap(getattr(owner, name)))
     (problem,) = problems()
     assert f"{entry.module}.{entry.name} runs without guard's rule" in problem
+
+
+def test_a_module_that_took_the_function_before_gets_the_rule(monkeypatch):
+    """core.views may be loaded before guard starts, and holds the function by its name."""
+    from core import utils, views
+
+    raw = inspect.unwrap(utils._generate_occurrences)
+    monkeypatch.setattr(utils, "_generate_occurrences", raw)
+    monkeypatch.setattr(views, "_generate_occurrences", raw)
+
+    recurring.connect()
+
+    assert views._generate_occurrences is utils._generate_occurrences is not raw
+    assert problems() == []
 
 
 def test_a_replaced_function_is_named(monkeypatch):
@@ -387,11 +411,17 @@ def test_an_import_view_at_an_unmarked_address_is_named(with_route):
     assert "/api/data-wizard/load-files/" in problem
 
 
-@pytest.mark.parametrize("module", ["no_such_module", "dpias"])
-def test_a_module_list_that_cannot_work_is_named(monkeypatch, module):
-    monkeypatch.setattr(profile, "MODULES_ON", profile.MODULES_ON | {module})
+@pytest.mark.parametrize(
+    "modules, named",
+    [
+        (profile.MODULES_ON | {"no_such_module"}, "no_such_module"),
+        (profile.MODULES_ON - {"quick_forms"}, "dpias"),
+    ],
+)
+def test_a_module_list_that_cannot_work_is_named(monkeypatch, modules, named):
+    monkeypatch.setattr(profile, "MODULES_ON", modules)
     (problem,) = problems()
-    assert problem.startswith("guard.E005") and module in problem
+    assert problem.startswith("guard.E005") and named in problem
 
 
 @pytest.mark.parametrize("name", ["", "/no/such/file"])
@@ -664,10 +694,49 @@ def test_single_sign_on_is_switched_off_but_kept():
     apply_profile()
     assert not upstream.GlobalSettings.objects.filter(name="sso").exists()
 
-    value = {"is_enabled": True, "client_id": "kept"}
-    upstream.GlobalSettings.objects.create(name="sso", value=value)
+    value = {"is_enabled": True, "force_sso": False, "client_id": "kept"}
+    stored = upstream.GlobalSettings.objects.create(name="sso", value={})
+    # guard refuses to store this. It can only be there from before guard.
+    upstream.GlobalSettings.objects.filter(pk=stored.pk).update(value=value)
     assert "CHANGED setting sso is_enabled: on, now off" in apply_profile()
-    assert row("sso") == {"is_enabled": False, "client_id": "kept"}
+    assert row("sso") == {**value, "is_enabled": False}
+
+
+@pytest.mark.django_db
+def test_single_sign_on_is_never_forced(monkeypatch):
+    value = {"is_enabled": True, "force_sso": True}
+    stored = upstream.GlobalSettings.objects.create(name="sso", value={})
+    upstream.GlobalSettings.objects.filter(pk=stored.pk).update(value=value)
+    monkeypatch.setattr(profile, "SSO_ON", True)
+    monkeypatch.setitem(profile.SETTINGS, "sso", {"force_sso": False})
+    apply_profile()
+    assert row("sso") == {"is_enabled": True, "force_sso": False}
+
+
+@pytest.mark.parametrize(
+    "word, new_accounts, on, module",
+    [("on", "on", True, True), ("on", "", True, False), ("yes", "on", False, False)],
+)
+def test_env_switches_single_sign_on(word, new_accounts, on, module):
+    code = (
+        "from guard import profile; import json; print(json.dumps([profile.SSO_ON,"
+        " 'jit_provisioning' in profile.MODULES_ON, profile.SETTINGS['sso'],"
+        " profile.SSO_PROOF['amr']]))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=BACKEND,
+        env={
+            **os.environ,
+            "GUARD_SSO": word,
+            "GUARD_SSO_NEW_ACCOUNTS": new_accounts,
+            "GUARD_SSO_PROOF_AMR": " mfa, hwk ,",
+        },
+        capture_output=True,
+        text=True,
+    )
+    settings = {"force_sso": False} | ({} if on else {"is_enabled": False})
+    assert json.loads(done.stdout) == [on, module, settings, ["mfa", "hwk"]]
 
 
 @pytest.mark.django_db
@@ -707,4 +776,14 @@ def test_the_module_list_is_the_one_of_the_plan():
         "comments",
         "advanced_analytics",
         "experimental",
+        "privacy",
+        "personal_data",
+        "purposes",
+        "right_requests",
+        "data_breaches",
+        "dpias",
+        "quick_forms",
+        "tprm",
+        "contracts",
+        "bia",
     }

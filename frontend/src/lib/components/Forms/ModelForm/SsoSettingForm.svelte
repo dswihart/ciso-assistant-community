@@ -13,6 +13,7 @@
 	import type { SuperForm } from 'sveltekit-superforms';
 	import { applyAction, deserialize } from '$app/forms';
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
+	import SsoServer from '#lib/fork/SsoServer.svelte';
 	import { refreshAll } from '$app/navigation';
 
 	interface Props {
@@ -73,6 +74,7 @@
 	onValueChange={(e) => (openAccordionItems = e.value)}
 	multiple
 >
+	<SsoServer {data} />
 	<Checkbox {form} field="is_enabled" label={m.enableSSO()} helpText={m.enableSSOHelpText()} />
 	<Checkbox
 		{form}
@@ -132,6 +134,7 @@
 		label={m.provider()}
 		disabled={!data.is_enabled}
 	/>
+	<SsoServer {form} {data} />
 	{#if data.provider !== 'saml'}
 		<Accordion.Item value="idp">
 			<Accordion.ItemTrigger class="flex w-full items-center cursor-pointer">

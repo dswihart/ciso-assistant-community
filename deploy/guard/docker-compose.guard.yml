@@ -32,6 +32,12 @@ x-app: &app
     GUARD_MFA_KEY_FILE: /code/db/guard_mfa_key
     # Empty: nobody works without a second factor. "report": only logged, for the first set-up.
     GUARD_MFA_MODE: ${GUARD_MFA_MODE:-}
+    # Single sign-on. Empty is off. The steps for each provider are in sso.md.
+    GUARD_SSO: ${GUARD_SSO:-}
+    GUARD_SSO_NEW_ACCOUNTS: ${GUARD_SSO_NEW_ACCOUNTS:-}
+    GUARD_SSO_PROOF_AMR: ${GUARD_SSO_PROOF_AMR:-}
+    GUARD_SSO_PROOF_ACR: ${GUARD_SSO_PROOF_ACR:-}
+    GUARD_SSO_PROOF_CONTEXT: ${GUARD_SSO_PROOF_CONTEXT:-}
     # Counts sign-in attempts once for all web processes.
     ENABLE_MEMCACHED: "True"
     AUDITLOG_RETENTION_DAYS: "400"

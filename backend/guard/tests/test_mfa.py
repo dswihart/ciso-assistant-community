@@ -425,6 +425,8 @@ def test_no_address_answers_an_administrator_without_a_second_factor(
     assert answers.pop("refused") > 4000
     for expected in "shut", "not asked", "hidden list":
         assert answers.pop(expected) > 0
+    # guard/api.py stands in front of this view of upstream.
+    assert answers.pop("nothing leads to /api/settings/sso/info/") == 1
     assert set(answers) == who.OPEN_TO_READ | who.OPEN - {"/api/iam/logout/"}
 
 

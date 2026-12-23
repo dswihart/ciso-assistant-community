@@ -6,6 +6,7 @@ The image names this module for web, worker and every manage.py call. It has to 
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # Before upstream reads it: debug mode is off, whatever the host says.
 os.environ["DJANGO_DEBUG"] = "False"
@@ -22,7 +23,11 @@ if _key:
 from ciso_assistant.settings import *  # noqa: E402, F403
 
 INSTALLED_APPS = [*INSTALLED_APPS, "guard.apps.GuardConfig"]  # noqa: F405
-MIDDLEWARE = ["guard.middleware.ShutAddresses", *MIDDLEWARE]  # noqa: F405
+MIDDLEWARE = [
+    "guard.middleware.ShutAddresses",
+    "guard.middleware.PublicAddress",
+    *MIDDLEWARE,  # noqa: F405
+]
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,  # noqa: F405
     "DEFAULT_AUTHENTICATION_CLASSES": ["guard.policy.who.PersonWithSecondFactor"],
@@ -30,8 +35,28 @@ REST_FRAMEWORK = {
 MFA_ADAPTER = "guard.mfa.GuardMFAAdapter"
 HEADLESS_TOKEN_STRATEGY = "guard.mfa.GuardTokenStrategy"
 
-# Upstream's own hook for more addresses. These stand below /api/guard/.
-MODULES = {**MODULES, "guard": {"path": "guard/", "module": "guard.urls"}}  # noqa: F405
+# Single sign-on. guard/policy/identity.py decides which account it is. Only the present address of
+# the account counts.
+SOCIALACCOUNT_ADAPTER = "guard.policy.provider.GuardSocialAccountAdapter"
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
+SOCIALACCOUNT_PROVIDERS = {
+    name: {**values, "EMAIL_AUTHENTICATION": False}
+    for name, values in SOCIALACCOUNT_PROVIDERS.items()  # noqa: F405
+}
+
+# The name in APP_URL. Addresses for the identity provider are made with it (guard.middleware).
+_public = urlsplit(CISO_ASSISTANT_URL)  # noqa: F405
+ALLOWED_HOSTS = [*ALLOWED_HOSTS, _public.hostname]  # noqa: F405
+SESSION_COOKIE_SECURE = _public.scheme == "https"
+
+# Upstream's own hook for more addresses. The first ones stand below /api/guard/, the second ones
+# in front of upstream's callbacks for single sign-on.
+MODULES = {  # noqa: F405
+    **MODULES,  # noqa: F405
+    "guard": {"path": "guard/", "module": "guard.urls"},
+    "guard_sso": {"path": "", "module": "guard.sso_urls"},
+}
 
 # The environment gives text, Django calculates with it.
 for _database in DATABASES.values():  # noqa: F405

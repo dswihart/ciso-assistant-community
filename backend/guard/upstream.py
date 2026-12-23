@@ -41,7 +41,68 @@ NAMES = (
         has=("authenticate",),
     ),
     Name("iam.adapter", "MFAAdapter", has=("encrypt", "decrypt", "is_mfa_enabled")),
+    # Single sign-on: guard/sso.py, guard/policy/provider.py and guard/policy/identity.py.
+    Name(
+        "iam.adapter",
+        "SocialAccountAdapter",
+        has=("list_apps", "get_app", "pre_social_login", "_require_verified_email"),
+    ),
+    Name("iam.sso.models", "SSOSettings", has=("DoesNotExist",)),
+    Name(
+        "iam.sso.models",
+        "SSOSettings.get_provider",
+        takes=("self", "request"),
+        wrapped=True,
+    ),
+    Name(
+        "iam.sso.errors",
+        "AuthError",
+        has=(
+            "FAILED_SSO",
+            "FAILED_TO_CONTACT_PROVIDER",
+            "EMAIL_NOT_VERIFIED",
+            "EMAIL_VERIFICATION_CLAIM_MISSING",
+            "USER_DOES_NOT_EXIST",
+        ),
+    ),
+    Name("iam.sso.views", "RedirectToProviderView", has=("post",)),
+    Name("iam.sso.oidc.views", "callback", takes=("request", "provider_id")),
+    Name(
+        "iam.sso.oidc.views",
+        "NonceValidatingOpenIDConnectAdapter",
+        has=("complete_login", "_decode_id_token"),
+    ),
+    Name("iam.sso.saml.views", "FinishACSView", has=("dispatch", "get_provider")),
+    Name("iam.sso.saml.views", "NAMEID_EMAIL_ADDRESS"),
+    Name("iam.sso.saml.defaults", "DEFAULT_SAML_SETTINGS"),
+    # Each of these asks the provider something. guard writes one line when nobody answers.
+    Name(
+        "iam.sso.oidc.views",
+        "oidc_redirect",
+        takes=("request", "provider", "process", "next_url", "state_kwargs"),
+        wrapped=True,
+    ),
+    Name(
+        "iam.sso.saml.views",
+        "saml_redirect",
+        takes=("request", "provider", "process", "next_url", "state_kwargs"),
+        wrapped=True,
+    ),
+    Name(
+        "iam.sso.slo",
+        "_build_oidc_logout_url",
+        takes=("request", "provider", "slo_state"),
+        wrapped=True,
+    ),
+    Name(
+        "iam.sso.slo",
+        "_build_saml_logout_url",
+        takes=("request", "provider", "slo_state"),
+        wrapped=True,
+    ),
+    Name("global_settings.utils", "ff_is_enabled"),
     Name("iam.mcp_access", "revoke_app_tokens", takes=("user_ids", "client_ids")),
+    Name("global_settings.views", "get_sso_info"),  # guard/api.py answers in its place
     Name("global_settings.models", "GlobalSettings", has=("objects", "name", "value")),
     Name(
         "global_settings.serializers", "FeatureFlagsSerializer", has=("FLAG_REQUIRES",)
@@ -104,6 +165,19 @@ NAMES = (
         has=("display_short", "framework", "findings", "assessable"),
     ),
     Name("core.models", "StoredLibrary.load", takes=("self",), wrapped=True),
+    Name("resilience.models", "AssetAssessment", has=("bia", "asset")),
+    Name("tprm.models", "EntityAssessment", has=("entity", "folder")),
+    Name(
+        "tprm.models",
+        "Solution",
+        has=("provider_entity", "recipient_entity", "contracts", "entity_assessments"),
+    ),
+    Name(
+        "core.views",
+        "BaseModelViewSet.perform_destroy",
+        takes=("self", "instance"),
+        wrapped=True,
+    ),
     Name(
         "chat.importer",
         "run_import",
@@ -119,6 +193,48 @@ NAMES = (
         ),
         wrapped=True,
     ),
+    # Recurring tasks that go on by themselves: guard/policy/recurring.py.
+    Name(
+        "core.models",
+        "TaskNode",
+        has=("objects", "task_template", "scheduled_date", "due_date", "folder"),
+    ),
+    Name(
+        "core.models",
+        "TaskTemplate",
+        has=(
+            "objects",
+            "is_recurrent",
+            "enabled",
+            "schedule",
+            "task_date",
+            "folder",
+        ),
+    ),
+    Name(
+        "core.utils",
+        "_generate_occurrences",
+        takes=("template", "start_date", "end_date"),
+        wrapped=True,
+    ),
+    Name("core.views", "TaskTemplateViewSet", has=("_sync_end_date",)),
+    # The names in the overview of supplier assessments: guard/policy/names.py.
+    Name("iam.models", "RoleAssignment", has=("get_viewable_object_ids",)),
+    Name("tprm.models", "Entity", has=("objects",)),
+    Name(
+        "tprm.views",
+        "EntityAssessmentViewSet.metrics",
+        takes=("self", "request"),
+        wrapped=True,
+    ),
+    # What a study says about its risk reduction: guard/policy/risk_reduction.py.
+    Name("core.utils", "format_currency"),
+    Name(
+        "crq.views",
+        "QuantitativeRiskStudyViewSet.combined_ale",
+        takes=("self", "request", "pk"),
+        wrapped=True,
+    ),
 )
 
 # The next three lists name views: a package or module, a view in it, or `Class:action`.
@@ -128,6 +244,7 @@ SHUT_VIEWS = (
     "serdes",
     "core.views.FolderViewSet:export",
     "core.views.ComplianceAssessmentViewSet:export",
+    "privacy.views.ProcessingViewSet:export_record_xlsx",
     "chat",
     "automation.workflows",
     "core.views.QuickFormResponseViewSet:run_action",
@@ -143,6 +260,14 @@ SHUT_VIEWS = (
     "integrations",
     "iam.scim",
     "drf_spectacular",
+    # Single sign-on. guard/policy/doors.py opens a part of it when .env switches it on.
+    "guard.sso",
+    "iam.sso.views.RedirectToProviderView",
+    "iam.sso.oidc",
+    "iam.sso.saml",
+    "allauth.socialaccount.providers",
+    "allauth.headless.socialaccount",
+    "tprm.views.EntityViewSet:generate_dora_roi",
 )
 
 # May only answer at an address that guard/policy/doors.py marks as an import.
@@ -159,8 +284,10 @@ OWN_SIGN_IN = (
     "iam.views.headless_account_not_served",
     "iam.views.headless_password_reset_not_served",
     "knox.views",  # sign-out
-    "allauth.socialaccount.providers",  # single sign-on, off in guard/profile.py
+    # Single sign-on, off in guard/profile.py. guard's own views stand in front of upstream's.
+    "allauth.socialaccount.providers",
     "iam.sso",
+    "guard.sso",
     "django.views.i18n",  # choice of language
 )
 
@@ -194,7 +321,13 @@ def wrap(module: str, name: str, wrapper) -> None:
     owner, last = owner_of(entry)
     found = getattr(owner, last)
     if not _has_a_rule(found):
-        setattr(owner, last, wrapper(found))
+        rule = wrapper(found)
+        setattr(owner, last, rule)
+        # A module that took the function by its name before that gets the rule as well.
+        for module in list(_modules_without_the_rule(rule)):
+            for key, value in list(vars(sys.modules[module]).items()):
+                if value is found:
+                    setattr(sys.modules[module], key, rule)
 
 
 def _has_a_rule(found) -> bool:

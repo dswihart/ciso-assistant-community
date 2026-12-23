@@ -1,10 +1,14 @@
 """Who may use the API: a person who signed in and has a second factor (AD-4).
 
+The second factor is guard's own, or the one that the identity provider has proven at this sign-in
+(guard/policy/proof.py).
+
 guard.settings makes PersonWithSecondFactor the only sign-in rule of the API. Nobody is exempt,
 also not an administrator. Access tokens, connected apps and service accounts are refused.
 
-A refusal is 403 and never 401, because the frontend signs out on 401. Only a token that upstream
-itself calls invalid keeps upstream's 401, for example at the end of a session.
+A refusal is 403 and not 401, because the frontend signs out on 401. There are two exceptions: a
+token that upstream itself calls invalid, for example at the end of a session, and a session that
+only the provider's word let in when that word does not count any more. The person signs in again.
 
 This rule can go when upstream itself refuses every session without an authenticator app or a
 security key, in the API and for every person.
@@ -17,10 +21,11 @@ import structlog
 from django.conf import settings
 from django.db.models import Exists, OuterRef
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.permissions import SAFE_METHODS
 
 from guard import upstream
+from guard.policy import proof
 
 logger = structlog.get_logger(__name__)
 
@@ -66,6 +71,11 @@ NO_MACHINES = Refusal(
     "Service accounts and connected apps are switched off.",
 )
 
+SIGN_IN_AGAIN = Refusal(
+    "guard.sign_in_again",
+    "The second factor of the identity provider does not count any more. Sign in again.",
+)
+
 
 def report_only() -> bool:
     """Only the exact word `report` lets people through. Every other value refuses."""
@@ -90,7 +100,12 @@ class PersonWithSecondFactor(BaseAuthentication):
         refusal = _refusal(request, *result)
         if refusal is not None:
             if not report:
-                raise PermissionDenied(refusal._asdict())
+                error = (
+                    AuthenticationFailed
+                    if refusal is SIGN_IN_AGAIN
+                    else PermissionDenied
+                )
+                raise error(refusal._asdict())
             logger.warning(
                 "guard.would_refuse",
                 rule=refusal.code,
@@ -125,28 +140,48 @@ def _refusal(request, user, token) -> Refusal | None:
 
     if not isinstance(token, get_token_model()):
         return NO_MACHINES
-    is_access_token, has_second_factor = _facts(user, token)
+    is_access_token, has_factor, by_provider = _facts(user, token)
     if is_access_token:
         return NO_ACCESS_TOKENS
-    if _is_open(request) or has_second_factor:
+    if by_provider and has_factor and not proof.counts():
+        return SIGN_IN_AGAIN
+    if _is_open(request) or _let_in_by(has_factor, by_provider):
         return None
     return NO_SECOND_FACTOR
 
 
-def _facts(user, token) -> tuple[bool, bool]:
-    """Is this an access token, and did the person have a second factor when it was issued? A
-    token from before the first one was never asked for it. guard.mfa renews the token that sets
-    one up. One question to the database for both, because every request asks it."""
+def second_factor_of(user, token) -> str | None:
+    """`own`, `provider`, or None while guard only reports."""
+    _, has_factor, by_provider = _facts(user, token)
+    return _let_in_by(has_factor, by_provider)
+
+
+def _let_in_by(has_factor: bool, by_provider: bool) -> str | None:
+    """A session that the provider's word let in was never asked for a factor of this app."""
+    if by_provider:
+        return "provider" if proof.counts() else None
+    return "own" if has_factor else None
+
+
+def _facts(user, token) -> tuple[bool, bool, bool]:
+    """Is this an access token, did the person have a second factor when it was issued, and did the
+    identity provider prove one? A token from before the first factor was never asked for it.
+    guard.mfa renews the token that sets one up. One question to the database for all three,
+    because every request asks it."""
     from allauth.mfa.models import Authenticator
+
+    from guard.models import ProviderProof
 
     row = type(token).objects.filter(pk=token.pk)
     factors = Authenticator.objects.filter(
         user_id=user.pk, type__in=SECOND_FACTORS, created_at__lte=OuterRef("created")
     )
     facts = row.values_list(
-        Exists(row.filter(personalaccesstoken__isnull=False)), Exists(factors)
+        Exists(row.filter(personalaccesstoken__isnull=False)),
+        Exists(factors),
+        Exists(ProviderProof.objects.filter(digest=OuterRef("digest"))),
     )
-    return facts.first() or (False, False)  # no row: the session has just ended
+    return facts.first() or (False, False, False)  # no row: the session has just ended
 
 
 def _is_open(request) -> bool:

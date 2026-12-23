@@ -15,7 +15,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 COMPOSE = os.environ.get("COMPOSE", "docker compose").split()
-OURS = ("DATA_DIR", "GUARD_DIR", "PORT", "GUNICORN_WORKERS", "GUARD_MFA_MODE", "BACKEND_IMAGE", "FRONTEND_IMAGE")
+OURS = ("DATA_DIR", "GUARD_DIR", "PORT", "GUNICORN_WORKERS", "GUARD_MFA_MODE", "BACKEND_IMAGE", "FRONTEND_IMAGE",
+        "APP_URL", "GUARD_SSO", "GUARD_SSO_NEW_ACCOUNTS", "GUARD_SSO_PROOF_AMR", "GUARD_SSO_PROOF_ACR", "GUARD_SSO_PROOF_CONTEXT")
 
 
 PAGES = "sha256:" + "0" * 64
@@ -57,6 +58,33 @@ class ComposeFile(unittest.TestCase):
     def test_the_proxy_has_no_way_to_the_backend(self):
         self.assertFalse(set(self.services["proxy"]["networks"]) & set(self.services["backend"]["networks"]))
         self.assertEqual(re.findall(r"^\s*reverse_proxy (.*)$", (HERE / "Caddyfile").read_text(), re.M), ["frontend:3000"])
+
+    def test_single_sign_on_is_off_until_env_says_on(self):
+        names = [name for name in OURS if name.startswith("GUARD_SSO")]
+        for name in names:
+            self.assertEqual(self.services["backend"]["environment"][name], "", name)
+        words = {name: f"word-{i}" for i, name in enumerate(names)}
+        services = compose(DATA_DIR=self.data, **words)["services"]
+        for name, word in words.items():
+            self.assertEqual(services["backend"]["environment"][name], word)
+            self.assertEqual(services["worker"]["environment"][name], word)
+
+    def test_only_the_answer_of_a_saml_provider_may_come_from_another_site(self):
+        text = (HERE / "Caddyfile").read_text()
+        self.assertEqual(re.findall(r"^\s*request_header (.*)$", text, re.M), ["@saml_answer Origin https://{http.request.hostport}"])
+        (pattern,) = re.findall(r"@saml_answer \{\s*method POST\s*path_regexp (\S+)\s*\}", text)
+        self.assertTrue(re.search(pattern, "/api/accounts/saml/0/acs/"))
+        for address in "/login", "/api/iam/sso/redirect/", "/api/accounts/saml/0/acs/finish/", "/x/api/accounts/saml/0/acs/":
+            self.assertIsNone(re.search(pattern, address), address)
+
+    def test_the_guide_names_each_address_for_the_provider(self):
+        """The same words as in backend/guard/tests/test_sso.py, which asks the app for them."""
+        text = (HERE / "sso.md").read_text(encoding="utf-8")
+        for address in ("/api/accounts/oidc/openid_connect/login/callback/", "/login", "/api/accounts/saml/0/acs/",
+                        "/api/accounts/saml/0/sls/", "/api/accounts/saml/0/metadata/"):
+            self.assertIn(f"\nhttps://pc.example.ts.net{address}\n", text)
+        for vague in "the redirect URI.", "the ACS address", "sign-out address as":
+            self.assertNotIn(vague, text)
 
     def test_web_and_worker_are_the_same_app(self):
         web, worker = self.services["backend"], self.services["worker"]

@@ -1,4 +1,7 @@
-"""The first middleware: shut addresses, and the mark for imports (AD-5, AD-11)."""
+"""The first two middlewares: shut addresses and the mark for imports (AD-5, AD-11), and the public
+address of the app for single sign-on (AD-4)."""
+
+from urllib.parse import urlsplit
 
 import structlog
 from django.conf import settings
@@ -26,3 +29,21 @@ class ShutAddresses:
             return self.get_response(request)
         finally:
             context.import_door.reset(mark)
+
+
+class PublicAddress:
+    """The identity provider compares the address of the app letter by letter, and it is part of
+    what is signed. So for single sign-on it comes from APP_URL, and not from what the proxies in
+    front pass on: one of them may listen on another port or know the app by another name."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if doors.is_sso(request.path_info):
+            public = urlsplit(settings.CISO_ASSISTANT_URL)
+            request.META["HTTP_HOST"] = public.netloc
+            request.META["HTTP_X_FORWARDED_PROTO"] = public.scheme
+            request.META.pop("HTTP_X_FORWARDED_HOST", None)
+            request.META.pop("HTTP_X_FORWARDED_PORT", None)
+        return self.get_response(request)

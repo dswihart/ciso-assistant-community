@@ -19,8 +19,23 @@ https://localhost:{$PORT}, https://{$TAILNET_NAME}:{$PORT} {
 		Referrer-Policy "same-origin"
 		# Pictures and embedded files come from the app itself, and no other site can frame it.
 		Content-Security-Policy "img-src 'self' data: blob:; object-src 'self' blob:; base-uri 'self'; frame-ancestors 'self'"
+		# Browsers keep no copy of a page. After a sign-out, Back shows no record. Files with a rule of
+		# their own keep it.
+		?Cache-Control "no-store"
 		# Last, so that no header stands in the answer twice.
 		defer
 	}
+	# Single sign-on with SAML: the page of the identity provider sends its answer as a form. The
+	# frontend refuses forms from other sites. This one is let in because the backend checks its
+	# signature, and that it answers a question from this very browser.
+	@saml_answer {
+		method POST
+		path_regexp ^/api/accounts/saml/[^/]+/acs/$
+	}
+	request_header @saml_answer Origin https://{http.request.hostport}
+	# With OpenID Connect: a refusal of the provider goes to the backend under another name, and the
+	# sign-in page shows a text of the app for it.
+	@provider_says_no path_regexp ^/api/accounts/oidc/[^/]+/login/callback/$
+	uri @provider_says_no query error>provider_error
 	reverse_proxy frontend:3000
 }

@@ -15,7 +15,10 @@ import binascii
 import os
 from pathlib import Path
 
-from allauth.account.internal.flows.login import get_authentication_records
+from allauth.account.internal.flows.login import (
+    get_authentication_records,
+    record_authentication,
+)
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.headless.tokens.strategies.sessions import SessionTokenStrategy
 from allauth.mfa.adapter import DefaultMFAAdapter
@@ -27,12 +30,14 @@ from django.contrib.auth import SESSION_KEY, logout
 from django.contrib.sessions.models import Session
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Min
+from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 from knox.crypto import hash_token
 from knox.models import AuthToken
 
-from guard.policy import who
+from guard.models import ProviderProof
+from guard.policy import proof, who
 from guard.upstream import MFAAdapter
 
 # Stands before each encrypted secret. A secret without it was stored before guard.
@@ -63,18 +68,25 @@ class GuardMFAAdapter(MFAAdapter):
 
 
 class GuardTokenStrategy(SessionTokenStrategy):
-    """Issues the token at the end of a sign-in, as upstream does."""
+    """Issues the token at the end of a sign-in, as upstream does. After single sign-on too:
+    guard/sso.py asks here, and so does the page for the code."""
 
     def create_access_token(self, request) -> str:
         row, token = AuthToken.objects.create(user=request.user)
         # Asked after the token is stored: a set-up at the same moment either finds the token
         # and ends it, or is found here. So no order of the two leaves a token behind.
-        if not who.report_only() and _still_owes_a_code(request):
+        if not who.report_only() and (
+            _still_owes_a_code(request) or _provider_is_off_by_now(request)
+        ):
             from allauth.headless.base.response import UnauthorizedResponse
 
             row.delete()
             logout(request)
             raise ImmediateHttpResponse(UnauthorizedResponse(request))
+        if proof.is_in_session(request, request.user):
+            ProviderProof.objects.create(digest=row.digest)
+        # The sign-in is complete, so the session lasts as long as after a password and a code.
+        request.session.set_expiry(None)
         return token
 
 
@@ -86,6 +98,17 @@ def _still_owes_a_code(request) -> bool:
         and Authenticator.objects.filter(
             user=request.user, type__in=who.SECOND_FACTORS
         ).exists()
+    )
+
+
+def _provider_is_off_by_now(request) -> bool:
+    """The person came through the provider, and it was switched off before the code was right."""
+    from guard.policy.provider import is_switched_on
+
+    records = get_authentication_records(request, request.user)
+    return (
+        any(record.get("method") == "socialaccount" for record in records)
+        and not is_switched_on()
     )
 
 
@@ -153,8 +176,25 @@ def end_older_sign_ins(request, user, authenticator, **kwargs):
     else:
         tokens.exclude(digest=hash_token(token)).delete()
         end_sessions(user, keep=request.session.session_key)
+        if not user.has_usable_password():
+            # After single sign-on there was no password to ask for. The new factor is the fresh
+            # proof, or the recovery codes could not be shown now.
+            record_authentication(
+                request,
+                user,
+                method="mfa",
+                type=authenticator.type,
+                reauthenticated=True,
+            )
+    # The person has shown the new factor in this session, so the provider's word is not needed.
+    ProviderProof.objects.filter(digest=hash_token(token)).delete()
     # guard.policy.who accepts no token that is older than every factor.
     go_on.update(created=timezone.now())
+
+
+@receiver(post_delete, sender=AuthToken)
+def forget_proof(instance, **kwargs):
+    ProviderProof.objects.filter(digest=instance.digest).delete()
 
 
 def end_sessions(user, keep=None) -> int:

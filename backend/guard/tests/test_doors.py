@@ -56,6 +56,8 @@ OPEN = [
     f"/api/library-drafts/{ID}/export/",
     f"/api/compliance-assessments/{ID}/",
     f"/api/quick-form-responses/{ID}/suggested-actions/",
+    f"/api/privacy/processings/{ID}/",
+    "/api/privacy/processings/export_xlsx/",
     "/api/data-wizard/load-file/",
     "/api/guard/",
 ]
@@ -163,7 +165,10 @@ def test_addresses_without_a_module_never_open(monkeypatch):
         assert doors.is_shut(address, "GET"), address
 
 
-AUDIT_EXPORT = f"/api/compliance-assessments/{ID}/export/"
+REPORTS = [
+    f"/api/compliance-assessments/{ID}/export/",
+    f"/api/privacy/processings/{ID}/export-xlsx/",
+]
 
 
 @pytest.fixture
@@ -176,21 +181,23 @@ def one_person(db):
         )
 
 
-def test_the_audit_export_is_open_for_one_person(one_person):
-    for written in spellings(AUDIT_EXPORT):
+@pytest.mark.parametrize("report", REPORTS)
+def test_a_report_is_open_for_one_person(one_person, report):
+    for written in spellings(report):
         assert not doors.is_shut(written, "GET"), written
-    assert Client().get(AUDIT_EXPORT).status_code == 401
+    assert Client().get(report).status_code == 401
 
 
-def test_the_audit_export_shuts_with_a_second_person(one_person):
+@pytest.mark.parametrize("report", REPORTS)
+def test_a_report_shuts_with_a_second_person(one_person, report):
     second = upstream.User.objects.create_user("second@example.test")
-    for written in (*spellings(AUDIT_EXPORT), AUDIT_EXPORT[:-1] + ".json"):
+    for written in (*spellings(report), report[:-1] + ".json"):
         assert doors.is_shut(written, "GET"), written
-    assert Client().get(AUDIT_EXPORT).status_code == 404
+    assert Client().get(report).status_code == 404
 
     second.is_active = False
     second.save()
-    assert not doors.is_shut(AUDIT_EXPORT, "GET")
+    assert not doors.is_shut(report, "GET")
 
 
 # The middleware

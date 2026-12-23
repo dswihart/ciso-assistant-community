@@ -37,6 +37,7 @@ COMMANDS = {
     "check --tag guard": "Guard's own check passes",
     "apply_profile --check": "Modules and settings are as guard/profile.py says",
     "encrypt_mfa_secrets --check": "Stored second factors are locked with the key file",
+    "check_sso": "Single sign-on is off, or it is set up right and the provider answers",
 }
 
 # Runs inside the backend and the worker.
@@ -178,6 +179,11 @@ def check_pages(name):
     check(out == "OURS", "The pages are built from this fork", error[-200:] or "FRONTEND_IMAGE in .env names other pages")
 
 
+def env_word(name, key):
+    code, out, _ = docker("exec", f"{name}-backend", "printenv", key)
+    return out if code == 0 else ""
+
+
 def check_door(name, data, port, tailnet=None):
     trusted = ssl.create_default_context(cafile=data / "caddy/pki/authorities/local/root.crt")
 
@@ -187,6 +193,7 @@ def check_door(name, data, port, tailnet=None):
         answer = connection.getresponse()
         return answer.status, answer.headers, answer.read()
 
+    sso_is_on = env_word(name, "GUARD_SSO") == "on"
     status, headers, _ = get("/login")
     check(status == 200, f"https://localhost:{port}/login opens, with the app's own certificate", str(status))
     if tailnet:
@@ -195,12 +202,22 @@ def check_door(name, data, port, tailnet=None):
     for header, value in HEADERS.items():
         found = headers.get_all(header)
         check(found == [value], f"Header {header}", str(found))
+    check(headers.get_all("Cache-Control") == ["no-store"], "Browsers keep no copy of a page", str(headers.get_all("Cache-Control")))
     for way in "gzip", "zstd":
         found = get("/login", **{"Accept-Encoding": way})[1].get("Content-Encoding")
         check(found == way, f"Pages are compressed with {way}", str(found))
     for address in "/api/health/", "/api/folders/", "/api/serdes/dump-db/", "/serdes/dump-db/":
         status, headers, _ = get(address)
         check(status == 404 and "json" not in headers.get("Content-Type", ""), f"{address} does not reach the backend from outside", str(status))
+    # Only these few pass through to the backend, and only for single sign-on.
+    for address in "/api/accounts/saml/0/sls/", "/api/accounts/oidc/openid_connect/login/callback/":
+        status, headers, _ = get(address)
+        there = headers.get("Location", "")
+        good = status == 302 and "/login" in there if sso_is_on else status == 404
+        check(good, f"{address} {'leads to the sign-in page' if sso_is_on else 'is shut'}", f"{status} {there}")
+    for address in "/api/accounts/saml/0/login/", "/api/_allauth/app/v1/auth/provider/token", "/api/iam/current-user/":
+        status, _, _ = get(address)
+        check(status == 404, f"{address} is shut from outside", str(status))
     code, out, _ = docker("exec", f"{name}-proxy", "wget", "-q", "-T", "3", "-O", "-", "http://backend:8000/api/health/")
     check(code != 0 and not out, "The proxy cannot reach the backend", out)
 
