@@ -284,10 +284,10 @@
 <main class="flex flex-col gap-6 p-6">
 	<header class="flex flex-wrap items-end justify-between gap-4">
 		<p class="text-sm text-surface-600-400">{m.priorityReviewSubtitle()}</p>
-		<div class="flex flex-wrap items-center gap-4 max-lg:w-full">
-			<div class="flex items-center gap-2 text-sm max-lg:w-full">
+		<div class="flex flex-wrap items-center gap-4">
+			<div class="flex items-center gap-2 text-sm">
 				<span class="text-surface-600-400">{m.domain()}</span>
-				<div class="w-72 max-lg:w-auto max-lg:min-w-0 max-lg:flex-1">
+				<div class="w-72">
 					<FolderTreeSelect
 						form={folderForm}
 						field="domain"

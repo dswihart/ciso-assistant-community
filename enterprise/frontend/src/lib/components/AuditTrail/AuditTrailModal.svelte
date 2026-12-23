@@ -270,9 +270,7 @@
 							{#if event.changes.length > 0}
 								<div class="mt-3 space-y-2 text-sm">
 									{#each event.changes as change (change.field)}
-										<div
-											class="grid grid-cols-[10rem_minmax(0,1fr)] max-lg:grid-cols-1 gap-x-3 gap-y-0.5 items-start"
-										>
+										<div class="grid grid-cols-[10rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 items-start">
 											<div class="font-medium text-surface-600-400 break-words">
 												{safeTranslate(change.field)}
 											</div>

@@ -88,10 +88,10 @@
 			<div class="flex flex-col gap-3">
 				{#each data.auditSinks as sink (sink.id)}
 					<div
-						class="card bg-white shadow-sm border border-gray-200 p-4 flex items-center justify-between gap-4 max-lg:flex-col max-lg:items-stretch"
+						class="card bg-white shadow-sm border border-gray-200 p-4 flex items-center justify-between gap-4"
 					>
 						<div class="flex flex-col min-w-0">
-							<div class="flex items-center gap-2 max-lg:flex-wrap">
+							<div class="flex items-center gap-2">
 								<span class="font-semibold truncate">{sink.name}</span>
 								<span
 									class="badge {sink.is_active ? 'preset-tonal-success' : 'preset-tonal-surface'}"
@@ -113,7 +113,7 @@
 								{/if}
 							</span>
 						</div>
-						<div class="flex items-center gap-2 shrink-0 max-lg:flex-wrap">
+						<div class="flex items-center gap-2 shrink-0">
 							<button class="btn btn-sm preset-tonal-surface" onclick={() => modalEdit(sink)}>
 								<i class="fa-solid fa-pen-to-square mr-1"></i>
 								{m.edit()}

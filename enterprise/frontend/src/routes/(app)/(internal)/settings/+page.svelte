@@ -137,7 +137,7 @@
 </script>
 
 <Tabs value={group} onValueChange={(e) => handleTabChange(e.value)}>
-	<Tabs.List class="flex-nowrap overflow-x-auto gap-2 max-lg:*:shrink-0 max-lg:*:whitespace-nowrap">
+	<Tabs.List class="flex-nowrap overflow-x-auto gap-2">
 		<Tabs.Trigger value="general"><i class="fa-solid fa-globe"></i> {m.general()}</Tabs.Trigger>
 		<Tabs.Trigger value="sso"><i class="fa-solid fa-key"></i> {m.sso()}</Tabs.Trigger>
 		{#if page.data?.featureflags?.idp_groups}
