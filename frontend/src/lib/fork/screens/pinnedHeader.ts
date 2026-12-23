@@ -1,3 +1,6 @@
+// The header of the Enterprise Edition has no mark. It stands in the pinned box after the sidebar.
+const HEADER = '[data-app-header], .sidebar ~ .sticky';
+
 /**
  * How many pixels at the top of the window stay covered by the app header.
  *
@@ -6,7 +9,7 @@
  */
 export function pinnedHeight(): number {
 	let covered = 0;
-	for (const el of document.querySelectorAll('[data-app-header]')) {
+	for (const el of document.querySelectorAll(HEADER)) {
 		if (getComputedStyle(el).position === 'sticky')
 			covered = Math.max(covered, el.getBoundingClientRect().height);
 	}
@@ -18,7 +21,7 @@ export function watchPinnedHeader(report: (height: number) => void): () => void 
 	const measure = () => report(pinnedHeight());
 	measure();
 	const observer = new ResizeObserver(measure);
-	for (const el of document.querySelectorAll('[data-app-header]')) observer.observe(el);
+	for (const el of document.querySelectorAll(HEADER)) observer.observe(el);
 	window.addEventListener('resize', measure);
 	return () => {
 		observer.disconnect();

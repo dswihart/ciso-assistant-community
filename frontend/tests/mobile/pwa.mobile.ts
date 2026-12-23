@@ -33,11 +33,12 @@ const cachedPaths = (page: Page) =>
 	});
 
 test('the app is installable', async ({ page }) => {
+	test.skip(!!process.env.MOBILE_ENTERPRISE, 'the manifest belongs to the Community Edition');
 	await openControlled(page);
 	const session = await page.context().newCDPSession(page);
 	const manifest = await session.send('Page.getAppManifest');
 	expect(manifest.errors).toEqual([]);
-	expect(manifest.url).toMatch(/\/(manifest|app)\.webmanifest$/); // community, enterprise
+	expect(manifest.url).toMatch(/\/manifest\.webmanifest$/);
 
 	const { icons } = JSON.parse(manifest.data ?? '{}') as {
 		icons: { src: string; sizes: string; type: string }[];
