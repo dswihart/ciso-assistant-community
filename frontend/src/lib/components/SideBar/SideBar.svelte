@@ -4,6 +4,7 @@
 	import SideBarHeader from './SideBarHeader.svelte';
 	import SideBarNavigation from './SideBarNavigation.svelte';
 	import SideBarToggle from './SideBarToggle.svelte';
+	import SideBarHamburger from './SideBarHamburger.svelte';
 	import { writable, get } from 'svelte/store';
 	import { isBelowLg } from '#lib/utils/viewport.js';
 	import { mobileNavOpen, mobileNavTrigger } from './mobileNav.js';
@@ -346,6 +347,26 @@
 	let asideEl: HTMLElement | undefined = $state();
 	let wasMobileOpen = false;
 
+	// The Enterprise Edition has a header of its own, without the menu button. Then it stands here.
+	let rootEl: HTMLElement | undefined = $state();
+	let ownMenuButton = $state(false);
+	onMount(async () => {
+		await tick(); // a header after the sidebar has its button now
+		ownMenuButton = !get(mobileNavTrigger);
+	});
+
+	// Such a header does not know the drawer either: header and page are inert while it is open.
+	$effect(() => {
+		if (!ownMenuButton || !$mobileNavOpen || !$isBelowLg) return;
+		const others = [...(rootEl?.parentElement?.children ?? [])].filter(
+			(el): el is HTMLElement => el instanceof HTMLElement && el !== rootEl && !el.inert
+		);
+		for (const el of others) el.inert = true;
+		return () => {
+			for (const el of others) el.inert = false;
+		};
+	});
+
 	function closeMobileNav() {
 		mobileNavOpen.set(false);
 	}
@@ -387,7 +408,15 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div data-testid="sidebar" class="sidebar">
+<div data-testid="sidebar" class="sidebar" bind:this={rootEl}>
+	{#if ownMenuButton}
+		<div
+			class="own-menu-button lg:hidden print:hidden fixed top-1.5 left-[max(0.5rem,env(safe-area-inset-left))] z-[51]"
+			inert={$mobileNavOpen && $isBelowLg}
+		>
+			<SideBarHamburger />
+		</div>
+	{/if}
 	{#if $mobileNavOpen && $isBelowLg}
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div

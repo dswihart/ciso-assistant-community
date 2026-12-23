@@ -23,8 +23,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 
 const CACHE_PREFIX = 'ciso-sw-';
 const OFFLINE_URL = '/offline.html';
-// The manifest and icons are not kept: they are never served from here, and the
-// enterprise edition replaces them with the client's own.
+// The manifest and icons are not kept: they are never served from here.
 const STATIC_PRECACHE = [OFFLINE_URL];
 
 // The removed `$service-worker` `version` is replaced by a hash of the build

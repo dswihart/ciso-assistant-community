@@ -82,6 +82,20 @@
 		padding-right: max(0.75rem, env(safe-area-inset-right));
 		padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 	}
+	/* A shell without a menu button in its header: the sidebar shows one at the top left. */
+	.sidebar:has(> .own-menu-button) ~ :is(.sticky, main) {
+		margin-left: 0;
+	}
+	.sidebar:has(> .own-menu-button) ~ .sticky > * {
+		padding-left: calc(3.25rem + max(0.5rem, env(safe-area-inset-left)));
+	}
+	.sidebar:has(> .own-menu-button)
+		~ .sticky
+		div:is(:has(> div > #page-title), :has(> [data-testid='command-palette-trigger'])) {
+		flex-wrap: wrap;
+		flex-shrink: 1;
+		row-gap: 0.5rem;
+	}
 	#app-sidebar > nav {
 		padding-left: max(0.75rem, env(safe-area-inset-left));
 		padding-bottom: max(1rem, env(safe-area-inset-bottom));

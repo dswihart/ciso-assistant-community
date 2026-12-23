@@ -116,7 +116,7 @@
 
 <svelte:head>
 	<link rel="icon" href="/favicon.ico" />
-	<!-- Identity of the installed app. The enterprise layout replaces it with the client's own. -->
+	<!-- Identity of the installed app. The Enterprise Edition has a layout of its own. -->
 	<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
 	<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 	<meta name="apple-mobile-web-app-title" content="CISO Assistant" />
