@@ -13,6 +13,11 @@ Your records stay as they are.
 - The app refuses a library update or an edit of a framework that would take away work in an audit.
   A domain cannot be deleted while other domains use its frameworks or controls for their work.
   A reference control cannot be deleted while applied controls are made from it.
+  A domain also stays while another domain has a supplier assessment, a service or an impact analysis
+  that would go with it.
+- Two exports, the one of an audit with its evidence and the one of a processing, are open only while
+  nobody but administrators has an account. A supplier contact gets one only with "Create user".
+- People can sign in through the identity provider of a company. This is off. The steps are in `sso.md`.
 - Backup and restore inside the app are shut. The script `cold-backup.ps1` takes their place.
 - Nothing listens on port 8000 any more. The work on the phone app uses that port. If it still
   needs it, do parts 1 to 3 now and part 4 later.
@@ -267,16 +272,18 @@ docker compose down
 }
 ```
 
-**Way 2: keep what was typed since.** The old app cannot read the locked second factors. So remove
-them first, once for each person who has one. This works also when the new app does not start, and
-without the key file.
+**Way 2: keep what was typed since.** First take the identity provider out of the data, also if you
+never set one up. Then remove the second factors, once for each person who has one: the old app cannot
+read what guard has locked. This works also when the new app does not start, and without the key file.
 
 ```powershell
 docker compose down
+docker compose run --rm --no-deps --entrypoint python backend manage.py end_sso --remove-provider
 docker compose run --rm --no-deps --entrypoint python backend manage.py reset_mfa name@example.org
 ```
 
-Go on only when a line starts with OK. If not, use way 1. Then move the data and start the old app:
+Go on only when the first command says "Single sign-on is off" and the second one has a line that
+starts with OK. If not, use way 1. Then move the data and start the old app:
 
 ```powershell
 & {
@@ -301,7 +308,8 @@ docker stop huey backend frontend caddy
 ```
 
 Then sign in with the password, set up a second factor again, and switch the modules you need on
-under Settings.
+under Settings. People who only ever signed in through the provider have no password: an administrator
+sets one for them. For single sign-on the provider would have to be set up again in the old app.
 
 In both ways `caddy` answers at <https://localhost:8443>. If the phone work uses that address, start
 `mobile-https-proxy` in its place.
@@ -354,32 +362,125 @@ Get-Content "$backup\about.txt"
 
 The INFO line and the last command must show the same numbers.
 
-**A newer guard.** Make a backup, then look at what is new. The first command shows it. If Windows
-says that the folder is in use, nothing was changed: quit Docker Desktop, start it again and repeat
-the block.
+**A newer guard.** Its folder is not all: `Caddyfile`, `check_stack.py` and `docker-compose.guard.yml`
+belong to it. Without them the browser may keep pages after a sign-out, a switch in `.env` does not
+reach the app, and the old check does not notice. Look at what is new. If you changed one of the three
+files yourself, carry your change over first.
 
 ```powershell
 git -c core.autocrlf=false diff --no-index --stat "$live\guard" "$new\backend\guard"
+foreach ($file in "Caddyfile", "check_stack.py", "docker-compose.guard.yml") {
+  git -c core.autocrlf=false diff --no-index "$live\$file" "$new\deploy\guard\$file"
+}
+```
+
+A folder `migrations` in the first answer means that this guard has tables of its own. It is there
+since single sign-on, with one table: `guard_providerproof`. The app makes it by itself at the next
+start and changes no other table. So make a backup now. The last line must say "The backup is good".
+
+```powershell
+.\cold-backup.ps1
+```
+
+If the pages are new as well, load them. For single sign-on they have to be. The answer must start with
+`sha256:`. If the pages stay the same, leave this block out.
+
+```powershell
+docker load -i "$HOME\frontend-image.tar.gz"
+$pages = docker image inspect -f '{{.Id}}' ciso-guard-frontend:4.5.0-5
+$pages
+```
+
+Now put all in place. Everything of before goes to one folder, `.env` too. If Windows says that the
+folder is in use, nothing was changed: quit Docker Desktop, start it again and repeat this block.
+
+```powershell
 docker compose down
 & {
   $ErrorActionPreference = "Stop"
-  [IO.Directory]::Move("$live\guard", "$live\guard-until-$(Get-Date -Format yyyy-MM-dd_HHmmss)")
+  $until = "$live\guard-until-$(Get-Date -Format yyyy-MM-dd_HHmmss)"
+  $files = "Caddyfile", "check_stack.py", "docker-compose.guard.yml"
+  New-Item -ItemType Directory "$until.unfinished" | Out-Null
+  $files + ".env" | ForEach-Object { Copy-Item "$live\$_" "$until.unfinished" }
+  [IO.Directory]::Move("$live\guard", "$until.unfinished\guard")
+  [IO.Directory]::Move("$until.unfinished", $until)
   Copy-Item "$new\backend\guard" $live -Recurse
+  $files + "sso.md", "switch-over.md" | ForEach-Object { Copy-Item "$new\deploy\guard\$_" $live }
+  if ($pages) {
+    $text = [IO.File]::ReadAllText("$live\.env") -replace "(?m)^FRONTEND_IMAGE=[!-~]*", "FRONTEND_IMAGE=$pages"
+    [IO.File]::WriteAllText("$live\.env", $text)
+  }
+  "OK    The newer guard is in place"
 }
+```
+
+Go on **only when it says OK**.
+
+```powershell
 docker compose up -d --wait
 docker exec ciso-guard-backend python manage.py apply_profile
 python check_stack.py
 ```
 
-To go back, run `docker compose down`, rename the folders the other way round and repeat the last
-three lines.
+The INFO line must show the same numbers as `about.txt` in the backup. Single sign-on stays off until
+you switch it on as in `sso.md`.
 
-**Newer pages.** Build them as in "Before you start", with a new number such as `4.5.0-2`, and load
-the file. Then change the line `FRONTEND_IMAGE=` in `.env` to the answer of the second command:
+**Back to the older guard.** What was typed since stays. The older guard does not look at the new
+table, so the table stays where it is, and a later update uses it again. If the older pages are no
+longer in Docker, load their file first.
+
+```powershell
+$until = (Get-ChildItem "$live\guard-until-*" -Directory | Where-Object { Test-Path "$($_.FullName)\guard" } | Sort-Object Name | Select-Object -Last 1).FullName
+$until
+```
+
+This must name the folder of the last update. `.env` comes back as it was then, so single sign-on is off
+and the older pages are used. If you changed `.env` since, change it again afterwards.
+
+Stop the app and end the sessions of everybody who signs in through the provider. The older guard does
+not know how they came in.
+
+```powershell
+docker compose down
+docker compose run --rm --no-deps --entrypoint python backend manage.py end_sso
+```
+
+Go on only when the last line starts with OK. Then put the older files in place:
+
+```powershell
+& {
+  $ErrorActionPreference = "Stop"
+  if (-not $until) { throw "FAIL  There is no older guard. Nothing was changed." }
+  [IO.Directory]::Move("$live\guard", "$live\guard-newer-$(Get-Date -Format yyyy-MM-dd_HHmmss)")
+  Copy-Item "$until\guard" $live -Recurse
+  "Caddyfile", "check_stack.py", "docker-compose.guard.yml", ".env" | ForEach-Object { Copy-Item "$until\$_" $live -Force }
+  "OK    The older guard is in place"
+}
+```
+
+Go on **only when it says OK**. If Windows says that the folder is in use, nothing was changed: quit
+Docker Desktop, start it again and repeat this block.
+
+```powershell
+docker compose up -d --wait
+docker exec ciso-guard-backend python manage.py apply_profile
+python check_stack.py
+```
+
+`apply_profile` also switches off a provider that is stored in the app. People who only ever signed in
+through the provider have no password: an administrator sets one for them. If the data itself is wrong,
+put the backup from before the update back as well, with "Put a backup back". Do it after these steps,
+so that the older guard is there to open it. A folder `guard-until-...` that
+an earlier version of this guide made has no folder `guard` inside, and these commands pass over it. For
+that one rename the two folders by hand, then copy `Caddyfile` and `check_stack.py` out of it.
+
+**Newer pages.** Build them as in "Before you start", with a new number such as `4.5.0-5`, and load
+the file. When the guard is newer too, "A newer guard" does the rest. Otherwise change the line
+`FRONTEND_IMAGE=` in `.env` to the answer of the second command:
 
 ```text
 docker load -i "$HOME\frontend-image.tar.gz"
-docker image inspect -f "{{.Id}}" ciso-guard-frontend:4.5.0-2
+docker image inspect -f "{{.Id}}" ciso-guard-frontend:4.5.0-5
 docker compose up -d --wait
 ```
 
