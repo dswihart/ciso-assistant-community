@@ -208,6 +208,14 @@
 
 					<!-- Summary information -->
 					<div class="mt-4 pt-4 border-t border-surface-200-800 text-sm text-surface-600-400">
+						{#if data.combinedAle.scenarios_with_both_ale && data.combinedAle.scenarios_with_both_ale < data.combinedAle.total_scenarios}
+							<p class="text-center mb-2" data-testid="risk-reduction-basis">
+								{m.riskReduction()}: {m.forkRiskReductionBasis({
+									count: data.combinedAle.scenarios_with_both_ale,
+									total: data.combinedAle.total_scenarios
+								})}
+							</p>
+						{/if}
 						<p class="text-center">
 							<i class="fa-solid fa-circle-info"></i>
 							{m.assumingIndependentScenarios()}

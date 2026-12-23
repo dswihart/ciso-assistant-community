@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inkOn } from '#lib/fork/screens/ink.js';
 	import { formFieldProxy, type SuperForm } from 'sveltekit-superforms';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { isQuestionVisible } from '#lib/utils/helpers.js';
@@ -16,6 +17,8 @@
 		field: string;
 		helpText?: string;
 		onChange?: (urn: string, newAnswer: any) => void;
+		/** fork: tells the page that a typed answer is not saved, so that it can ask before leaving. */
+		onDirty?: (isDirty: boolean) => void;
 		disabled?: boolean;
 		/** {question urn: [attachment]} — file questions are answered by uploading. */
 		attachments?: Record<string, any[]>;
@@ -41,6 +44,7 @@
 		field,
 		helpText,
 		onChange = () => {},
+		onDirty,
 		disabled = false,
 		attachments = {},
 		onUpload,
@@ -125,6 +129,18 @@
 				questionBuffers[urn] = internalAnswers[urn] || '';
 			}
 		});
+	});
+
+	const isDirty = $derived(
+		Object.entries(questionBuffers).some(([urn, typed]) => {
+			// A 0 or a false that is stored gives an empty field, see above.
+			const stored = internalAnswers?.[urn];
+			return ![stored ?? '', stored || ''].map(String).includes(String(typed ?? ''));
+		})
+	);
+	$effect(() => {
+		onDirty?.(isDirty);
+		return () => onDirty?.(false);
 	});
 
 	$effect(() => {
@@ -251,6 +267,7 @@
 									<button
 										type="button"
 										name="question"
+										aria-pressed={selected}
 										{disabled}
 										class="rounded-base border border-surface-300-700 px-3 py-2 text-left shadow-sm transition-all duration-150
 											{selected
@@ -258,7 +275,7 @@
 											: 'bg-surface-100-900 rounded-base hover:bg-surface-300-700'}
 											{disabled ? 'opacity-50 cursor-not-allowed' : ''}"
 										style={selected
-											? `background-color: ${sanitizeColor(option.color) ?? ''}; color: white;`
+											? `background-color: ${sanitizeColor(option.color) ?? ''}; color: ${option.color ? inkOn(sanitizeColor(option.color) ?? '') : 'white'};`
 											: ''}
 										onclick={() => {
 											if (internalAnswers[urn] === option.urn) {
@@ -300,6 +317,7 @@
 								<button
 									type="button"
 									name="question"
+									aria-pressed={selected}
 									{disabled}
 									class="rounded-base border border-surface-300-700 px-3 py-2 text-left shadow-sm transition-all duration-150
 										{selected
@@ -307,7 +325,7 @@
 										: 'bg-surface-100-900 rounded-base hover:bg-surface-300-700'}
 										{disabled ? 'opacity-50 cursor-not-allowed' : ''}"
 									style={selected
-										? `background-color: ${sanitizeColor(option.color) ?? ''}; color: white;`
+										? `background-color: ${sanitizeColor(option.color) ?? ''}; color: ${option.color ? inkOn(sanitizeColor(option.color) ?? '') : 'white'};`
 										: ''}
 									onclick={() => toggleSelection(urn, option.urn)}
 								>
@@ -348,6 +366,7 @@
 								<button
 									type="button"
 									name="question"
+									aria-pressed={selected}
 									{disabled}
 									class="rounded-base border border-surface-300-700 px-3 py-2 text-left shadow-sm transition-all duration-150
 										{selected

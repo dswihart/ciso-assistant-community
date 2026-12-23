@@ -327,13 +327,21 @@
 						class="bg-surface-50-950 rounded-xl shadow-sm border border-surface-200-800 p-6 mb-6"
 					>
 						<h3 class="text-lg font-semibold text-surface-900-100 mb-4">{m.activityCalendar()}</h3>
-						<CalendarHeatmap
-							name="governance_activity"
-							data={calendarData}
-							year={new Date().getFullYear()}
-							title=""
-							height="h-64"
-						/>
+						{#if calendarData?.length}
+							<CalendarHeatmap
+								name="governance_activity"
+								data={calendarData}
+								year={new Date().getFullYear()}
+								title=""
+								height="h-64"
+							/>
+						{:else}
+							<p class="text-surface-600-400" data-testid="activity-calendar-note">
+								{calendarData
+									? m.forkCalendarEmpty({ year: String(new Date().getFullYear()) })
+									: m.forkCalendarFailed()}
+							</p>
+						{/if}
 					</div>
 				{:catch error}
 					<div

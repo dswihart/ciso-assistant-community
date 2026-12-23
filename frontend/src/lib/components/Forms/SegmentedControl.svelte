@@ -5,6 +5,8 @@
 	 * the option color (so it reads on both light and dark surfaces), and the
 	 * selected one fills with that color. `colorMap` maps a value to a hex color.
 	 */
+	import { inkOn } from '#lib/fork/screens/ink.js';
+
 	interface Option {
 		value: string;
 		label: string;
@@ -35,21 +37,9 @@
 
 	let hovered = $state<string | null>(null);
 
-	function rgb(hex: string): [number, number, number] {
-		const c = (hex ?? '').replace('#', '');
-		return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
-	}
-	// Mix a hex toward target; amount = target weight
-	function mix(hex: string, target: [number, number, number], amount: number): string {
-		const [r, g, b] = rgb(hex);
-		const m = (a: number, t: number) => Math.round(a * (1 - amount) + t * amount);
-		return `rgb(${m(r, target[0])} ${m(g, target[1])} ${m(b, target[2])})`;
-	}
 	// Filled-segment label color
 	function selectedFg(hex: string): string {
-		const [r, g, b] = rgb(hex);
-		const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-		return luminance < 0.45 ? '#ffffff' : mix(hex, [0, 0, 0], 0.58);
+		return inkOn(hex);
 	}
 </script>
 

@@ -96,13 +96,13 @@
 	let autoSubmitInFlight = false;
 	$effect(() => {
 		const complete = codes.length === numOfInputs && codes.every((code) => code !== '');
+		// fork: once for each full code. A wrong one empties the boxes, and the next one is sent again.
+		if (!complete) autoSubmitInFlight = false;
 		if (!complete || autoSubmitInFlight) return;
 
 		const id = setTimeout(() => {
 			autoSubmitInFlight = true;
-			form.submit().finally(() => {
-				autoSubmitInFlight = false;
-			});
+			form.submit();
 		}, 100);
 
 		return () => clearTimeout(id);

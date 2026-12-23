@@ -97,9 +97,9 @@ function event(
 			// SvelteKit runs a layout again on every navigation once its load has read the path.
 			get pathname() {
 				reads.push('pathname');
-				return path;
+				return path.split('?')[0];
 			},
-			search: ''
+			search: path.includes('?') ? path.slice(path.indexOf('?')) : ''
 		},
 		locals: {
 			getUser: async () => user,
@@ -182,8 +182,9 @@ describe('the check in front of every page', () => {
 	});
 
 	it('still sends a visitor to the sign-in page', async () => {
-		expect(await openPage(event('/analytics', server([]), { user: null }))).toEqual({
-			to: '/login?next=/analytics'
+		// With the whole address, so that the page comes back as it was asked for.
+		expect(await openPage(event('/analytics?tab=1', server([]), { user: null }))).toEqual({
+			to: '/login?next=%2Fanalytics%3Ftab%3D1'
 		});
 	});
 });

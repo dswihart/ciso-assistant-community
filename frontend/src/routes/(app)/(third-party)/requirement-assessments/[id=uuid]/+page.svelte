@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inkOn } from '#lib/fork/screens/ink.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ModelTable from '#lib/components/ModelTable/ModelTable.svelte';
@@ -127,6 +128,8 @@
 		return 'applied_controls';
 	}
 	let group = $state(pickDefaultTab());
+
+	const badgeStyle = (color = '#d1d5db') => `background-color: ${color}; color: ${inkOn(color)};`;
 </script>
 
 <div class="card space-y-2 p-4 bg-surface-50-950 shadow-sm">
@@ -135,8 +138,7 @@
 		{#if showStatus}
 			<span
 				class="badge h-fit"
-				style="background-color: {complianceStatusColorMap[data.requirementAssessment.status] ??
-					'#d1d5db'};"
+				style={badgeStyle(complianceStatusColorMap[data.requirementAssessment.status])}
 			>
 				{safeTranslate(data.requirementAssessment.status)}
 			</span>
@@ -144,8 +146,7 @@
 		{#if showResult}
 			<span
 				class="badge {classesText} h-fit"
-				style="background-color: {complianceResultColorMap[data.requirementAssessment.result] ??
-					'#d1d5db'};"
+				style={badgeStyle(complianceResultColorMap[data.requirementAssessment.result])}
 			>
 				{safeTranslate(data.requirementAssessment.result)}
 			</span>

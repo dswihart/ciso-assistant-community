@@ -13,6 +13,7 @@ import { z } from 'zod';
 import type { ModelInfo } from '#lib/utils/types.js';
 import { fetchVendorAssignees } from '#lib/utils/vendorTasks.js';
 import type { PageServerLoad } from './$types';
+import { onlyField } from '#lib/fork/work/onlyField.js';
 
 export const load = (async ({ fetch, params, locals }) => {
 	// params.id is the assignment ID
@@ -234,7 +235,7 @@ export const actions: Actions = {
 		const form = await superValidate(event.request, zod(schema));
 		if (!form.valid) return fail(400, { form });
 
-		const formData: Record<string, any> = { ...form.data };
+		const formData: Record<string, any> = onlyField(event.url, { ...form.data });
 		for (const key of ['status', 'result', 'extended_result', 'respondent_alignment']) {
 			if (formData[key] === '' || formData[key] === null) delete formData[key];
 		}

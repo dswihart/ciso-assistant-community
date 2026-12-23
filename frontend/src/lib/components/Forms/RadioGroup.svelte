@@ -18,6 +18,10 @@
 		valuePath?: string;
 		key: string;
 		labelKey: string;
+		/** Name of the group for a screen reader, when there is no label. */
+		ariaLabel?: string;
+		/** Shows the number key of each option. The page itself handles the keys. */
+		showKeys?: boolean;
 	}
 	let {
 		possibleOptions,
@@ -37,7 +41,9 @@
 		field,
 		valuePath = field,
 		key = 'value',
-		labelKey = 'label'
+		labelKey = 'label',
+		ariaLabel,
+		showKeys = false
 	}: Props = $props();
 
 	const { value, errors } = form ? formFieldProxy(form, valuePath) : {};
@@ -94,17 +100,24 @@
 		</div>
 	{/if}
 	<div
+		role="radiogroup"
+		aria-label={ariaLabel ?? label}
 		class="p-1 inline-flex gap-1 grow flex-wrap items-center bg-surface-200-800 border border-surface-400-600 rounded-md {classes} {disabledClasses}"
 	>
-		{#each labeledOptions as option}
+		{#each labeledOptions as option, index}
 			{@const color = colorMap[option.id] ?? 'preset-filled-primary-500'}
-			<label class="flex-auto rounded-lg {option[key] === internalValue ? color : ''}">
+			<label
+				class="flex-auto rounded-lg has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary-600-400 {option[
+					key
+				] === internalValue
+					? color
+					: ''}"
+			>
 				<div class="text-base text-center cursor-pointer px-4 py-1 hover:preset-tonal h-full">
 					<div class="h-0 w-0 overflow-hidden">
 						<input
 							type="radio"
 							name={field}
-							class="invisible"
 							id={option.id}
 							bind:this={radioInputs[option[key]]}
 							onchange={(e) => {
@@ -116,6 +129,9 @@
 						/>
 					</div>
 					{option[labelKey]}
+					{#if showKeys}
+						<kbd class="ml-1 text-xs opacity-70 max-lg:hidden" aria-hidden="true">{index + 1}</kbd>
+					{/if}
 				</div>
 			</label>
 		{/each}

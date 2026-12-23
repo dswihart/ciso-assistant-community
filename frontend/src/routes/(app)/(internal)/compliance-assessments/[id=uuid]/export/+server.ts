@@ -2,6 +2,7 @@ import { BASE_API_URL } from '#lib/utils/constants.js';
 import { contentDispositionHeader } from '#lib/utils/contentDisposition.js';
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { sayWhenShut } from '#lib/fork/screens/shutExport.js'; // fork
 
 // Remove unsafe characters and normalize the filename (but keep Unicode letters)
 function sanitizeFileName(name: string): string {
@@ -21,7 +22,7 @@ function formatDateForFilename(date: Date = new Date()): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
 }
 
-export const GET: RequestHandler = async ({ fetch, params }) => {
+export const GET: RequestHandler = async ({ fetch, params, cookies }) => {
 	const URLModel = 'compliance-assessments';
 	const endpoint = `${BASE_API_URL}/${URLModel}/${params.id}/export/`;
 
@@ -37,7 +38,8 @@ export const GET: RequestHandler = async ({ fetch, params }) => {
 	const finalFileName = `${sanitizedName}-${datePart}.zip`;
 
 	// Fetch the ZIP blob
-	const blobData = await fetch(endpoint).then((res) => {
+	const blobData = await fetch(endpoint).then(async (res) => {
+		await sayWhenShut(res, cookies, `/${URLModel}/${params.id}`);
 		if (!res.ok) {
 			throw error(400, 'Error fetching the ZIP file');
 		}

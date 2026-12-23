@@ -16,6 +16,8 @@
 	import { page } from '$app/state';
 	import { canPerformActionOnObject } from '#lib/utils/access-control.js';
 	import { URL_MODEL_MAP } from '#lib/utils/crud.js';
+	import SaveState from '#lib/fork/work/SaveState.svelte';
+	import { Saver } from '#lib/fork/work/saver.svelte.js';
 
 	interface Props {
 		data: PageData;
@@ -123,11 +125,23 @@
 				: (parent?.description ?? '')
 	);
 
+	// fork: every answer is saved through this one. It shows and keeps what was not saved.
+	const saver = new Saver();
+	const SAVE_ACTION = '?/updateRequirementAssessment';
+
+	function labelOf(ra: Record<string, any>, field: string) {
+		const position = navItems.findIndex((item) => item.data.id === ra.id) + 1;
+		return `${position}. ${requirementHashmap[ra.requirement?.id]?.ref_id ?? ra.name ?? ''} – ${field}`;
+	}
+
 	// Progress tracking (only assessable items count)
 	let assessedCount = $derived(
 		assessableItems.filter(
 			(item) =>
-				item.type === 'assessment' && item.data.result && item.data.result !== 'not_assessed'
+				item.type === 'assessment' &&
+				item.data.result &&
+				item.data.result !== 'not_assessed' &&
+				!saver.failed.some(({ id, field }) => id === item.data.id && field !== 'observation')
 		).length
 	);
 	let progressPercent = $derived(
@@ -142,7 +156,7 @@
 	let transitionKey = $state(0);
 
 	function nextItem() {
-		flushObservation();
+		saver.flush();
 		slideDirection = 'next';
 		if (currentIndex < navItems.length - 1) {
 			currentIndex += 1;
@@ -153,7 +167,7 @@
 	}
 
 	function previousItem() {
-		flushObservation();
+		saver.flush();
 		slideDirection = 'prev';
 		if (currentIndex > 0) {
 			currentIndex -= 1;
@@ -172,38 +186,28 @@
 		observation = currentRequirementAssessment?.observation ?? '';
 	});
 
-	// Debounce timer for observation saves
-	let observationTimer: ReturnType<typeof setTimeout> | null = null;
-
-	function flushObservation() {
-		if (observationTimer) {
-			clearTimeout(observationTimer);
-			observationTimer = null;
-			saveObservation(observation);
-		}
-	}
-
-	function saveObservation(value: string) {
-		currentRequirementAssessment.observation = value;
-		const form = document.getElementById('flashModeForm');
-		const formData = {
-			id: currentRequirementAssessment.id,
-			observation: value
-		};
-		fetch(form!.action, {
-			method: 'POST',
-			body: JSON.stringify(formData)
-		});
-	}
-
 	function handleObservationInput(value: string) {
+		const ra = currentRequirementAssessment;
+		const before = ra.observation;
 		observation = value;
-		if (observationTimer) clearTimeout(observationTimer);
-		observationTimer = setTimeout(() => saveObservation(value), 500);
+		ra.observation = value;
+		saver.later(
+			{
+				id: ra.id,
+				field: 'observation',
+				label: labelOf(ra, m.observation()),
+				action: SAVE_ACTION,
+				values: { id: ra.id, observation: value },
+				undo: () => (ra.observation = before)
+			},
+			500
+		);
 	}
 
-	async function saveAnswer(urn: string, newAnswer: any) {
+	function saveAnswer(urn: string, newAnswer: any) {
 		if (!currentRequirementAssessment) return;
+		const targetRa = currentRequirementAssessment;
+		const before = { answer: targetRa.answers?.[urn], result: targetRa.result };
 		if (!currentRequirementAssessment.answers) currentRequirementAssessment.answers = {};
 		currentRequirementAssessment.answers[urn] = newAnswer;
 		// Optimistic preview from the shared compute helper (kept in sync with
@@ -217,34 +221,25 @@
 			result = computed.result;
 		}
 
-		const form = document.getElementById('flashModeForm');
-		const targetRa = currentRequirementAssessment;
-		try {
-			const res = await fetch(form!.action, {
-				method: 'POST',
-				body: JSON.stringify({
-					id: targetRa.id,
-					answers: { [urn]: newAnswer }
-				})
-			});
-			// SvelteKit wraps action responses; the actual API body lives at
-			// `data.body`. If the server recomputed a different result/score
-			// (e.g. due to logic the optimistic preview cannot mirror),
-			// reconcile so the badge matches persisted state.
-			const payload = await res.json().catch(() => null);
-			const apiBody = payload?.data?.body ?? payload?.body ?? null;
-			if (apiBody && targetRa.id === currentRequirementAssessment?.id) {
-				if (apiBody.result !== undefined && apiBody.result !== null) {
-					currentRequirementAssessment.result = apiBody.result;
-					result = apiBody.result;
-				}
-				if (apiBody.score !== undefined) {
-					currentRequirementAssessment.score = apiBody.score;
-				}
+		saver.save({
+			id: targetRa.id,
+			field: `answers ${urn}`,
+			label: labelOf(targetRa, m.answers()),
+			action: SAVE_ACTION,
+			values: { id: targetRa.id, answers: { [urn]: newAnswer } },
+			// If the server recomputed a different result/score (e.g. due to logic the
+			// optimistic preview cannot mirror), reconcile so the badge matches persisted state.
+			saved: (body) => {
+				if (body?.result !== undefined && body?.result !== null) targetRa.result = body.result;
+				if (body?.score !== undefined) targetRa.score = body.score;
+			},
+			undo: () => {
+				targetRa.answers[urn] = before.answer;
+				targetRa.result = before.result;
+				// The question keeps its own copy of the answer until it is drawn again.
+				transitionKey++;
 			}
-		} catch (err) {
-			console.error('flash-mode saveAnswer failed', err);
-		}
+		});
 	}
 
 	let currentQuestions = $derived(
@@ -256,16 +251,17 @@
 	let currentHasComputedResult = $derived(hasComputedResult(currentQuestions));
 
 	function updateResult(newResult: string | null) {
-		currentRequirementAssessment.result = newResult;
+		const ra = currentRequirementAssessment;
+		const before = ra.result;
+		ra.result = newResult;
 		result = newResult;
-		const form = document.getElementById('flashModeForm');
-		const formData = {
-			id: currentRequirementAssessment.id,
-			result: newResult
-		};
-		fetch(form!.action, {
-			method: 'POST',
-			body: JSON.stringify(formData)
+		saver.save({
+			id: ra.id,
+			field: 'result',
+			label: labelOf(ra, m.result()),
+			action: SAVE_ACTION,
+			values: { id: ra.id, result: newResult },
+			undo: () => (ra.result = before)
 		});
 	}
 
@@ -274,7 +270,7 @@
 	let jumpToInput = $state('');
 
 	function jumpToItem(index: number) {
-		flushObservation();
+		saver.flush();
 		if (index >= 0 && index < navItems.length) {
 			slideDirection = index > currentIndex ? 'next' : 'prev';
 			currentIndex = index;
@@ -296,8 +292,24 @@
 		const isEditable = target?.isContentEditable;
 		if (
 			(tag === 'input' || tag === 'textarea' || tag === 'select' || isEditable) &&
-			target?.id !== 'jumpInput'
+			target?.id !== 'jumpInput' &&
+			// fork: the focus stays on the chosen result, and the shortcuts have to work there too.
+			(target as HTMLInputElement).type !== 'radio'
 		) {
+			return;
+		}
+		const choice = /^[1-9]$/.test(key) ? possible_options[Number(key) - 1] : undefined;
+		if (
+			choice &&
+			target?.id !== 'jumpInput' &&
+			!(event.ctrlKey || event.altKey || event.metaKey) &&
+			currentRequirementAssessment &&
+			showResult &&
+			!currentHasComputedResult &&
+			!isReadOnly
+		) {
+			event.preventDefault();
+			if (choice.id !== result) updateResult(choice.id);
 			return;
 		}
 		if (key === 'n' || key === 'l') {
@@ -421,6 +433,8 @@
 				</div>
 			{/if}
 
+			<SaveState {saver} class="px-5 pt-2" />
+
 			<!-- Main content area with slide transition -->
 			<div class="flash-body">
 				{#key transitionKey}
@@ -468,6 +482,10 @@
 							{#if showAnswers && hasQuestions}
 								<div class="mt-4">
 									<Question
+										onDirty={(isDirty) => {
+											if (isDirty) saver.texts.add('answers');
+											else saver.texts.delete('answers');
+										}}
 										questions={currentQuestions}
 										initialValue={currentRequirementAssessment.answers ?? {}}
 										field="answers"
@@ -498,6 +516,8 @@
 									colorMap={complianceResultTailwindColorMap}
 									disabled={isReadOnly}
 									field="result"
+									ariaLabel={m.result()}
+									showKeys
 									onChange={(newValue) => {
 										const newResult = result === newValue ? 'not_assessed' : newValue;
 										updateResult(newResult);
@@ -514,6 +534,7 @@
 							class="observation-textarea"
 							rows="2"
 							placeholder="{m.observation()}..."
+							aria-label={m.observation()}
 							value={observation}
 							disabled={isReadOnly}
 							oninput={(e) => handleObservationInput(e.currentTarget.value)}

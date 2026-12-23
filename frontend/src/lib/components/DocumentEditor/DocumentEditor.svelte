@@ -22,8 +22,20 @@
 	import { LOCALE_MAP } from '#lib/utils/locales.js';
 	import { getToastStore } from '#lib/components/Toast/stores.js';
 	import { page } from '$app/state';
+	import { getLocale } from '#paraglide/runtime.js';
 	import { canPerformActionOnObject } from '#lib/utils/access-control.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
+	import EditorNotice from '#lib/fork/work/EditorNotice.svelte';
+	import { askBeforeLeaving } from '#lib/fork/work/leaving.js';
+	import { isSignedOut, reasonFor } from '#lib/fork/work/send.js';
+	import {
+		dropDraft,
+		onForget,
+		readDraft,
+		tidyDrafts,
+		writeDraft,
+		type Draft
+	} from '#lib/fork/work/drafts.js';
 
 	interface Props {
 		parent: any;
@@ -84,6 +96,102 @@
 	let hasLock = $state(false);
 	let lastLoadedAt = $state(currentRevision?.updated_at || '');
 
+	// --- fork: unsaved text (patch 6) ------------------------------------------
+	// What the server has. Everything else in the fields is not saved yet.
+	let savedContent = $state(currentRevision?.content || '');
+	let savedSummary = $state('');
+	let dirty = $derived(content !== savedContent || changeSummary !== savedSummary);
+	let saveProblem = $state('');
+	// The last call for the edit lock got no answer. The lock is not lost by that.
+	let connectionLost = $state(false);
+	let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+	let reconnectWait = 10;
+	// A text from this browser that was never saved. The person decides about it first.
+	let foundDraft: Draft | null = $state(null);
+	let keepsDrafts = $state(false);
+	const userId = String(page.data.user?.id ?? '');
+
+	/** Shows this revision as the server has it. */
+	function takeRevision(revision: any) {
+		currentRevision = revision;
+		content = savedContent = revision?.content || '';
+		changeSummary = savedSummary = '';
+		lastLoadedAt = revision?.updated_at || '';
+		saveProblem = '';
+		lookForDraft();
+	}
+
+	function lookForDraft() {
+		foundDraft = null;
+		if (!keepsDrafts || !currentRevision?.id) return;
+		const draft = readDraft(userId, currentRevision.id);
+		if (draft && draft.text !== savedContent && (isDraft || isChangeRequested)) foundDraft = draft;
+	}
+
+	function useDraft() {
+		if (!foundDraft || (dirty && !mayReplace())) return;
+		// The server does not say it in every state of a document, so it is asked here.
+		if (foundDraft.base !== lastLoadedAt && !confirm(m.forkWorkDraftOlder())) return;
+		content = foundDraft.text;
+		changeSummary = foundDraft.summary;
+		foundDraft = foundDraft.older ?? null;
+	}
+
+	function deleteDraft() {
+		foundDraft = foundDraft?.older ?? null;
+		if (!dirty) clearCopy();
+	}
+
+	/** Nothing typed here is unsaved any more. A text from before stays until it is decided. */
+	function clearCopy() {
+		if (!keepsDrafts || !currentRevision?.id) return;
+		if (foundDraft) writeDraft(userId, currentRevision.id, foundDraft);
+		else dropDraft(userId, currentRevision.id);
+	}
+
+	function keepDraft() {
+		if (!keepsDrafts || !dirty || !currentRevision?.id) return;
+		writeDraft(userId, currentRevision.id, {
+			text: content,
+			summary: changeSummary,
+			base: lastLoadedAt,
+			// Only one, so that the copies cannot fill the storage.
+			older: foundDraft ? { ...foundDraft, older: undefined } : undefined
+		});
+	}
+
+	$effect(() => {
+		if (!keepsDrafts || !currentRevision?.id) return;
+		if (!dirty) {
+			clearCopy();
+			return;
+		}
+		// Read here, so that every key starts the wait again.
+		void [content, changeSummary];
+		const timer = setTimeout(keepDraft, 800);
+		return () => clearTimeout(timer);
+	});
+
+	const mayReplace = () => !dirty || confirm(m.forkWorkReplace());
+
+	function forgetText() {
+		if (dirty) clearCopy();
+		content = savedContent;
+		changeSummary = savedSummary;
+		reviewerComments = '';
+	}
+
+	askBeforeLeaving({
+		unsaved: () => dirty || (isInReview && !!reviewerComments.trim()),
+		dropped: forgetText
+	});
+
+	function onVisibility() {
+		if (window.document.visibilityState === 'hidden') keepDraft();
+		else if (connectionLost) checkAndAcquireLock();
+	}
+	// ---------------------------------------------------------------------------
+
 	// This component is reused (not remounted) when navigating document→document
 	// via reference links, so resync local state when the loaded doc changes.
 	let syncedDocId = $state(data.document?.id ?? null);
@@ -104,10 +212,8 @@
 		lockedBy = null;
 		document = data.document;
 		revisions = data.revisions;
-		currentRevision = data.currentRevision;
+		takeRevision(data.currentRevision);
 		templates = data.templates || [];
-		content = data.currentRevision?.content || '';
-		lastLoadedAt = data.currentRevision?.updated_at || '';
 		availableLocales = data.availableLocales || [];
 		currentLocale = data.document?.locale || data.userLocale || 'en';
 		showTemplateSelector = !data.document;
@@ -115,11 +221,7 @@
 		showDiff = false;
 		previewContent = '';
 		const status = data.currentRevision?.status;
-		if (status === 'draft' || status === 'change_requested') {
-			checkAndAcquireLock().then(() => {
-				if (!lockedBy) startHeartbeat();
-			});
-		}
+		if (status === 'draft' || status === 'change_requested') checkAndAcquireLock();
 	});
 
 	const statusStyles: Record<string, { bg: string; text: string; icon: string }> = {
@@ -253,7 +355,7 @@
 	}
 
 	async function switchLocale(locale: string) {
-		if (locale === currentLocale) return;
+		if (locale === currentLocale || !mayReplace()) return;
 		// Release lock on current revision
 		if (currentRevision?.id && hasLock) {
 			await proxyPost(
@@ -265,9 +367,14 @@
 		}
 		// Fetch the document for the target locale
 		const res = await fetch(`${proxyUrl}?_action=documents-by-locale&locale=${locale}`);
-		if (!res.ok) return;
+		if (!res.ok) {
+			await reportFailure(res);
+			if (isDraft || isChangeRequested) await checkAndAcquireLock();
+			return;
+		}
 		const docData = await res.json();
 		if (docData) {
+			forgetText();
 			document = docData;
 			currentLocale = locale;
 			previewContent = '';
@@ -283,6 +390,8 @@
 	}
 
 	async function startAddTranslation() {
+		if (!mayReplace()) return;
+		forgetText();
 		showLocalePicker = false;
 		// Release lock on current revision before switching to template selector
 		if (currentRevision?.id && hasLock) {
@@ -315,7 +424,7 @@
 	let initialVersion = $state(1);
 	let newTranslationLocale = $state('');
 
-	async function refreshData() {
+	async function refreshData(replace = false) {
 		if (!document) return;
 
 		try {
@@ -330,51 +439,84 @@
 
 		const fullRes = await proxyGet({ _action: 'revision', revision_id: target.id });
 		if (!fullRes.ok) return;
-		currentRevision = await fullRes.json();
-		content = currentRevision.content || '';
-		lastLoadedAt = currentRevision.updated_at || '';
+		const revision = await fullRes.json();
+		// Unsaved text stays. If it is behind the server now, saveContent reports a conflict.
+		if (dirty && !replace && revision.id === currentRevision?.id) currentRevision = revision;
+		else takeRevision(revision);
 	}
 
 	let saveConflict = $state('');
 
 	async function saveContent(): Promise<boolean> {
-		if (!canEdit) return false;
+		if (!canEdit || saving) return false;
 		saving = true;
 		saved = false;
 		saveConflict = '';
+		saveProblem = '';
 		if (saveTimeout) clearTimeout(saveTimeout);
+		const sent = { content, summary: changeSummary };
 		try {
+			// The server looks for newer text only while the status is draft.
+			if (isChangeRequested) {
+				const now = await proxyGet({ _action: 'revision', revision_id: currentRevision.id });
+				const stored = now.ok && !now.redirected ? await now.json() : null;
+				if (stored && ![savedContent, sent.content].includes(stored.content ?? '')) {
+					saveConflict = m.forkWorkNewer();
+					return false;
+				}
+			}
 			const res = await proxyPost(
 				{
 					_action: 'save-revision',
 					revision_id: currentRevision.id,
-					content,
-					change_summary: changeSummary,
+					content: sent.content,
+					change_summary: sent.summary,
 					expected_updated_at: lastLoadedAt
 				},
 				{ notify: false }
 			);
-			if (res.ok) {
-				currentRevision = await res.json();
-				lastLoadedAt = currentRevision.updated_at || '';
-				saved = true;
-				saveTimeout = setTimeout(() => (saved = false), 3000);
-				loadRefs();
-				return true;
-			} else {
-				const errData = await res.json().catch(() => null);
-				if (res.status === 400 && errData) {
-					const msg =
-						typeof errData === 'string'
-							? errData
-							: errData.non_field_errors?.[0] || errData.detail || JSON.stringify(errData);
-					saveConflict = msg;
-				}
+			// Without a session the answer is the sign-in page.
+			if (res.redirected || (res.status === 403 && (await isSignedOut()))) {
+				saveProblem = m.forkWorkSignedOut();
 				return false;
 			}
+			if (res.ok) return isSaved(await res.json(), sent);
+
+			const errData = await res.json().catch(() => null);
+			if (res.status === 400 && errData) {
+				// The answer to an earlier try can get lost after the text was stored.
+				const stored = await proxyGet({ _action: 'revision', revision_id: currentRevision.id })
+					.then((answer) => (answer.ok ? answer.json() : null))
+					.catch(() => null);
+				const isStored =
+					stored?.content === sent.content && (stored.change_summary ?? '') === sent.summary;
+				if (isStored) return isSaved(stored, sent);
+				saveConflict =
+					typeof errData === 'string'
+						? errData
+						: errData.non_field_errors?.[0] || errData.detail || JSON.stringify(errData);
+			} else {
+				saveProblem = reasonFor(res.status, errData);
+			}
+			return false;
+		} catch {
+			saveProblem = m.forkWorkNoConnection();
+			return false;
 		} finally {
 			saving = false;
 		}
+	}
+
+	function isSaved(revision: any, sent: { content: string; summary: string }): boolean {
+		currentRevision = revision;
+		lastLoadedAt = currentRevision.updated_at || '';
+		// Not the fields themselves: somebody may have gone on typing.
+		savedContent = sent.content;
+		savedSummary = sent.summary;
+		saved = true;
+		saveTimeout = setTimeout(() => (saved = false), 3000);
+		loadRefs();
+		return true;
 	}
 
 	async function submitForReview() {
@@ -482,6 +624,7 @@
 			const deletedLocale = currentLocale;
 			const res = await proxyDelete({ _type: 'document', id: document.id });
 			if (res.ok) {
+				forgetText();
 				// Release lock state
 				hasLock = false;
 				stopHeartbeat();
@@ -532,6 +675,7 @@
 	}
 
 	async function loadRevision(revisionId: string) {
+		if (!mayReplace()) return;
 		// Release lock on previous revision
 		if (hasLock && currentRevision?.id) {
 			await proxyPost(
@@ -542,9 +686,8 @@
 		hasLock = false;
 		const res = await proxyGet({ _action: 'revision', revision_id: revisionId });
 		if (res.ok) {
-			currentRevision = await res.json();
-			content = currentRevision.content || '';
-			lastLoadedAt = currentRevision.updated_at || '';
+			forgetText();
+			takeRevision(await res.json());
 			// Reset edit history when switching revisions
 			editHistory = [];
 			showEditHistory = false;
@@ -554,18 +697,34 @@
 			} else {
 				lockedBy = null;
 			}
+		} else {
+			// The old revision is still on the screen, and it gave its lock away.
+			await reportFailure(res);
+			await checkAndAcquireLock();
 		}
 	}
 
 	async function checkAndAcquireLock() {
 		if (!currentRevision) return;
 		const wasLocked = !!lockedBy;
-		const res = await proxyPost({
-			_action: 'start-editing',
-			revision_id: currentRevision.id
-		});
-		if (res.ok) {
-			const data = await res.json();
+		if (reconnectTimer) clearTimeout(reconnectTimer);
+		// fork: only the server can say that somebody else has the lock. No answer, a server that
+		// has a problem or a session that ended do not say it, so the text stays editable.
+		const res = await proxyPost(
+			{ _action: 'start-editing', revision_id: currentRevision.id },
+			{ notify: false }
+		).catch(() => null);
+		connectionLost = !res || res.redirected || res.status === 401 || res.status >= 500;
+		if (res?.status === 403) connectionLost = await isSignedOut();
+		if (connectionLost) {
+			reconnectTimer = setTimeout(checkAndAcquireLock, reconnectWait * 1000);
+			reconnectWait = Math.min(reconnectWait * 2, 60);
+			return;
+		}
+		reconnectWait = 10;
+		if (!res!.ok) await reportFailure(res!);
+		if (res!.ok) {
+			const data = await res!.json();
 			if (data.locked) {
 				lockedBy = data.editing_user;
 				hasLock = false;
@@ -637,32 +796,9 @@
 	function startHeartbeat() {
 		stopHeartbeat();
 		heartbeatInterval = setInterval(
-			async () => {
-				if (hasLock && currentRevision) {
-					try {
-						const res = await proxyPost({
-							_action: 'start-editing',
-							revision_id: currentRevision.id
-						});
-						if (res.ok) {
-							const data = await res.json();
-							if (data.locked) {
-								// Someone else took over — we've been evicted
-								lockedBy = data.editing_user;
-								hasLock = false;
-								stopHeartbeat();
-							}
-						} else {
-							// Server rejected the heartbeat — assume lock is lost
-							hasLock = false;
-							stopHeartbeat();
-						}
-					} catch {
-						// Network failure — assume lock is lost
-						hasLock = false;
-						stopHeartbeat();
-					}
-				}
+			() => {
+				// While the connection is lost, the shorter waits of the reconnection count.
+				if (hasLock && !connectionLost) checkAndAcquireLock();
 			},
 			3 * 60 * 1000
 		); // every 3 minutes
@@ -673,15 +809,23 @@
 			clearInterval(heartbeatInterval);
 			heartbeatInterval = null;
 		}
+		if (reconnectTimer) clearTimeout(reconnectTimer);
+		connectionLost = false;
 	}
 
+	let stopListening = () => {};
+
 	onMount(() => {
-		if (isDraft || isChangeRequested) {
-			checkAndAcquireLock().then(() => {
-				if (!lockedBy) startHeartbeat();
-			});
-		}
-		window.addEventListener('beforeunload', releaseLock);
+		tidyDrafts(userId);
+		keepsDrafts = true;
+		lookForDraft();
+		stopListening = onForget(() => {
+			keepsDrafts = false;
+			foundDraft = null;
+		});
+		if (isDraft || isChangeRequested) checkAndAcquireLock();
+		// Not beforeunload: after that one the person can still decide to stay.
+		window.addEventListener('pagehide', releaseLock);
 		loadRefs();
 	});
 
@@ -689,8 +833,9 @@
 		if (saveTimeout) clearTimeout(saveTimeout);
 		stopHeartbeat();
 		releaseLock();
+		stopListening();
 		if (typeof window !== 'undefined') {
-			window.removeEventListener('beforeunload', releaseLock);
+			window.removeEventListener('pagehide', releaseLock);
 		}
 	});
 
@@ -847,6 +992,9 @@
 		} else if (key === 'i') {
 			e.preventDefault();
 			wrapSelection('*', '*');
+		} else if (key === 's') {
+			e.preventDefault();
+			saveContent();
 		}
 	}
 
@@ -908,10 +1056,13 @@
 	}
 </script>
 
+<svelte:window ononline={() => connectionLost && checkAndAcquireLock()} />
+<svelte:document onvisibilitychange={onVisibility} />
+
 <div class="flex flex-col h-full -m-8 max-lg:-m-3 bg-surface-50-950 min-h-screen">
 	<!-- Sticky header bar -->
 	<div
-		class="flex items-center justify-between px-6 py-3 border-b border-surface-300-700 bg-surface-50-950 max-lg:flex-wrap max-lg:gap-2 max-lg:px-3"
+		class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-surface-300-700 bg-surface-50-950 max-lg:px-3"
 	>
 		<div class="flex items-center gap-3 max-lg:min-w-0 max-lg:flex-wrap">
 			<a href={backHref} class="btn btn-sm preset-tonal-surface" title={m.backToPolicy()}>
@@ -1014,7 +1165,7 @@
 			</div>
 		</div>
 
-		<div class="flex items-center gap-2 max-lg:flex-wrap">
+		<div class="flex flex-wrap items-center gap-2">
 			{#if currentRevision}
 				<button
 					class="btn btn-sm preset-tonal-surface"
@@ -1236,6 +1387,31 @@
 	<!-- Main editor area -->
 	{#if document && currentRevision && !showTemplateSelector}
 		<!-- Lock / conflict banners -->
+		{#if foundDraft && canEdit}
+			<EditorNotice
+				testid="draft-found"
+				text={m.forkWorkDraftFound({ time: new Date(foundDraft.at).toLocaleString(getLocale()) })}
+				actions={[
+					{ label: m.forkWorkDraftUse(), run: useDraft },
+					{ label: m.forkWorkDraftDelete(), run: deleteDraft }
+				]}
+			/>
+		{/if}
+		{#if saveProblem}
+			<EditorNotice
+				testid="save-problem"
+				isProblem
+				text={`${m.forkWorkNotSaved()}. ${saveProblem}`}
+				actions={[{ label: m.forkWorkTryAgain(), run: saveContent }]}
+			/>
+		{:else if connectionLost}
+			<EditorNotice
+				testid="connection-lost"
+				isProblem
+				text={hasLock ? m.forkWorkOffline() : m.forkWorkNoLock()}
+				actions={[{ label: m.forkWorkTryAgain(), run: checkAndAcquireLock }]}
+			/>
+		{/if}
 		{#if lockedBy}
 			<div
 				class="mx-6 mt-4 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-500/15 dark:border-amber-500/30 px-4 py-3"
@@ -1245,6 +1421,7 @@
 					{m.userEditingDraft({
 						user: `${lockedBy.first_name || ''} ${lockedBy.last_name || lockedBy.email}`.trim()
 					})}
+					{#if dirty}<strong>{m.forkWorkStillYours()}</strong>{/if}
 				</div>
 				<button class="btn btn-sm preset-tonal-warning" onclick={() => checkAndAcquireLock()}>
 					<i class="fa-solid fa-rotate mr-1"></i>
@@ -1266,8 +1443,9 @@
 				<button
 					class="btn btn-sm preset-tonal-error"
 					onclick={async () => {
+						if (!mayReplace()) return;
 						saveConflict = '';
-						await refreshData();
+						await refreshData(true);
 					}}
 				>
 					<i class="fa-solid fa-rotate mr-1"></i>{m.refresh()}
@@ -1533,7 +1711,9 @@
 						class="input w-full flex-1 min-h-[500px] resize-y font-mono text-sm leading-relaxed p-4 {!canEdit
 							? 'bg-surface-50-950 cursor-not-allowed'
 							: ''}"
-						disabled={!canEdit}
+						disabled={!canEdit && !dirty}
+						readonly={!canEdit}
+						aria-label={m.documentEditor()}
 						placeholder={m.writeDocumentPlaceholder()}
 						spellcheck="true"
 					></textarea>

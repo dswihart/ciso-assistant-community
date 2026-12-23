@@ -5,11 +5,13 @@
 	import { URL_MODEL_MAP } from '#lib/utils/crud.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { pageTitle } from '#lib/utils/stores.js';
+	import { titleOf } from '#lib/fork/screens/titles.js'; // fork
 
 	function getPageTitle(): string {
 		// Check each source in priority order
 		const title =
 			page.data.title ??
+			titleOf(page.route.id, page.data) ??
 			page.data.str ??
 			page.data.name ??
 			getUrlModelTitle() ??

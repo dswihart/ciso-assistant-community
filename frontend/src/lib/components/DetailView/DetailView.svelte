@@ -1017,12 +1017,6 @@
 							'?/mailing'
 						);
 					}}
-					onkeydown={(_) =>
-						modalMailConfirm(
-							data.data.compliance_assessment.id,
-							data.data.compliance_assessment.str,
-							'?/mailing'
-						)}
 				>
 					<i class="fas fa-paper-plane mr-2"></i>
 					{data.data.assignment_status && data.data.assignment_status !== 'draft'
@@ -1036,7 +1030,6 @@
 					onclick={(_) => {
 						modalConfirm(data.data.id, data.data.name, '?/draft');
 					}}
-					onkeydown={(_) => modalConfirm(data.data.id, data.data.name, '?/draft')}
 					class="btn preset-filled-primary-500"
 					disabled={!data.data.approver}
 				>
@@ -1056,10 +1049,6 @@
 						<Tooltip.Trigger
 							onclick={() => {
 								if (data.data.approver) modalConfirm(data.data.id, data.data.name, '?/submit');
-							}}
-							onkeydown={(_: any) => {
-								if (data.data.approver)
-									return modalConfirm(data.data.id, data.data.name, '?/submit');
 							}}
 							class={data.data.approver
 								? 'btn preset-filled-primary-500 *:pointer-events-none'

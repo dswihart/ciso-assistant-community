@@ -83,7 +83,7 @@
 				tabindex="0"
 				class="flex items-center hover:text-primary-500 cursor-pointer"
 				onclick={parent.onClose}
-				onkeydown={parent.onClose}
+				onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && parent.onClose()}
 			>
 				<i class="fa-solid fa-xmark"></i>
 			</div>

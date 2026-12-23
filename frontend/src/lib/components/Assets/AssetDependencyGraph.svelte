@@ -89,7 +89,7 @@
 
 <div class="space-y-3">
 	<div class="flex flex-wrap items-center gap-4">
-		<div class="btn-group preset-outlined-surface-200-800 p-1">
+		<div class="btn-group preset-outlined-surface-200-800 p-1 max-lg:flex-wrap">
 			{#each views as v (v.id)}
 				<button
 					class="btn btn-sm {view === v.id ? 'preset-filled-primary-500' : 'hover:preset-tonal'}"

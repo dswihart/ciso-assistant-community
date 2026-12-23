@@ -13,6 +13,7 @@
 	import { downloadWorkbook, type Cell } from './reportExport';
 	import { parseContentDispositionFilename } from '#lib/utils/contentDisposition.js';
 	import { getToastStore } from '#lib/components/Toast/stores.js';
+	import { watchPinnedHeader } from '#lib/fork/screens/pinnedHeader.js';
 
 	// -----------------------------------------------------------------------------
 	// Types — match the backend response shape from GET /api/frameworks/{id}/report/
@@ -929,13 +930,7 @@
 		if (!$filtersOpen && filtersHeight)
 			closedFilters = { width: filtersWidth, height: filtersHeight };
 	});
-	$effect(() => {
-		const header = document.querySelector('header.sticky');
-		if (!(header instanceof HTMLElement)) return;
-		const ro = new ResizeObserver(() => (stickyTop = header.offsetHeight));
-		ro.observe(header);
-		return () => ro.disconnect();
-	});
+	$effect(() => watchPinnedHeader((height) => (stickyTop = height)));
 	function levelGroupClass(i: number): string {
 		const edges = `${i === 0 ? 'border-l' : ''} ${i === levelColumns.length - 1 ? 'border-r' : ''}`;
 		return `bg-surface-100-900/60 border-surface-200-800 ${edges}`;

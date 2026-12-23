@@ -12,6 +12,7 @@ import { message, setError, superValidate, type SuperValidated } from 'sveltekit
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { z } from 'zod';
 import { getSecureRedirect } from './helpers';
+import { TIME_TO_READ, whyRefused } from '#lib/fork/screens/refusals.js'; // fork
 
 type FormAction = 'create' | 'edit';
 
@@ -291,6 +292,9 @@ export async function defaultDeleteFormAction({
 		if (response.non_field_errors) {
 			setError(deleteForm, 'non_field_errors', response.non_field_errors);
 		}
+		// fork: the window is closed by now, so the reason has to come as a message.
+		const why = whyRefused(response) || m.anErrorOccurred();
+		setFlash({ type: 'error', message: why, timeout: TIME_TO_READ }, event);
 		return message(deleteForm, { status: res.status });
 	}
 	setFlash(

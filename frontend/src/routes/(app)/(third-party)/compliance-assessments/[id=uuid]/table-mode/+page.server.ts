@@ -10,6 +10,7 @@ import { superValidate } from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import type { ModelInfo } from '#lib/utils/types.js';
 import type { PageServerLoad } from './$types';
+import { onlyField } from '#lib/fork/work/onlyField.js';
 
 export const load = (async ({ fetch, params }) => {
 	const URLModel = 'compliance-assessments';
@@ -147,7 +148,7 @@ export const actions: Actions = {
 			return fail(400, { form });
 		}
 
-		const formData: Record<string, any> = { ...form.data };
+		const formData: Record<string, any> = onlyField(event.url, { ...form.data });
 
 		for (const key of ['status', 'result', 'extended_result', 'respondent_alignment']) {
 			if (formData[key] === '' || formData[key] === null) {

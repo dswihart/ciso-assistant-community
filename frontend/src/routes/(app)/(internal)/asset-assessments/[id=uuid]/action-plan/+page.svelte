@@ -1,107 +1,19 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import ModelTable from '#lib/components/ModelTable/ModelTable.svelte';
-	import type { TableSource } from '#lib/components/ModelTable/types.js';
-	import { tableSourceMapper } from '#lib/utils/table.js';
+	import ActionPlan from '#lib/fork/results/ActionPlan.svelte';
 	import { m } from '#paraglide/messages.js';
-	import Anchor from '#lib/components/Anchor/Anchor.svelte';
 	let { data } = $props();
-
-	const appliedControlsHead = {
-		name: 'name',
-		status: 'status',
-		priority: 'priority',
-		category: 'category',
-		csf_function: 'csfFunction',
-		eta: 'eta',
-		expiry_date: 'expiryDate',
-		effort: 'effort',
-		cost: 'cost',
-		findings_count: 'associated_findings',
-		created_at: 'createdAt',
-		updated_at: 'updatedAt'
-	};
-	const appliedControlsColumns = [
-		'name',
-		'status',
-		'priority',
-		'category',
-		'csf_function',
-		'eta',
-		'expiry_date',
-		'effort',
-		'cost',
-		'findings_count'
-	];
-
-	const appliedControls: TableSource = {
-		head: appliedControlsHead,
-		body: tableSourceMapper([], appliedControlsColumns),
-		meta: []
-	};
+	const { id, asset, bia } = $derived(data.record);
 </script>
 
-<div
-	class="bg-surface-50-950 p-2 shadow-sm rounded-lg space-x-2 flex flex-row max-lg:flex-col max-lg:space-x-0 justify-center mb-2"
->
-	<p class="font-semibold text-lg">
-		{m.perimeter()}:
-		<a
-			class="unstyled text-primary-500 hover:text-primary-700 cursor-pointer"
-			href="/perimeters/{data.findings_assessment.perimeter.id}/"
-			>{data.findings_assessment.perimeter.str}</a
-		>
-	</p>
-	<p class="max-lg:hidden">/</p>
-	<p class="font-semibold text-lg">
-		{m.findingsAssessment()}:
-		<a
-			class="unstyled text-primary-500 hover:text-primary-700 cursor-pointer"
-			href="/findings-assessments/{data.findings_assessment.id}/"
-			>{data.findings_assessment.name} - {data.findings_assessment.version}</a
-		>
-	</p>
-	<p class="max-lg:hidden">/</p>
-</div>
-<div class="flex flex-col space-y-4 bg-surface-50-950 p-4 shadow-sm rounded-lg space-x-2">
-	<div class="flex justify-between items-center w-full">
-		<div class="flex-1">
-			<p class="text-xl font-extrabold">{m.associatedAppliedControls()}</p>
-			<p class="text-sm text-surface-600-400">
-				{m.actionPlanHelpText()}
-			</p>
-		</div>
-		<div class="flex gap-2 ml-auto">
-			<Anchor
-				breadcrumbAction="push"
-				href={`/applied-controls/flash-mode?findings_assessments=${page.params.id}&backUrl=${encodeURIComponent(page.url.pathname)}&backLabel=${encodeURIComponent(m.actionPlan())}`}
-				class="btn btn-quiet h-fit"
-				><i class="fa-solid fa-bolt mr-2 text-orange-500"></i> {m.flashMode()}</Anchor
-			>
-		</div>
-	</div>
-	<div class="">
-		<ModelTable
-			URLModel="applied-controls"
-			source={appliedControls}
-			search={true}
-			rowsPerPage={true}
-			orderBy={{ identifier: 'eta', direction: 'desc' }}
-			tags={false}
-			baseEndpoint="/applied-controls?findings_assessments={page.params.id}"
-			columnStateKey="applied-controls:asset-action-plan"
-			fields={[
-				'name',
-				'status',
-				'priority',
-				'category',
-				'csf_function',
-				'eta',
-				'expiry_date',
-				'effort',
-				'cost',
-				'findings_count'
-			]}
-		/>
-	</div>
-</div>
+<ActionPlan
+	path={[
+		{
+			label: m.businessImpactAnalysis(),
+			href: `/business-impact-analysis/${bia.id}`,
+			name: bia.name
+		},
+		{ label: m.assetAssessment(), href: `/asset-assessments/${id}`, name: asset.str }
+	]}
+	leftOut={data.leftOut}
+	columnStateKey="applied-controls:asset-action-plan"
+/>

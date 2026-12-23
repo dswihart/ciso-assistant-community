@@ -23,6 +23,16 @@ export async function isRefused(fetch: Fetch): Promise<boolean> {
 	}
 }
 
+/** Has the identity provider proven a second factor for this session, so that nobody needs one here? */
+export async function isProvenElsewhere(fetch: Fetch): Promise<boolean> {
+	try {
+		const res = await fetch(`${BASE_API_URL}/guard/second-factor/`);
+		return res.ok && (await res.json()).by === 'provider';
+	} catch {
+		return false;
+	}
+}
+
 /**
  * The server hook answers a call that needs a fresh proof with a redirect to /reauthenticate.
  * The set-up page asks for the proof itself, so that it can say why. Every other error goes on.

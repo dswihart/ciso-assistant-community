@@ -42,7 +42,8 @@
 
 <div class="min-h-dvh bg-linear-to-br from-surface-100-900 to-surface-200-800">
 	<header
-		class="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-4 border-b border-surface-200-800 bg-surface-50-950 px-4 py-3 sm:px-6"
+		data-app-header
+		class="sticky top-0 z-50 [@media_screen_and_(height<37.5rem)]:static flex flex-wrap items-center justify-between gap-4 border-b border-surface-200-800 bg-surface-50-950 px-4 py-3 sm:px-6"
 	>
 		<div class="flex items-center gap-6">
 			<a
@@ -120,7 +121,7 @@
 	</header>
 	<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
 		<h1
-			class="pb-6 text-2xl font-bold bg-linear-to-r from-pink-500 to-violet-600 bg-clip-text text-transparent"
+			class="pb-6 text-2xl font-bold bg-linear-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent"
 			id="page-title"
 		>
 			{title}

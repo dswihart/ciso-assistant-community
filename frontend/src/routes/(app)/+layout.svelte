@@ -42,6 +42,7 @@
 	} from '#lib/utils/external-links.js';
 	import { onMount } from 'svelte';
 	import { initThemeFromUser } from '#lib/utils/theme.js';
+	import { titleOf } from '#lib/fork/screens/titles.js'; // fork
 
 	let commandPalette: ReturnType<typeof CommandPalette> | undefined = $state();
 
@@ -79,7 +80,10 @@
 	// List pages take their title from the URL synchronously: $pageTitle is set in a client
 	// effect, so relying on it alone renders a blank (or the previous page's) title first.
 	const displayTitle = $derived(
-		page.data?.title || URL_MODEL_MAP[urlModel() ?? '']?.localNamePlural || $pageTitle
+		page.data?.title ||
+			titleOf(page.route.id, page.data) ||
+			URL_MODEL_MAP[urlModel() ?? '']?.localNamePlural ||
+			$pageTitle
 	);
 
 	// Auto-detect model from URL for list pages
@@ -187,31 +191,42 @@
 
 		<AppBar
 			inert={$mobileNavOpen && $isBelowLg}
-			class="sticky top-0 z-50 border-b border-surface-200-800 transition-all duration-300 bg-surface-50-950 w-auto pb-2 px-4 max-lg:px-2 {classesSidebarOpen(
+			data-app-header
+			class="sticky top-0 z-50 border-b border-surface-200-800 transition-all duration-300 bg-surface-50-950 w-auto pb-2 px-4 max-lg:contents [@media_screen_and_(height<37.5rem)]:static {classesSidebarOpen(
 				sidebarOpen
 			)}"
 		>
-			<div class="flex items-start justify-between px-4 max-lg:px-0 max-lg:flex-wrap max-lg:gap-2">
-				<SideBarHamburger />
-				<div class="max-lg:flex-1 max-lg:min-w-0 max-lg:self-center">
-					<div
-						class="text-2xl max-lg:text-lg font-bold pb-1 bg-linear-to-r from-pink-500 to-violet-600 bg-clip-text text-transparent"
-						id="page-title"
-					>
-						{safeTranslate(displayTitle)}
+			<div class="flex items-start justify-between px-4 max-lg:contents">
+				<!-- Below lg only this row stays at the top. The rest of the header scrolls away, and in a
+				     short window this row too (see lib/fork/screens/pinnedHeader.ts). -->
+				<div
+					data-app-header
+					class="contents max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:sticky max-lg:top-0 max-lg:z-50 max-lg:border-b max-lg:border-surface-200-800 max-lg:bg-surface-50-950 max-lg:py-1.5 max-lg:pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:pr-[max(0.5rem,env(safe-area-inset-right))] [@media_screen_and_(height<37.5rem)]:static!"
+				>
+					<SideBarHamburger />
+					<div class="min-w-0 break-words max-lg:flex-1 max-lg:self-center">
+						<div
+							class="text-2xl max-lg:text-lg max-lg:leading-6 max-lg:line-clamp-2 font-bold pb-1 max-lg:pb-0 bg-linear-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent"
+							id="page-title"
+							title={safeTranslate(displayTitle)}
+						>
+							{safeTranslate(displayTitle)}
+						</div>
+						{#if displayModelName}
+							<div class="text-sm text-surface-600-400 font-medium">
+								{safeTranslate(displayModelName)}
+							</div>
+						{/if}
+						{#if displayModelDescription}
+							<div class="text-xs text-surface-600-400 italic max-lg:hidden">
+								{safeTranslate(displayModelDescription)}
+							</div>
+						{/if}
 					</div>
-					{#if displayModelName}
-						<div class="text-sm text-surface-600-400 font-medium">
-							{safeTranslate(displayModelName)}
-						</div>
-					{/if}
-					{#if displayModelDescription}
-						<div class="text-xs text-surface-600-400 italic max-lg:hidden">
-							{safeTranslate(displayModelDescription)}
-						</div>
-					{/if}
 				</div>
-				<div class="flex items-center gap-2 max-lg:w-full max-lg:flex-wrap">
+				<div
+					class="flex items-center gap-2 lg:shrink-0 lg:pl-4 max-lg:flex-wrap max-lg:bg-surface-50-950 max-lg:px-2 max-lg:pt-1.5"
+				>
 					{#if sideBarVisibleItems.notifications}
 						<NotificationBell />
 					{/if}
@@ -253,7 +268,9 @@
 					{/if}
 				</div>
 			</div>
-			<div class="px-4 max-lg:px-0">
+			<div
+				class="px-4 max-lg:border-b max-lg:border-surface-200-800 max-lg:bg-surface-50-950 max-lg:px-2 max-lg:pb-2"
+			>
 				<hr class="my-1" />
 				<Breadcrumbs />
 			</div>

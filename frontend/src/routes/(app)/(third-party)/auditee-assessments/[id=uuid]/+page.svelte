@@ -55,6 +55,9 @@
 	import type { ActionData, PageData } from './$types';
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
 	import { afterNavigate, refreshAll } from '$app/navigation';
+	import SaveState from '#lib/fork/work/SaveState.svelte';
+	import { Saver } from '#lib/fork/work/saver.svelte.js';
+	import { storedLinks } from '#lib/fork/work/onlyField.js';
 
 	interface Props {
 		data: PageData;
@@ -85,7 +88,15 @@
 		{ id: 'opportunity_for_improvement', label: m.opportunityForImprovement() },
 		{ id: 'good_practice', label: m.goodPractice() }
 	];
-	let requirementAssessments = $derived(data.requirement_assessments);
+	// fork: every change is saved through this one. It shows and keeps what was not saved.
+	const saver = new Saver();
+	const tasksOf = (records: Record<string, any>[]) =>
+		records.flatMap((record) => record.task_templates ?? []);
+	let requirementAssessments = $derived.by(() => {
+		const loaded = data.requirement_assessments;
+		untrack(() => saver.loaded([...loaded, ...tasksOf(loaded)]));
+		return loaded;
+	});
 	let complianceAssessment = $derived(data.compliance_assessment);
 
 	// Field visibility based on viewer role (respondent if assigned actor, auditor otherwise)
@@ -282,6 +293,9 @@
 
 	async function handleSubmitForReview() {
 		if (!assignment || !canSubmit) return;
+		// fork: after this nobody can save the answers that did not get through.
+		await saver.settle();
+		if (saver.unsaved && !confirm(m.forkWorkReplace())) return;
 
 		const missing = missingEvidence.map((requirementAssessment) => ({
 			id: requirementAssessment.id,
@@ -512,7 +526,10 @@
 	// Selecting another item brings the page back to its top.
 	function goTo(index: number) {
 		if (index < 0 || index >= navItems.length || index === currentIndex) return;
+		// fork: typed text without Save would go away with the item.
+		if (saver.texts.size && !confirm(m.forkWorkReplace())) return;
 		currentIndex = index;
+		if ($isBelowLg) tocCollapsed = true;
 		window.scrollTo({ top: 0 });
 	}
 
@@ -633,67 +650,79 @@
 	}
 
 	// --- Update logic (same as table-mode) ---
-	async function updateBulk(
-		requirementAssessment: Record<string, any>,
-		data: { [key: string]: string | number | boolean | null }
-	) {
-		const form = document.getElementById(
-			`tableModeForm-${requirementAssessment.id}`
-		) as HTMLFormElement;
-		const formData = {
-			...data,
-			id: requirementAssessment.id
-		};
-		const res = await fetch(form.action, {
-			method: 'POST',
-			body: JSON.stringify(formData)
-		});
-		return res;
-	}
-
-	async function update(
-		requirementAssessment: Record<string, any>,
-		field: string,
-		answers: {
-			urn: { value: string | string[] };
-		} | null = null
-	) {
-		const value = answers ? requirementAssessment.answers : requirementAssessment[field];
-		await updateBulk(requirementAssessment, {
-			[field]: value
-		});
-		await refreshAll();
-		if (requirementAssessment.updateForm && requirementAssessment.updateForm.data) {
-			requirementAssessment.updateForm.data[field] = value;
-		}
-	}
-
-	const requirementAssessmentScores = Object.fromEntries(
-		// svelte-ignore state_referenced_locally
-		requirementAssessments.map((requirement) => {
-			return [requirement.id, [requirement.is_scored, requirement.score]];
-		})
-	);
-
-	async function updateScore(requirementAssessment: Record<string, any>) {
-		const score = requirementAssessment.score;
-		const documentationScore = requirementAssessment.documentation_score;
-		requirementAssessmentScores[requirementAssessment.id] = [
-			requirementAssessment.is_scored,
-			score,
-			documentationScore
-		];
-		setTimeout(async () => {
-			const currentScoreValue = requirementAssessmentScores[requirementAssessment.id];
-			if (score === currentScoreValue[1] && documentationScore === currentScoreValue[2]) {
-				await updateBulk(requirementAssessment, {
-					score: score,
-					documentation_score: documentationScore
-				});
-				// Progress and maturity read the saved scores
-				await refreshAll();
+	// The controls keep their own copy of a value. A new number draws them again.
+	let undone = $state(0);
+	// fork: without loading the page again. That needs a connection, which may be what is missing.
+	function undoChange(id: string, values: Record<string, unknown>) {
+		// Drawing the controls again takes typed text along.
+		if (currentItem?.id === id && saver.texts.size && !confirm(m.forkWorkReplace())) return false;
+		const record = [...requirementAssessments, ...tasksOf(requirementAssessments)].find(
+			(one) => one.id === id
+		);
+		if (!record) return;
+		saver.restore(record, values);
+		if ('score' in values) {
+			for (const forms of [scoreForms, docScoreForms] as Record<string, any>[]) {
+				const { score, documentation_score } = record;
+				forms[id]?.form.update((old: any) => ({ ...old, score, documentation_score }));
 			}
-		}, 500);
+		}
+		if (currentItem?.id === id || !saver.texts.size) undone++;
+	}
+	const FIELD_LABELS: Record<string, () => string> = {
+		result: m.result,
+		status: m.status,
+		extended_result: m.extendedResult,
+		observation: m.observation,
+		answers: m.answers,
+		respondent_alignment: m.answers,
+		is_scored: m.score,
+		score: m.score,
+		review_state: m.review
+	};
+	function changeOf(
+		requirementAssessment: Record<string, any>,
+		values: Record<string, unknown>,
+		part = ''
+	) {
+		const field = Object.keys(values)[0];
+		return {
+			id: requirementAssessment.id,
+			field: field + part,
+			label: `${getTitle(requirementAssessment) || (requirementAssessment.requirement?.ref_id ?? '')} – ${FIELD_LABELS[field]?.() ?? field}`,
+			action: `?/updateRequirementAssessment`,
+			values: { ...values, id: requirementAssessment.id },
+			undo: () => undoChange(requirementAssessment.id, values)
+		};
+	}
+	// One requirement stands on the screen at a time, so the name of the field is enough.
+	function noteText(field: string, isDirty: boolean) {
+		if (isDirty) saver.texts.add(field);
+		else saver.texts.delete(field);
+	}
+
+	// After a failed save the page is not loaded again: that would take the unsaved value away.
+	async function refresh() {
+		if (!saver.failed.length) await refreshAll();
+	}
+
+	async function update(requirementAssessment: Record<string, any>, field: string) {
+		const saved = await saver.save(
+			changeOf(requirementAssessment, { [field]: requirementAssessment[field] })
+		);
+		if (saved) await refresh();
+	}
+
+	function updateScore(requirementAssessment: Record<string, any>) {
+		const { score, documentation_score } = requirementAssessment;
+		saver.later(
+			{
+				...changeOf(requirementAssessment, { score, documentation_score }),
+				// Progress and maturity read the saved scores
+				saved: refresh
+			},
+			500
+		);
 	}
 
 	// --- Modals ---
@@ -742,19 +771,6 @@
 		if (first) goTo(first.index);
 	}
 
-	// A refused write (a locked round, a field the respondent may not set) would
-	// otherwise re-render unflagged and read as a dead button.
-	async function applied(res: Response): Promise<boolean> {
-		const result = deserialize(await res.text());
-		if (result.type === 'success') return true;
-		toastStore.trigger({
-			message: m.anErrorOccurred(),
-			background: 'preset-filled-error-500',
-			timeout: 3000
-		});
-		return false;
-	}
-
 	// One at a time: the buttons sit side by side, and two verdicts in flight land in
 	// whatever order the server finishes them.
 	let reviewPending = $state(false);
@@ -764,12 +780,8 @@
 		reviewPending = true;
 		try {
 			const next = requirementAssessment.review_state === state ? '' : state;
-			const res = await fetch('?/updateRequirementAssessment', {
-				method: 'POST',
-				body: JSON.stringify({ id: requirementAssessment.id, review_state: next })
-			});
-			if (!(await applied(res))) return;
-			await refreshAll();
+			const saved = await saver.save(changeOf(requirementAssessment, { review_state: next }));
+			if (saved) await refresh();
 		} finally {
 			reviewPending = false;
 		}
@@ -781,13 +793,16 @@
 
 	const taskStatusOptions = $derived(data.taskTemplateModel?.selectOptions?.status ?? []);
 
-	async function updateTaskStatus(taskId: string, status: string) {
-		const res = await fetch('?/updateTaskTemplateStatus', {
-			method: 'POST',
-			body: JSON.stringify({ id: taskId, status })
+	async function updateTaskStatus(task: Record<string, any>, status: string) {
+		const saved = await saver.save({
+			id: task.id,
+			field: 'status',
+			label: `${task.str} – ${m.status()}`,
+			action: '?/updateTaskTemplateStatus',
+			values: { id: task.id, status },
+			undo: () => undoChange(task.id, { status })
 		});
-		if (!(await applied(res))) return;
-		await refreshAll();
+		if (saved) await refresh();
 	}
 
 	function modalTaskTemplateCreateForm(
@@ -833,14 +848,25 @@
 		modalStore.trigger(modal);
 	}
 
-	function modalUpdateForm(requirementAssessment: Record<string, any>, context: string): void {
+	// fork: only this list is saved, and it starts from what is stored now.
+	const LISTS: Record<string, string> = {
+		selectAppliedControls: 'applied_controls',
+		selectTaskTemplates: 'task_templates',
+		selectEvidences: 'evidences'
+	};
+	async function modalUpdateForm(requirementAssessment: Record<string, any>, context: string) {
+		const field = LISTS[context];
+		const links = await storedLinks(requirementAssessment.id, field);
+		if (links) requirementAssessment.updateForm.data[field] = links;
 		const modalComponent: ModalComponent = {
 			ref: UpdateModal,
 			props: {
 				form: requirementAssessment.updateForm,
 				model: requirementAssessment.updatedModel,
 				object: requirementAssessment.object,
-				formAction: '?/update&id=' + requirementAssessment.id,
+				formAction: `?/update&id=${requirementAssessment.id}&field=${field}`,
+				// Without the domain: it is not part of what this dialog saves.
+				customFolder: true,
 				context
 			}
 		};
@@ -956,6 +982,9 @@
 
 	// ToC visibility and filtering
 	let tocCollapsed = $state(false);
+	// On a phone the questions come first. The contents open on demand, above them.
+	let tocAsked = $state(false);
+	const tocShown = $derived(!tocCollapsed && (tocAsked || !$isBelowLg));
 	let tocFilterResult = $state<string | null>(null);
 	let tocFilterReview = $state<string | null>(null);
 	const resultCounts = $derived(
@@ -1006,6 +1035,9 @@
 	import CommentsPanel from '#lib/components/CommentsPanel/CommentsPanel.svelte';
 	import CommitmentPanel from '#lib/components/CommitmentPanel/CommitmentPanel.svelte';
 	import { onMount, untrack } from 'svelte';
+	import { keepFocus } from '#lib/fork/screens/keepFocus.js';
+	import { watchPinnedHeader } from '#lib/fork/screens/pinnedHeader.js';
+	import { isBelowLg } from '#lib/utils/viewport.js';
 	// Where the sticky header parks, and how tall it is: the ToC column hangs below it.
 	let stickyTop = $state(0);
 	let headerHeight = $state(0);
@@ -1017,22 +1049,10 @@
 				document.getElementById(`task-${focusTask}`)?.scrollIntoView({ block: 'center' })
 			);
 		}
-		const appbar = document.querySelector('.sticky.top-0.z-50') as HTMLElement | null;
-		let cleanupAppbar: (() => void) | undefined;
-		if (appbar) {
-			const measure = () => (stickyTop = appbar.getBoundingClientRect().height);
-			measure();
-			const observer = new ResizeObserver(measure);
-			observer.observe(appbar);
-			window.addEventListener('resize', measure);
-			cleanupAppbar = () => {
-				observer.disconnect();
-				window.removeEventListener('resize', measure);
-			};
-		}
+		const cleanupAppbar = watchPinnedHeader((height) => (stickyTop = height));
 		return () => {
 			document.removeEventListener('keydown', handleKeydown);
-			cleanupAppbar?.();
+			cleanupAppbar();
 		};
 	});
 </script>
@@ -1047,15 +1067,17 @@
 	{/if}
 {/snippet}
 
-<div class="flex flex-col p-4">
-	<div class="card px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg w-full h-full space-y-3">
+<div class="flex flex-col p-4 max-lg:p-0">
+	<div
+		class="card px-6 max-lg:px-3 py-4 bg-surface-50-950 flex flex-col shadow-lg w-full h-full space-y-3"
+	>
 		<!-- Header, as in table-mode: navigation and actions above, ToC and progress below. -->
 		<div
-			class="sticky z-20 -mx-6 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 py-2.5 backdrop-blur"
+			class="sticky max-lg:static z-20 -mx-6 max-lg:-mx-3 max-lg:px-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 py-2.5 lg:backdrop-blur"
 			style="top: {stickyTop}px"
 			bind:clientHeight={headerHeight}
 		>
-			<div class="flex items-center gap-4">
+			<div class="flex items-center gap-4 max-lg:flex-wrap max-lg:gap-2">
 				<div class="flex items-center gap-3 min-w-0">
 					<a
 						href={backHref}
@@ -1163,7 +1185,9 @@
 						{@render observationLine(false)}
 					</div>
 				{/if}
-				<div class="flex items-center gap-3 shrink-0 ml-auto">
+				<div
+					class="flex items-center gap-3 shrink-0 ml-auto max-lg:shrink max-lg:min-w-0 max-lg:ml-0 max-lg:flex-wrap max-lg:gap-2"
+				>
 					{#if !isAuditor && assignment?.events?.length > 0}
 						<button
 							type="button"
@@ -1227,14 +1251,18 @@
 					{/if}
 				</div>
 			</div>
+			<SaveState {saver} recovered={refreshAll} />
 			<div class="flex items-center gap-4 flex-wrap border-t border-surface-100-900 pt-2">
 				<button
 					type="button"
 					class="btn btn-sm shrink-0 border font-medium preset-tonal-surface border-surface-300-700"
-					onclick={() => (tocCollapsed = !tocCollapsed)}
-					aria-pressed={!tocCollapsed}
+					onclick={() => {
+						tocCollapsed = tocShown;
+						tocAsked = true;
+					}}
+					aria-pressed={tocShown}
 				>
-					<i class="fa-solid {tocCollapsed ? 'fa-list-ul' : 'fa-angles-left'} mr-2"></i>
+					<i class="fa-solid {tocShown ? 'fa-angles-left' : 'fa-list-ul'} mr-2"></i>
 					{m.tableOfContents()}
 				</button>
 				{#if complianceAssessment.eta || complianceAssessment.due_date}
@@ -1286,11 +1314,13 @@
 				</p>
 			</div>
 		{/if}
-		<div class="flex flex-row items-start gap-4">
-			{#if !tocCollapsed}
+		<div class="flex flex-row items-start gap-4 max-lg:flex-col max-lg:items-stretch">
+			{#if tocShown}
 				<!-- Table of contents column (child of the card, toggled from the header) -->
 				<div
-					class="w-72 flex-shrink-0 self-start sticky overflow-y-auto border-r border-surface-200-800 pr-2"
+					class="w-72 flex-shrink-0 self-start sticky overflow-y-auto border-r border-surface-200-800 pr-2 max-lg:static max-lg:w-full max-lg:border-r-0 max-lg:border-b {tocAsked
+						? ''
+						: 'max-lg:hidden'}"
 					style="top: {stickyTop + headerHeight}px; max-height: calc(100vh - {stickyTop +
 						headerHeight}px - 1rem)"
 				>
@@ -1344,7 +1374,7 @@
 								<button
 									class="w-full text-left px-2 py-1.5 text-xs rounded-md transition-colors truncate flex items-center gap-1.5
 								{section.index === currentIndex
-										? 'bg-primary-100 text-primary-800-200 font-semibold'
+										? 'bg-primary-100-900 text-primary-800-200 font-semibold'
 										: 'text-surface-600-400 hover:bg-surface-200-800'}"
 									onclick={() => goTo(section.index)}
 									title={section.owesEvidence
@@ -1370,7 +1400,7 @@
 					</nav>
 				</div>
 			{/if}
-			<div class="flex-1 min-w-0 flex flex-col space-y-4">
+			<div class="flex-1 min-w-0 flex flex-col space-y-4" data-testid="question-column">
 				<!-- Current item: splash screen or requirement assessment -->
 				{#if currentSplashNode}
 					<SplashCard
@@ -1399,10 +1429,10 @@
 						] ?? requirementAssessment}
 					<div
 						id="current-requirement"
-						class="card bg-surface-50-950 shadow-md border-t-[3px] border-t-orange-400 px-6 py-5 flex flex-col space-y-4"
+						class="card bg-surface-50-950 shadow-md border-t-[3px] border-t-orange-400 px-6 max-lg:px-3 py-5 flex flex-col space-y-4"
 					>
 						<!-- Requirement title -->
-						<div class="flex items-start justify-between gap-4">
+						<div class="flex items-start justify-between gap-4 max-lg:flex-wrap max-lg:gap-2">
 							<div>
 								<h3 class="text-xl font-semibold text-orange-600">
 									{getTitle(requirementAssessment)}
@@ -1510,7 +1540,7 @@
 
 						<!-- Assessment form -->
 						{#if requirementAssessment.assessable}
-							{#key requirementAssessment.id}
+							{#key `${requirementAssessment.id} ${undone}`}
 								<form
 									class="flex flex-col space-y-4 items-center justify-evenly w-full"
 									id="tableModeForm-{requirementAssessment.id}"
@@ -1521,13 +1551,14 @@
 									{#if showAnswers && requirement.questions != null && Object.keys(requirement.questions).length !== 0}
 										<div class="flex flex-col w-full space-y-2">
 											<Question
+												onDirty={(isDirty) => noteText('answers', isDirty)}
 												questions={requirement.questions}
 												initialValue={requirementAssessment.answers}
 												field="answers"
 												disabled={!canEditAnswers}
 												onChange={(urn, newAnswer) => {
 													requirementAssessment.answers[urn] = newAnswer;
-													update(requirementAssessment, 'answers', requirementAssessment.answers);
+													update(requirementAssessment, 'answers');
 												}}
 											/>
 										</div>
@@ -1953,7 +1984,7 @@
 																					aria-label={m.status()}
 																					value={task.status}
 																					onchange={(e) =>
-																						updateTaskStatus(task.id, e.currentTarget.value)}
+																						updateTaskStatus(task, e.currentTarget.value)}
 																				>
 																					{#each taskStatusOptions as option}
 																						<option value={option.value}
@@ -2101,10 +2132,8 @@
 											<TableMarkdownField
 												bind:value={requirementAssessment.observation}
 												disabled={!canEditObservation}
-												onSave={async (newValue) => {
-													await update(requirementAssessment, 'observation');
-													requirementAssessment.observationBuffer = newValue;
-												}}
+												onDirty={(isDirty) => noteText('observation', isDirty)}
+												onSave={() => update(requirementAssessment, 'observation')}
 											/>
 										</div>
 									{/if}
@@ -2170,6 +2199,7 @@
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="history-modal-title"
+			{@attach keepFocus}
 		>
 			<!-- Header -->
 			<div class="flex items-center justify-between p-4 border-b">

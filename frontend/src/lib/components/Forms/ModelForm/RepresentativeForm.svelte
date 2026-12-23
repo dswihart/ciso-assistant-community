@@ -26,14 +26,8 @@
 	}: Props = $props();
 
 	const languageChoices = $derived(languageOptions(model.selectOptions?.['language']));
-
-	// On edit it stays off: one deliberately left without an account must not grow one.
-	let userDefaultApplied = false;
-	$effect(() => {
-		if (userDefaultApplied || context !== 'create') return;
-		userDefaultApplied = true;
-		form.form.update((d) => ({ ...d, create_user: true }));
-	});
+	// fork: "Create user" stays off until somebody ticks it. An account is a decision: guard shuts
+	// two exports while a second person has one.
 </script>
 
 <TextField

@@ -1,4 +1,5 @@
 import { complianceResultColorMap } from '#lib/utils/constants.js';
+import { inkOn, whiteTextFits } from '#lib/fork/screens/ink.js';
 import { m } from '#paraglide/messages.js';
 
 export function formatStringToDate(inputString: string, locale = 'en') {
@@ -198,13 +199,7 @@ export function escapeHtml(value: unknown): string {
 
 export function isDark(hexcolor: string | undefined): boolean {
 	if (!hexcolor) return false;
-	const r = parseInt(hexcolor.slice(1, 3), 16);
-	const g = parseInt(hexcolor.slice(3, 5), 16);
-	const b = parseInt(hexcolor.slice(5, 7), 16);
-	// compute brightness from rgb values
-	// https://www.w3.org/tr/aert/#color-contrast
-	const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-	return brightness < 128;
+	return whiteTextFits(hexcolor);
 }
 
 // Get the search key from an option object or the option itself
@@ -877,7 +872,7 @@ export function choiceUrnFromAlignmentValue(value: string | null): string | unde
 export function resultBadgeStyle(result: string | null | undefined): string {
 	const key = result ?? 'not_assessed';
 	const bg = complianceResultColorMap[key] || '#ddd';
-	return `background-color: ${bg};${isDark(bg) ? ' color: white;' : ''}`;
+	return `background-color: ${bg}; color: ${inkOn(bg)};`;
 }
 
 /**

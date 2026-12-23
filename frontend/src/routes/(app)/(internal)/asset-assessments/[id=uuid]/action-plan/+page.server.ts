@@ -1,12 +1,9 @@
-import { BASE_API_URL } from '#lib/utils/constants.js';
+import { leftOut, planOfAsset } from '#lib/fork/results/actionPlan.js';
+import { m } from '#paraglide/messages.js';
 
 import type { PageServerLoad } from './$types';
 
 export const load = (async ({ fetch, params }) => {
-	const URLModel = 'findings-assessments';
-	const endpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
-
-	const res = await fetch(endpoint);
-	const findings_assessment = await res.json();
-	return { URLModel, findings_assessment };
+	const { record, controls } = await planOfAsset(fetch, params.id);
+	return { record, leftOut: leftOut(controls), title: m.actionPlan() };
 }) satisfies PageServerLoad;

@@ -2,14 +2,14 @@ import type { LayoutServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
 import { loadFlash } from 'sveltekit-flash-message/server';
 import { countOpenTasks } from '#lib/utils/vendorTasks.js';
-import { isRefused } from './setup-mfa/second-factor';
+import { isProvenElsewhere, isRefused } from './setup-mfa/second-factor';
 
 const loginPageRegex = /^[a-zA-Z0-9]+:\/\/[^\/]+\/login\/?.*$/;
 
 export const load = loadFlash(async ({ fetch, locals, url, cookies, request }) => {
 	const user = await locals.getUser();
 	if (!user && !url.pathname.includes('/login')) {
-		redirect(302, `/login?next=${url.pathname}`);
+		redirect(302, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
 	}
 
 	const [settings, featureflags, refused] = await Promise.all([
@@ -18,11 +18,13 @@ export const load = loadFlash(async ({ fetch, locals, url, cookies, request }) =
 		isRefused(fetch)
 	]);
 
-	// Nobody is exempt, also no administrator and no SSO user. The path is read last: a layout
-	// that has read it loads again on every navigation.
+	// Nobody is exempt, also no administrator. After single sign-on the second factor of the
+	// provider counts when the API accepts it. The path is read last: a layout that has read it
+	// loads again on every navigation.
+	const hasNone = !refused && settings?.enforce_mfa && user && !user.has_mfa_enabled;
 	if (
 		user &&
-		(refused || (settings?.enforce_mfa && !user.has_mfa_enabled)) &&
+		(refused || (hasNone && !(await isProvenElsewhere(fetch)))) &&
 		!url.pathname.startsWith('/setup-mfa') &&
 		!url.pathname.startsWith('/reauthenticate')
 	) {

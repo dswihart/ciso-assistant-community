@@ -29,6 +29,7 @@
 			class="unstyled flex whitespace-nowrap items-center py-2 text-sm font-normal rounded-base {classesActive(
 				item.href ?? ''
 			)}"
+			aria-current={classesActive(item.href ?? '').startsWith('bg-') ? 'page' : undefined}
 			data-testid={'accordion-item-' + item.href.substring(1)}
 		>
 			<span

@@ -41,6 +41,10 @@
 			if (form.valid && parent && typeof parent.onConfirm === 'function') {
 				parent.onConfirm();
 			}
+		},
+		// fork: no answer, or none that can be read. The box says so and takes the next code at once.
+		onError: () => {
+			form.errors.update((errors) => ({ ...errors, code: ['forkCodeNoAnswer'] }));
 		}
 	});
 

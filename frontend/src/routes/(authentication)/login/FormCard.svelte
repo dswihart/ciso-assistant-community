@@ -13,6 +13,8 @@
 	import MfaAuthenticateModal from './mfa/components/MFAAuthenticateModal.svelte';
 	import { shouldRedirectToSSO } from './auto-sso';
 	import { m } from '#paraglide/messages.js';
+	import { afterNavigate } from '$app/navigation';
+	import { forgetOnSignIn } from '#lib/utils/sign-out.js';
 	import {
 		getModalStore,
 		type ModalComponent,
@@ -28,6 +30,10 @@
 	let { data, form }: Props = $props();
 
 	const modalStore: ModalStore = getModalStore();
+
+	// fork: whoever sees this page is signed out. Nothing of that person may stay in the browser.
+	// On the way to the provider by itself the page goes away anyway, so it is not loaded anew.
+	afterNavigate(({ from }) => forgetOnSignIn(autoSSO ? null : (from?.route.id ?? null)));
 
 	function modalMFAAuthenticate(): void {
 		const mfaTypes: string[] = form?.mfaFlow?.types ?? ['totp'];

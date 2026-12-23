@@ -30,6 +30,7 @@
 	// Types
 	import type { SvelteEvent } from '#lib/utils/types.js';
 	import { getModalStore, type ModalComponent, type ModalSettings } from './stores';
+	import { keepFocus } from '#lib/fork/screens/keepFocus.js';
 
 	interface Props {
 		// Props (components)
@@ -195,6 +196,13 @@
 		if (event.code === 'Escape') onCloseButton();
 	}
 
+	// The focus belongs to the dialog in front. The next one in the queue starts again.
+	let backdropElement: HTMLDivElement | undefined = $state();
+	let front = $derived($modalStore[0]);
+	$effect(() => {
+		if (front && backdropElement) return keepFocus(backdropElement);
+	});
+
 	// Replacing $$props.class with classProp for compatibility
 	let classProp = ''; // Replacing $$props.class
 
@@ -245,6 +253,7 @@
 		<!-- Backdrop -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
+			bind:this={backdropElement}
 			class="modal-backdrop {classesBackdrop} {backdropOverflow}"
 			data-testid="modal-backdrop"
 			onmousedown={onBackdropInteractionBegin}
@@ -256,8 +265,6 @@
 				params: { duration: 150 },
 				enabled: transitions
 			}}
-			role="dialog"
-			tabindex="0"
 		>
 			<!-- Transition Layer -->
 			<div

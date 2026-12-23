@@ -6,6 +6,8 @@
 	interface Props {
 		value: string;
 		onSave: (value: string) => void;
+		/** fork: tells the page that typed text is not saved, so that it can ask before leaving. */
+		onDirty?: (isDirty: boolean) => void;
 		placeholder?: string;
 		disabled?: boolean;
 	}
@@ -13,20 +15,28 @@
 	let {
 		value = $bindable(),
 		onSave,
+		onDirty,
 		placeholder = m.markdownCTA(),
 		disabled = false
 	}: Props = $props();
 
 	let isEditing = $state(false);
 	let editValue = $state(value ?? '');
-	let isDirty = $derived((editValue ?? '') !== (value ?? ''));
+	// fork: not `value`: a page whose records are not reactive never tells about the new one.
+	let savedValue = $state(value ?? '');
+	let isDirty = $derived((editValue ?? '') !== savedValue);
 	let syncedValue = value ?? '';
+
+	$effect(() => {
+		onDirty?.(isDirty);
+		return () => onDirty?.(false);
+	});
 
 	$effect(() => {
 		const next = value ?? '';
 		if (next === syncedValue) return;
 		if ((untrack(() => editValue) ?? '') === syncedValue) editValue = next;
-		syncedValue = next;
+		syncedValue = savedValue = next;
 	});
 
 	function startEdit() {
@@ -36,12 +46,13 @@
 
 	function saveChanges() {
 		value = editValue;
+		savedValue = editValue ?? '';
 		onSave(editValue);
 		isEditing = false;
 	}
 
 	function cancelEdit() {
-		editValue = value;
+		editValue = savedValue;
 		isEditing = false;
 	}
 

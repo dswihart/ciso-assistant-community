@@ -50,10 +50,14 @@
 	import MappingInferenceView from '#lib/components/ComplianceAssessment/MappingInferenceView.svelte';
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import type { Actions, PageData } from './$types';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { refreshAll } from '$app/navigation';
-	import { deserialize } from '$app/forms';
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
+	import SaveState from '#lib/fork/work/SaveState.svelte';
+	import { watchPinnedHeader } from '#lib/fork/screens/pinnedHeader.js';
+	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { Saver } from '#lib/fork/work/saver.svelte.js';
+	import { storedLinks } from '#lib/fork/work/onlyField.js';
 
 	interface Props {
 		data: PageData;
@@ -102,10 +106,13 @@
 
 	// Initialize hide suggestion state
 	let hideSuggestionHashmap: Record<string, boolean> = $state({});
+	// fork: every change is saved through this one. It shows and keeps what was not saved.
+	const saver = new Saver();
 	// Reactive copy of the loaded assessments; re-synced on data reload
 	let requirementAssessments = $state(data.requirement_assessments);
 	$effect(() => {
-		requirementAssessments = data.requirement_assessments;
+		const loaded = data.requirement_assessments;
+		requirementAssessments = untrack(() => saver.loaded(loaded));
 	});
 	let complianceAssessment = $derived(data.compliance_assessment);
 
@@ -232,56 +239,65 @@
 		accordionItems[raId] = open.includes(key) ? open.filter((k) => k !== key) : [...open, key];
 	}
 
-	// Patch fields; returns false on a rejected backend write
-	async function updateBulk(
+	// The questions keep their own copy of the answers. A new number draws them again.
+	const undone: Record<string, number> = $state({});
+	// fork: without loading the page again. That needs a connection, which may be what is missing.
+	function undoChange(id: string, values: Record<string, unknown>) {
+		const isAnswer = 'answers' in values || 'respondent_alignment' in values;
+		// Drawing the questions again takes a typed answer along.
+		if (isAnswer && saver.texts.has(`${id} answers`) && !confirm(m.forkWorkReplace())) return false;
+		const ra = requirementAssessments.find((one: Record<string, any>) => one.id === id);
+		if (!ra) return;
+		saver.restore(ra, values);
+		if (isAnswer) undone[id] = (undone[id] ?? 0) + 1;
+	}
+	const FIELD_LABELS: Record<string, () => string> = {
+		result: m.result,
+		status: m.status,
+		extended_result: m.extendedResult,
+		observation: m.observation,
+		answers: m.answers,
+		respondent_alignment: m.answers,
+		is_scored: m.score,
+		score: m.score
+	};
+	function changeOf(
 		requirementAssessment: Record<string, any>,
-		data: Record<string, unknown>
+		values: Record<string, unknown>,
+		part = ''
 	) {
-		const form = document.getElementById(
-			`tableModeForm-${requirementAssessment.id}`
-		) as HTMLFormElement;
-		const formData = {
-			...data,
-			id: requirementAssessment.id
+		const field = Object.keys(values)[0];
+		return {
+			id: requirementAssessment.id,
+			field: field + part,
+			label: `${getTitle(requirementAssessment) || (requirementAssessment.requirement?.ref_id ?? '')} – ${FIELD_LABELS[field]?.() ?? field}`,
+			action: `${actionPath}?/updateRequirementAssessment`,
+			values: { ...values, id: requirementAssessment.id },
+			undo: () => undoChange(requirementAssessment.id, values)
 		};
-		try {
-			const res = await fetch(form.action, {
-				method: 'POST',
-				headers: { 'x-sveltekit-action': 'true' },
-				body: JSON.stringify(formData)
-			});
-			const result: any = deserialize(await res.text());
-			return result?.type === 'success' && (result.data?.status ?? 500) < 400;
-		} catch {
-			return false;
-		}
+	}
+	function noteText(id: string, part: string, isDirty: boolean) {
+		if (isDirty) saver.texts.add(`${id} ${part}`);
+		else saver.texts.delete(`${id} ${part}`);
 	}
 
+	// Patch fields; returns false when they are not saved. They stay on the screen then.
+	const updateBulk = (
+		requirementAssessment: Record<string, any>,
+		values: Record<string, unknown>,
+		part = ''
+	) => saver.save(changeOf(requirementAssessment, values, part));
+
 	// Patch a single field; refresh only when the backend recomputes derived fields.
-	// Returns false when the backend rejected the write.
+	// Returns false when the write was not saved.
 	async function update(
 		requirementAssessment: Record<string, any>,
 		field: string,
 		{ refresh = false }: { refresh?: boolean } = {}
 	) {
-		const value = requirementAssessment[field];
-		const ok = await updateBulk(requirementAssessment, {
-			[field]: value
-		});
-
-		// Reload to drop the optimistic value the backend rejected
-		if (!ok) {
-			if (invalidateAllBool) await refreshAll();
+		if (!(await updateBulk(requirementAssessment, { [field]: requirementAssessment[field] })))
 			return false;
-		}
-
-		if (refresh && invalidateAllBool) {
-			await refreshAll();
-		}
-
-		if (requirementAssessment.updateForm && requirementAssessment.updateForm.data) {
-			requirementAssessment.updateForm.data[field] = value;
-		}
+		if (refresh && invalidateAllBool && !saver.failed.length) await refreshAll();
 		return true;
 	}
 
@@ -332,13 +348,6 @@
 		modalStore.trigger(modal);
 	}
 
-	const requirementAssessmentScores = Object.fromEntries(
-		// svelte-ignore state_referenced_locally
-		requirementAssessments.map((requirement) => {
-			return [requirement.id, [requirement.is_scored, requirement.score]];
-		})
-	);
-
 	// Header scores, refetched after a score edit
 	let auditScores = $state(data.scores);
 	$effect(() => {
@@ -353,38 +362,37 @@
 		}
 	}
 
-	async function updateScore(requirementAssessment: Record<string, any>) {
-		const score = requirementAssessment.score;
-		const documentationScore = requirementAssessment.documentation_score;
-		requirementAssessmentScores[requirementAssessment.id] = [
-			requirementAssessment.is_scored,
-			score,
-			documentationScore
-		];
-		setTimeout(async () => {
-			const currentScoreValue = requirementAssessmentScores[requirementAssessment.id];
-			if (score === currentScoreValue[1] && documentationScore === currentScoreValue[2]) {
-				const ok = await updateBulk(requirementAssessment, {
-					score: score,
-					documentation_score: documentationScore
-				});
-				if (!ok) {
-					if (invalidateAllBool) await refreshAll();
-					return;
-				}
-				await refreshScores();
-			}
-		}, 500); // There must be 500ms without a score change for a request to be sent and modify the score of the RequirementAsessment in the backend
+	// There must be 500ms without a score change for a request to be sent and modify the score of the RequirementAsessment in the backend
+	function updateScore(requirementAssessment: Record<string, any>) {
+		const { score, documentation_score } = requirementAssessment;
+		saver.later(
+			{
+				...changeOf(requirementAssessment, { score, documentation_score }),
+				saved: refreshScores
+			},
+			500
+		);
 	}
 
-	function modalUpdateForm(requirementAssessment: Record<string, any>, context: string): void {
+	// fork: only this list is saved, and it starts from what is stored now.
+	const LISTS: Record<string, string> = {
+		selectAppliedControls: 'applied_controls',
+		selectTaskTemplates: 'task_templates',
+		selectEvidences: 'evidences'
+	};
+	async function modalUpdateForm(requirementAssessment: Record<string, any>, context: string) {
+		const field = LISTS[context];
+		const links = await storedLinks(requirementAssessment.id, field);
+		if (links) requirementAssessment.updateForm.data[field] = links;
 		const modalComponent: ModalComponent = {
 			ref: UpdateModal,
 			props: {
 				form: requirementAssessment.updateForm,
 				model: requirementAssessment.updatedModel,
 				object: requirementAssessment.object,
-				formAction: '?/update&id=' + requirementAssessment.id,
+				formAction: `?/update&id=${requirementAssessment.id}&field=${field}`,
+				// Without the domain: it is not part of what this dialog saves.
+				customFolder: true,
 				context
 			}
 		};
@@ -493,8 +501,10 @@
 	// Whether the audit has any section headings (flat audits pin no sticky bar).
 	const hasSections = $derived(sectionInfo.rows.some((r) => r.isHeading));
 	// Space a scrolled-to element must clear (AppBar + header + section bar)
+	// Below lg the page header scrolls away, only the section bar stays.
+	const pinnedPageHeader = $derived($isBelowLg ? 0 : headerHeight);
 	const scrollOffset = $derived(
-		stickyTop + headerHeight + (hasSections ? stickySectionHeight || 52 : 0) + 4
+		stickyTop + pinnedPageHeader + (hasSections ? stickySectionHeight || 52 : 0) + 4
 	);
 
 	// Scroll-spy: section enclosing the topmost visible row (null when flat)
@@ -619,22 +629,11 @@
 		const cleanups: Array<() => void> = [];
 
 		// Track the AppBar height
-		const appbar = document.querySelector('.sticky.top-0.z-50') as HTMLElement | null;
-		if (appbar) {
-			const measure = () => (stickyTop = appbar.getBoundingClientRect().height);
-			measure();
-			const ro = new ResizeObserver(measure);
-			ro.observe(appbar);
-			window.addEventListener('resize', measure);
-			cleanups.push(() => {
-				ro.disconnect();
-				window.removeEventListener('resize', measure);
-			});
-		}
+		cleanups.push(watchPinnedHeader((height) => (stickyTop = height)));
 
 		// Scroll-spy: current section = enclosing section of the topmost still-visible row.
 		const updateActiveSection = () => {
-			const offset = stickyTop + headerHeight + 4;
+			const offset = stickyTop + pinnedPageHeader + 4;
 			let rowId: string | null = null;
 			for (const el of document.querySelectorAll<HTMLElement>('[data-row-anchor]')) {
 				if (el.getBoundingClientRect().bottom > offset) {
@@ -897,7 +896,7 @@
 	<div class="card px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg w-full h-full space-y-3">
 		{#if !questionnaireOnly}
 			<div
-				class="sticky z-20 -mx-6 max-lg:-mx-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 max-lg:px-3 py-2.5 backdrop-blur"
+				class="sticky max-lg:static z-20 -mx-6 max-lg:-mx-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 max-lg:px-3 py-2.5 lg:backdrop-blur"
 				style="top: {stickyTop}px"
 				bind:clientHeight={headerHeight}
 			>
@@ -1067,7 +1066,10 @@
 						{/if}
 					</div>
 				{/if}
+				<SaveState {saver} recovered={refreshAll} />
 			</div>
+		{:else}
+			<SaveState {saver} recovered={refreshAll} class="sticky top-0 z-20" />
 		{/if}
 		<!-- Read-only banner -->
 		{#if isReadOnly}
@@ -1089,7 +1091,7 @@
 				<!-- Table of contents column (child of the card, toggled from the header) -->
 				<nav
 					class="hidden lg:block w-64 shrink-0 self-start sticky overflow-y-auto border-r border-surface-200-800 pr-2"
-					style="top: {stickyTop + headerHeight}px; max-height: calc(100vh - {stickyTop +
+					style="top: {stickyTop + pinnedPageHeader}px; max-height: calc(100vh - {stickyTop +
 						headerHeight}px - 1rem)"
 				>
 					{#if showResult}
@@ -1157,8 +1159,8 @@
 				{#if activeSection}
 					<!-- Single sticky "current section" bar (updated on scroll) -->
 					<div
-						class="sticky z-10 pb-2"
-						style="top: {stickyTop + headerHeight}px"
+						class="sticky z-10 pb-2 bg-surface-50-950"
+						style="top: {stickyTop + pinnedPageHeader}px"
 						bind:clientHeight={stickySectionHeight}
 					>
 						<button
@@ -1487,51 +1489,59 @@
 											<!-- Questions / auto-alignment -->
 											{#if showAnswers && requirementAssessment.requirement.questions != null && Object.keys(requirementAssessment.requirement.questions).length !== 0}
 												<div class="flex flex-col w-full space-y-2">
-													<Question
-														questions={requirementAssessment.requirement.questions}
-														initialValue={requirementAssessment.answers}
-														field="answers"
-														disabled={isReadOnly || !questionnaireMode || !canEditAnswers}
-														shallow={shallow || !questionnaireMode}
-														onChange={async (urn, newAnswer) => {
-															requirementAssessment.answers[urn] = newAnswer;
-															await updateBulk(requirementAssessment, {
-																answers: { [urn]: newAnswer }
-															});
-															if (invalidateAllBool) {
-																await refreshAll();
-															}
-														}}
-													/>
+													{#key undone[requirementAssessment.id]}
+														<Question
+															onDirty={(isDirty) =>
+																noteText(requirementAssessment.id, 'answers', isDirty)}
+															questions={requirementAssessment.requirement.questions}
+															initialValue={requirementAssessment.answers}
+															field="answers"
+															disabled={isReadOnly || !questionnaireMode || !canEditAnswers}
+															shallow={shallow || !questionnaireMode}
+															onChange={async (urn, newAnswer) => {
+																requirementAssessment.answers[urn] = newAnswer;
+																const ok = await updateBulk(
+																	requirementAssessment,
+																	{ answers: { [urn]: newAnswer } },
+																	` ${urn}`
+																);
+																if (ok && invalidateAllBool && !saver.failed.length) {
+																	await refreshAll();
+																}
+															}}
+														/>
+													{/key}
 												</div>
 											{/if}
 											<!-- Auto-alignment question (when no framework questions) -->
 											{#if shouldShowAutoQuestion(requirementAssessment.requirement, viewerRole, complianceAssessment)}
 												<div class="flex flex-col w-full space-y-2">
-													<Question
-														questions={buildAutoAlignmentQuestion({
-															text: m.areYouAlignedWithThisRequirement(),
-															yes: m.yes(),
-															no: m.no(),
-															inProgress: m.inProgress(),
-															notApplicable: m.notApplicable()
-														})}
-														initialValue={{
-															[AUTO_ALIGNMENT_QUESTION_URN]: choiceUrnFromAlignmentValue(
-																requirementAssessment.respondent_alignment
-															)
-														}}
-														field="respondent_alignment"
-														disabled={isReadOnly || !questionnaireMode}
-														shallow={shallow || !questionnaireMode}
-														onChange={(_urn, choiceUrn) => {
-															const newAlignment = alignmentValueFromChoiceUrn(choiceUrn);
-															requirementAssessment.respondent_alignment = newAlignment;
-															update(requirementAssessment, 'respondent_alignment', {
-																refresh: true
-															});
-														}}
-													/>
+													{#key undone[requirementAssessment.id]}
+														<Question
+															questions={buildAutoAlignmentQuestion({
+																text: m.areYouAlignedWithThisRequirement(),
+																yes: m.yes(),
+																no: m.no(),
+																inProgress: m.inProgress(),
+																notApplicable: m.notApplicable()
+															})}
+															initialValue={{
+																[AUTO_ALIGNMENT_QUESTION_URN]: choiceUrnFromAlignmentValue(
+																	requirementAssessment.respondent_alignment
+																)
+															}}
+															field="respondent_alignment"
+															disabled={isReadOnly || !questionnaireMode}
+															shallow={shallow || !questionnaireMode}
+															onChange={(_urn, choiceUrn) => {
+																const newAlignment = alignmentValueFromChoiceUrn(choiceUrn);
+																requirementAssessment.respondent_alignment = newAlignment;
+																update(requirementAssessment, 'respondent_alignment', {
+																	refresh: true
+																});
+															}}
+														/>
+													{/key}
 												</div>
 											{/if}
 											{#if questionnaireMode && ((showResult && hasComputedResult(requirementAssessment.requirement.questions)) || (showScore && complianceAssessment.scoring_enabled && hasComputedScore(requirementAssessment.requirement.questions)))}
@@ -1691,6 +1701,8 @@
 																	<TableMarkdownField
 																		value={requirementAssessment.observation}
 																		disabled={isReadOnly || !canEditObservation}
+																		onDirty={(isDirty) =>
+																			noteText(requirementAssessment.id, 'observation', isDirty)}
 																		onSave={async (newValue) => {
 																			requirementAssessment.observation = newValue;
 																			await update(requirementAssessment, 'observation');
