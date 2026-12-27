@@ -71,3 +71,32 @@ describe('a press beside a pop-up', () => {
 		expect(get(modals)).toHaveLength(1);
 	});
 });
+
+// Safari can hold the movement of a closing pop-up for seconds while the next page is drawn.
+describe('a pop-up that closes', () => {
+	const close = async (path: string) => {
+		const modals = writable<ModalSettings[]>([]);
+		const animate = vi.spyOn(Element.prototype, 'animate');
+		render(Modal, {
+			context: new Map([['modalStore', { ...modals, close: () => modals.set([]) }]])
+		});
+		history.replaceState({}, '', '/login');
+		modals.set([{ type: 'alert', title: 'Code' }]);
+		await tick();
+		await new Promise((done) => setTimeout(done));
+		animate.mockClear();
+		history.replaceState({}, '', path);
+		modals.set([]);
+		await tick();
+		await new Promise((done) => setTimeout(done));
+		const moves = animate.mock.calls.some(([, time]) => Number((time as any).duration) > 0);
+		animate.mockRestore();
+		return moves;
+	};
+
+	it('moves away on its own page, and is gone at once when the page is another one', async () => {
+		expect(await close('/login')).toBe(true);
+		expect(await close('/analytics')).toBe(false);
+		expect(document.querySelector('.modal-backdrop')).toBeNull();
+	});
+});

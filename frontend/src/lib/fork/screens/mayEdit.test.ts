@@ -149,6 +149,17 @@ it.each([
 	expect(await open(`/assets/${id}`, user, { folder: here }, shown)).toBe('form');
 });
 
+it('shows no form for a record of a library, not even to an administrator', async () => {
+	const admin = person({ [root]: ['change_threat', 'change_referencecontrol'] });
+	for (const model of ['threats', 'reference-controls']) {
+		const own = { id, folder: root, urn: null };
+		expect(await open(`/${model}/${id}`, admin, own)).toBe('form');
+		const built = { ...own, urn: 'urn:intuitem:risk:threat:one' };
+		expect(await open(`/${model}/${id}`, admin, built)).toBe(`/${model}/${id}`);
+		setFlash.mockReset();
+	}
+});
+
 it('leaves it to the server whether roles can be edited', async () => {
 	const admin = person({ [root]: ['change_role'] });
 	const role = { id, folder: root };

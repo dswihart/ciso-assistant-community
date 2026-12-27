@@ -90,8 +90,11 @@ export function pinnedEdge(box: HTMLElement) {
 	if (typeof ResizeObserver === 'undefined') return;
 	const sizes = new ResizeObserver(fit);
 	// Safari can be late with the size of a table whose rows have just come, so they are watched as well.
+	// While a page opens it can also be late with the next frame, by seconds. So this looks at once and
+	// then again.
 	let planned = 0;
 	const plan = () => {
+		fit();
 		cancelAnimationFrame(planned);
 		planned = requestAnimationFrame(fit);
 	};

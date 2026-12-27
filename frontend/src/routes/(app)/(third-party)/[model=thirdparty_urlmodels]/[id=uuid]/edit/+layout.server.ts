@@ -11,6 +11,7 @@ import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { savedVersion } from '#lib/fork/saves/server.js';
 import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
+import { TIME_TO_READ } from '#lib/fork/screens/refusals.js';
 
 export const load: LayoutServerLoad = async (event) => {
 	const URLModel = event.params.model!;
@@ -31,7 +32,8 @@ export const load: LayoutServerLoad = async (event) => {
 			setFlash(
 				{
 					type: 'error',
-					message: m.riskAcceptanceStateDoesntAllowEdit()
+					message: m.riskAcceptanceStateDoesntAllowEdit(),
+					timeout: TIME_TO_READ // fork
 				},
 				event
 			);

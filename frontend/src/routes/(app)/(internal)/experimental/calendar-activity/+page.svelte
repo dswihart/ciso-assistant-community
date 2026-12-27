@@ -2,6 +2,7 @@
 	import CalendarHeatmap from '#lib/components/Chart/CalendarHeatmap.svelte';
 	import { getLocale } from '#paraglide/runtime.js';
 	import { formatDate } from '#lib/utils/datetime.js';
+	import { m } from '#paraglide/messages.js'; // fork
 
 	const currentYear = new Date().getFullYear();
 	let selectedDate = $state<string | null>(null);
@@ -15,9 +16,9 @@
 
 <main class="p-8 space-y-8">
 	<div>
-		<h1 class="text-3xl font-bold mb-2">Calendar Activity Heatmap</h1>
+		<h1 class="text-3xl font-bold mb-2">{m.forkHeatTitle()}</h1>
 		<p class="text-surface-600-400 mb-8">
-			Experimental calendar heatmap using ECharts 6 - GitHub-style activity visualization
+			{m.forkHeatText()}
 		</p>
 	</div>
 
@@ -25,28 +26,28 @@
 		<CalendarHeatmap
 			name="current_year"
 			year={currentYear}
-			title="Current Year Activity ({currentYear})"
+			title={m.forkHeatYear({ year: currentYear })}
 			height="h-80"
 			onDateClick={handleDateClick}
 		/>
 	</div>
 
 	<div class="bg-surface-50-950 rounded-lg p-6">
-		<h3 class="text-lg font-semibold mb-3">Selected Date Info</h3>
+		<h3 class="text-lg font-semibold mb-3">{m.forkHeatSelected()}</h3>
 		{#if selectedDate}
 			<div class="space-y-2">
 				<p>
-					<span class="font-medium">Date:</span>
+					<span class="font-medium">{m.forkHeatDate()}</span>
 					{formatDate(new Date(selectedDate), false, getLocale())}
 				</p>
-				<p><span class="font-medium">Activity Value:</span> {selectedValue}</p>
+				<p><span class="font-medium">{m.forkHeatValue()}</span> {selectedValue}</p>
 				<p>
-					<span class="font-medium">Day of Week:</span>
-					{new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long' })}
+					<span class="font-medium">{m.forkHeatWeekday()}</span>
+					{new Date(selectedDate).toLocaleDateString(getLocale(), { weekday: 'long' })}
 				</p>
 			</div>
 		{:else}
-			<p class="text-surface-600-400">Click on a date in the calendar to see details</p>
+			<p class="text-surface-600-400">{m.forkHeatHelp()}</p>
 		{/if}
 	</div>
 </main>

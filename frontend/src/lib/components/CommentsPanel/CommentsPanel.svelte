@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { m } from '#paraglide/messages.js';
 	import { getLocale } from '#paraglide/runtime.js';
 	import { formatDate } from '#lib/utils/datetime.js';
 	import { fetchAllPages } from '#lib/utils/pagination.js';
 	import { browser } from '$app/env';
+	import { askBeforeLeaving } from '#lib/fork/work/leaving.js'; // fork
 	import {
 		getModalStore,
 		type ModalSettings,
@@ -50,6 +52,15 @@
 
 	let visibleComments = $derived(hideProcessed ? comments.filter((c) => c.is_active) : comments);
 	let processedCount = $derived(comments.filter((c) => !c.is_active).length);
+
+	// fork: a comment that was typed and not sent
+	askBeforeLeaving({
+		unsaved: () =>
+			!!newCommentBody.trim() ||
+			(!!editingId && editBody !== comments.find(({ id }) => id === editingId)?.body),
+		// A form on the same page may still keep the person here, and then the comment is needed.
+		dropped: () => {}
+	});
 
 	const currentUserId: string = page.data.user?.id ?? '';
 	const isAdmin: boolean = page.data.user?.is_admin ?? false;
@@ -118,8 +129,15 @@
 		}
 	}
 
+	let shownFor = untrack(() => parentId);
 	$effect(() => {
 		if (browser && parentId) {
+			// fork: the page of another record has been opened, so the comment belongs elsewhere
+			if (parentId !== shownFor) {
+				shownFor = parentId;
+				newCommentBody = '';
+				cancelEdit();
+			}
 			fetchComments();
 		}
 	});

@@ -1,7 +1,8 @@
 /**
- * The rings of the applied controls on a phone or a small tablet: function, category, priority and
- * state, from the inside out. A drawing of that size has room for few names. So a name stands in it only
- * where it fits, and ./ControlRingsList.svelte says all of them as text below it.
+ * The rings of the applied controls: function, category, priority and state, from the inside out. The
+ * drawing has room for few names. So below xl (80rem), and on a tablet of any size, a name stands in it
+ * only where it fits, and ./ControlRingsList.svelte says all of them as text below it. A mouse shows the
+ * names of a part.
  */
 import { m } from '#paraglide/messages.js';
 import { safeTranslate } from '#lib/utils/i18n.js';
@@ -24,6 +25,19 @@ const WITHOUT: Record<string, () => string> = {
 };
 
 export const ringName = (name: string): string => WITHOUT[name]?.() ?? safeTranslate(name);
+
+/** Where the list stands below the rings. ./ControlRingsList.svelte asks the same. */
+export const LISTED = 'screen and (width < 80rem), screen and (hover: none) and (pointer: coarse)';
+
+export const ringsListed = (): boolean => window.matchMedia?.(LISTED).matches ?? false;
+
+/** The data with translated names. */
+export const withRingNames = (nodes: RingNode[]): RingNode[] =>
+	nodes.map((node) => ({
+		...node,
+		name: ringName(node.name),
+		...(node.children && { children: withRingNames(node.children) })
+	}));
 
 /** Inner and outer edge of each ring, as a share of the radius. The inner ones are wide enough for the
  *  name of a function that points outwards. */

@@ -12,6 +12,16 @@
 	import { z } from 'zod';
 	import { VERDICT, VERDICT_ORDER, type Verdict } from '#lib/utils/questionnaire-verdict.js';
 	import type { PageData } from './$types';
+	import { m } from '#paraglide/messages.js'; // fork
+	import Marked from '#lib/fork/screens/Marked.svelte'; // fork
+	import {
+		answerWord,
+		durationText,
+		kindWord,
+		modeWord,
+		runState,
+		share
+	} from '#lib/fork/screens/pilotWords.js'; // fork
 
 	interface Sheet {
 		name: string;
@@ -285,7 +295,7 @@
 			});
 			const saveResult = await saveRes.json();
 			if (!saveRes.ok) {
-				toast.trigger({ message: saveResult.detail || 'Failed to save mapping.' });
+				toast.trigger({ message: saveResult.detail || m.forkPilotSaveFailed() });
 				return;
 			}
 			polledRun = { ...run, column_mapping: saveResult.column_mapping };
@@ -299,12 +309,12 @@
 			const extractResult = await extractRes.json();
 			if (!extractRes.ok) {
 				toast.trigger({
-					message: extractResult.detail || 'Mapping saved, but extracting the questions failed.'
+					message: extractResult.detail || m.forkPilotSavedNotExtracted()
 				});
 				return;
 			}
 			toast.trigger({
-				message: `Mapping saved · extracted ${extractResult.extracted} questions.`
+				message: m.forkPilotSavedExtracted({ count: extractResult.extracted })
 			});
 			await refreshAll();
 		} finally {
@@ -320,10 +330,10 @@
 			});
 			const result = await res.json();
 			if (!res.ok) {
-				toast.trigger({ message: result.detail || 'Failed to extract questions.' });
+				toast.trigger({ message: result.detail || m.forkPilotExtractFailed() });
 				return;
 			}
-			toast.trigger({ message: `Extracted ${result.extracted} questions.` });
+			toast.trigger({ message: m.forkPilotExtractedCount({ count: result.extracted }) });
 			await refreshAll();
 		} finally {
 			extractBusy = false;
@@ -344,10 +354,10 @@
 			});
 			const result = await res.json();
 			if (!res.ok) {
-				toast.trigger({ message: result.detail || 'Failed to start prefill.' });
+				toast.trigger({ message: result.detail || m.forkPilotStartFailed() });
 				return;
 			}
-			toast.trigger({ message: 'Agent run started.' });
+			toast.trigger({ message: m.forkPilotStarted() });
 			// Drop the polled overrides so the next poll picks up the brand-new run
 			polledRun = null;
 			polledAgentRun = null;
@@ -436,13 +446,11 @@
 			);
 			const data = await res.json();
 			if (!res.ok) {
-				toast.trigger({ message: data.detail || 'Retry failed.' });
+				toast.trigger({ message: data.detail || m.forkPilotRetryFailed() });
 				return;
 			}
 			toast.trigger({
-				message: `Re-tried with hint · confidence ${
-					typeof data.confidence === 'number' ? data.confidence.toFixed(2) : '—'
-				}`
+				message: m.forkPilotRetried({ value: share(data.confidence) })
 			});
 			await refreshAgentRunOrInvalidate();
 		} finally {
@@ -461,7 +469,7 @@
 			);
 			const data = await res.json();
 			if (!res.ok) {
-				toast.trigger({ message: data.detail || 'Failed to draft a control.' });
+				toast.trigger({ message: data.detail || m.forkPilotDraftFailed() });
 				suggestOpenForQuestion = null;
 				return;
 			}
@@ -487,7 +495,7 @@
 	async function commitSuggested() {
 		if (!suggestOpenForQuestion || !suggestDraft) return;
 		if (!suggestDraft.name.trim()) {
-			toast.trigger({ message: 'Name is required.' });
+			toast.trigger({ message: m.forkPilotNameRequired() });
 			return;
 		}
 		const questionId = suggestOpenForQuestion;
@@ -505,18 +513,16 @@
 			);
 			const data = await res.json();
 			if (!res.ok && res.status !== 207) {
-				toast.trigger({ message: data.detail || 'Failed to create the control.' });
+				toast.trigger({ message: data.detail || m.forkPilotCreateFailed() });
 				return;
 			}
 			if (res.status === 207) {
 				toast.trigger({
-					message: `Control created — but retry failed: ${data.detail ?? ''}`
+					message: m.forkPilotCreatedNotRetried({ detail: data.detail ?? '' })
 				});
 			} else {
 				toast.trigger({
-					message: `Control created & retry done · confidence ${
-						typeof data.confidence === 'number' ? data.confidence.toFixed(2) : '—'
-					}`
+					message: m.forkPilotCreatedRetried({ value: share(data.confidence) })
 				});
 			}
 			await refreshAgentRunOrInvalidate();
@@ -547,10 +553,10 @@
 			);
 			if (!res.ok) {
 				const err = await res.json().catch(() => ({}));
-				toast.trigger({ message: err.detail || 'Failed to cancel.' });
+				toast.trigger({ message: err.detail || m.forkPilotCancelFailed() });
 				return;
 			}
-			toast.trigger({ message: 'Cancellation requested.' });
+			toast.trigger({ message: m.forkPilotCancelAsked() });
 			await refreshAgentRun();
 		} finally {
 			cancelBusy = false;
@@ -581,20 +587,24 @@
 		return Math.floor((nowTick - hb) / 1000);
 	});
 
-	function formatDuration(ms: number): string {
-		if (ms < 0 || !Number.isFinite(ms)) return '—';
-		const totalSec = Math.floor(ms / 1000);
-		const h = Math.floor(totalSec / 3600);
-		const m = Math.floor((totalSec % 3600) / 60);
-		const s = totalSec % 60;
-		if (h > 0) return `${h}h ${m}m ${s}s`;
-		if (m > 0) return `${m}m ${s}s`;
-		return `${s}s`;
-	}
-
 	function formatTimestamp(iso: string | null): string {
 		return iso ? formatDate(new Date(iso), true, getLocale()) : '—';
 	}
+
+	/** The colon of a label: French puts a space before it. */
+	const colon = getLocale() === 'fr' ? '\u00a0:' : ':';
+
+	const runWith = (agent: AgentRunState) => ({
+		mode: modeWord(agent.strictness),
+		model: agent.model_used || '—',
+		tokens: agent.total_tokens.toLocaleString(getLocale())
+	});
+
+	const runTimes = (agent: AgentRunState) => ({
+		start: formatTimestamp(agent.started_at),
+		end: formatTimestamp(agent.finished_at),
+		duration: durationText(runDurationMs)
+	});
 
 	const runDurationMs = $derived.by(() => {
 		if (!agentRun?.started_at) return null;
@@ -633,10 +643,10 @@
 			else counts[VERDICT.NEEDS_INFO] += 1;
 		}
 		const labels: Record<Verdict, string> = {
-			[VERDICT.YES]: 'Yes',
-			[VERDICT.PARTIAL]: 'Partial',
-			[VERDICT.NO]: 'No',
-			[VERDICT.NEEDS_INFO]: 'Needs info'
+			[VERDICT.YES]: m.yes(),
+			[VERDICT.PARTIAL]: m.forkPilotLabelPartial(),
+			[VERDICT.NO]: m.no(),
+			[VERDICT.NEEDS_INFO]: m.forkPilotLabelNeedsInfo()
 		};
 		const colors: Record<Verdict, string> = {
 			[VERDICT.YES]: 'bg-green-500',
@@ -723,15 +733,13 @@
 {#if !chatEnabled}
 	<div class="bg-surface-50-950 shadow-sm py-6 px-6 card max-w-2xl border-l-4 border-amber-400">
 		<h4 class="h4 font-bold">
-			<i class="fa-solid fa-robot mr-2 text-amber-600"></i>AI chat is required
+			<i class="fa-solid fa-robot mr-2 text-amber-600"></i>{m.forkPilotChatNeeded()}
 		</h4>
 		<p class="text-sm text-surface-700-300 mt-2">
-			This run is still available, but Questionnaire Autopilot needs the same LLM and retrieval
-			pipeline as AI Chat — currently disabled on this deployment.
+			{m.forkPilotChatOffRun()}
 		</p>
 		<p class="text-xs text-surface-600-400 mt-2">
-			Ask an administrator to enable <code class="font-mono">ENABLE_CHAT</code> on the backend and
-			turn on the <em>chat mode</em> feature flag in Settings.
+			<Marked text={m.forkPilotChatAsk()} />
 		</p>
 	</div>
 {:else}
@@ -743,7 +751,7 @@
 					href="/experimental/questionnaire-autopilot"
 					class="text-xs text-surface-600-400 hover:text-surface-700-300"
 				>
-					<i class="fa-solid fa-chevron-left mr-1"></i>All runs
+					<i class="fa-solid fa-chevron-left mr-1"></i>{m.forkPilotAllRuns()}
 				</a>
 				<h4 class="h4 font-bold mt-1 font-mono">{run.title || run.filename}</h4>
 				{#if run.title && run.filename && run.title !== run.filename}
@@ -752,8 +760,10 @@
 					</div>
 				{/if}
 				<div class="text-xs text-surface-600-400 mt-1">
-					Domain: {run.folder?.str || run.folder?.name || '—'} · Uploaded
-					{formatDate(new Date(run.created_at), true, getLocale())}
+					{m.forkPilotUploaded({
+						domain: run.folder?.str || run.folder?.name || '—',
+						time: formatTimestamp(run.created_at)
+					})}
 				</div>
 			</div>
 			<div class="text-right space-y-1">
@@ -765,7 +775,7 @@
 							? 'bg-red-100 text-red-800'
 							: 'bg-yellow-100 text-yellow-800'}"
 				>
-					file: {run.status}
+					{m.forkPilotFileState({ status: runState(run.status) })}
 				</span>
 				{#if agentRun}
 					<div>
@@ -777,7 +787,7 @@
 									? 'bg-red-100 text-red-800'
 									: 'bg-blue-100 text-blue-800'}"
 						>
-							agent: {agentRun.status}
+							{m.forkPilotAgentState({ status: runState(agentRun.status) })}
 						</span>
 					</div>
 				{/if}
@@ -787,20 +797,20 @@
 		{#if phase === 'parsing'}
 			<div class="bg-surface-50-950 shadow-sm py-6 px-6 card text-center">
 				<i class="fa-solid fa-spinner fa-spin text-2xl text-blue-500"></i>
-				<p class="mt-2 text-sm text-surface-600-400">Parsing the workbook…</p>
+				<p class="mt-2 text-sm text-surface-600-400">{m.forkPilotParsingFile()}</p>
 			</div>
 		{:else if phase === 'parse_failed'}
 			<div class="bg-surface-50-950 shadow-sm py-4 px-6 card border-l-4 border-red-500">
-				<div class="font-semibold text-red-700">Parsing failed</div>
+				<div class="font-semibold text-red-700">{m.forkPilotParseFailed()}</div>
 				<div class="text-sm text-surface-700-300 mt-1 font-mono whitespace-pre-wrap">
-					{run.error_message || 'Unknown error.'}
+					{run.error_message || m.forkPilotUnknownError()}
 				</div>
 			</div>
 		{:else if phase === 'mapping' && run.parsed_data?.sheets}
 			<div class="grid grid-cols-3 gap-4">
 				<div class="col-span-1 bg-surface-50-950 shadow-sm py-4 px-6 card space-y-4">
 					<div>
-						<h5 class="font-semibold text-sm mb-2">1. Pick the sheet</h5>
+						<h5 class="font-semibold text-sm mb-2">{m.forkPilotPickSheet()}</h5>
 						<select
 							class="w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 							bind:value={selectedSheetName}
@@ -808,7 +818,10 @@
 						>
 							{#each run.parsed_data.sheets as sheet}
 								<option value={sheet.name}>
-									{sheet.name} ({sheet.row_count} row{sheet.row_count === 1 ? '' : 's'})
+									{(sheet.row_count === 1 ? m.forkPilotRow : m.forkPilotRows)({
+										name: sheet.name,
+										count: sheet.row_count
+									})}
 								</option>
 							{/each}
 						</select>
@@ -816,18 +829,18 @@
 
 					{#if selectedSheet}
 						<div class="space-y-3">
-							<h5 class="font-semibold text-sm">2. Map the columns</h5>
+							<h5 class="font-semibold text-sm">{m.forkPilotMapColumns()}</h5>
 
 							<div>
-								<label for="qcol" class="block text-xs font-medium text-surface-700-300">
-									Question column *
-								</label>
+								<label for="qcol" class="block text-xs font-medium text-surface-700-300"
+									>{m.forkPilotQuestionColumn()} *</label
+								>
 								<select
 									id="qcol"
 									class="mt-1 w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 									bind:value={questionCol}
 								>
-									<option value="">— select —</option>
+									<option value="">{m.forkPilotSelect()}</option>
 									{#each colOptions as opt}
 										<option value={opt.value}>{opt.label}</option>
 									{/each}
@@ -836,14 +849,14 @@
 
 							<div>
 								<label for="acol" class="block text-xs font-medium text-surface-700-300">
-									Answer / Status column
+									{m.forkPilotAnswerColumn()}
 								</label>
 								<select
 									id="acol"
 									class="mt-1 w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 									bind:value={answerCol}
 								>
-									<option value="">— optional —</option>
+									<option value="">{m.forkPilotOptional()}</option>
 									{#each colOptions as opt}
 										<option value={opt.value}>{opt.label}</option>
 									{/each}
@@ -851,15 +864,15 @@
 							</div>
 
 							<div>
-								<label for="ccol" class="block text-xs font-medium text-surface-700-300">
-									Comment column
-								</label>
+								<label for="ccol" class="block text-xs font-medium text-surface-700-300"
+									>{m.forkPilotCommentColumn()}</label
+								>
 								<select
 									id="ccol"
 									class="mt-1 w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 									bind:value={commentCol}
 								>
-									<option value="">— optional —</option>
+									<option value="">{m.forkPilotOptional()}</option>
 									{#each colOptions as opt}
 										<option value={opt.value}>{opt.label}</option>
 									{/each}
@@ -867,15 +880,15 @@
 							</div>
 
 							<div>
-								<label for="scol" class="block text-xs font-medium text-surface-700-300">
-									Section column
-								</label>
+								<label for="scol" class="block text-xs font-medium text-surface-700-300"
+									>{m.forkPilotSectionColumn()}</label
+								>
 								<select
 									id="scol"
 									class="mt-1 w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 									bind:value={sectionCol}
 								>
-									<option value="">— optional —</option>
+									<option value="">{m.forkPilotOptional()}</option>
 									{#each colOptions as opt}
 										<option value={opt.value}>{opt.label}</option>
 									{/each}
@@ -888,7 +901,7 @@
 								disabled={!canSaveMapping}
 								onclick={saveMapping}
 							>
-								{saving ? 'Saving & extracting…' : 'Save mapping & extract questions'}
+								{saving ? m.forkPilotSaving() : m.forkPilotSave()}
 							</button>
 						</div>
 					{/if}
@@ -896,8 +909,10 @@
 
 				<div class="col-span-2 bg-surface-50-950 shadow-sm py-4 px-6 card overflow-x-auto">
 					<h5 class="font-semibold text-sm mb-2">
-						Preview — first {selectedSheet?.rows_preview.length ?? 0} of
-						{selectedSheet?.row_count ?? 0} rows
+						{m.forkPilotPreview({
+							shown: selectedSheet?.rows_preview.length ?? 0,
+							count: selectedSheet?.row_count ?? 0
+						})}
 					</h5>
 					{#if selectedSheet && selectedSheet.headers.length > 0}
 						<table class="text-xs w-full border-collapse">
@@ -936,26 +951,24 @@
 							</tbody>
 						</table>
 					{:else}
-						<p class="text-sm text-surface-600-400">This sheet appears empty.</p>
+						<p class="text-sm text-surface-600-400">{m.forkPilotSheetEmpty()}</p>
 					{/if}
 				</div>
 			</div>
 		{:else if phase === 'extract'}
 			<div class="bg-surface-50-950 shadow-sm py-6 px-6 card flex items-center justify-between">
 				<div>
-					<div class="font-semibold">Mapping saved.</div>
+					<div class="font-semibold">{m.forkPilotSaved()}</div>
 					<div class="text-sm text-surface-600-400 mt-1">
-						Sheet: <span class="font-mono">{run.column_mapping.sheet}</span> · Question column:
+						{m.forkPilotSheet()} <span class="font-mono">{run.column_mapping.sheet}</span> · {m.forkPilotQuestionColumn()}{colon}
 						<span class="font-mono">{(run.column_mapping.question_col ?? 0) + 1}</span>
 						{#if run.column_mapping.section_col != null}
-							· Section column: <span class="font-mono"
-								>{(run.column_mapping.section_col ?? 0) + 1}</span
-							>
+							· {m.forkPilotSectionColumn()}{colon}
+							<span class="font-mono">{(run.column_mapping.section_col ?? 0) + 1}</span>
 						{/if}
 					</div>
 					<p class="text-sm text-surface-600-400 mt-2">
-						Next step: extract the questions into individual records so the agent can answer each
-						one.
+						{m.forkPilotNextExtract()}
 					</p>
 				</div>
 				<button
@@ -964,22 +977,20 @@
 					disabled={extractBusy}
 					onclick={extractQuestions}
 				>
-					{extractBusy ? 'Extracting…' : 'Extract questions'}
+					{extractBusy ? m.forkPilotExtracting() : m.forkPilotExtract()}
 				</button>
 			</div>
 		{:else if phase === 'configure_run'}
 			<div class="bg-surface-50-950 shadow-sm py-6 px-6 card space-y-4">
 				<div>
-					<div class="font-semibold">{questions.length} questions extracted.</div>
+					<div class="font-semibold">{m.forkPilotExtractedTitle({ count: questions.length })}</div>
 					<p class="text-sm text-surface-600-400 mt-1">
-						Pick how the agent should work, then start the prefill. You'll see live progress — no
-						need to keep this page focused.
+						{m.forkPilotConfigure()}
 					</p>
 					<p class="text-xs text-surface-600-400 mt-2 flex items-start gap-1.5">
 						<i class="fa-solid fa-arrows-rotate mt-0.5 text-blue-500"></i>
 						<span>
-							When you start, we first refresh the domain's vector index (drops stale entries, picks
-							up new controls). Adds ~10–30 s before answering begins.
+							{m.forkPilotIndexFirst()}
 						</span>
 					</p>
 				</div>
@@ -996,10 +1007,9 @@
 							class="mt-1"
 						/>
 						<div>
-							<div class="font-medium">Fast</div>
+							<div class="font-medium">{m.forkPilotFast()}</div>
 							<div class="text-xs text-surface-600-400">
-								Single pass per question, no critic. Lower confidence on the proposals; best when
-								you want a quick draft to edit.
+								{m.forkPilotFastText()}
 							</div>
 						</div>
 					</label>
@@ -1015,10 +1025,9 @@
 							class="mt-1"
 						/>
 						<div>
-							<div class="font-medium">Thorough</div>
+							<div class="font-medium">{m.forkPilotThorough()}</div>
 							<div class="text-xs text-surface-600-400">
-								Critic step + one retry on low-confidence answers. ~3–5× the cost and time of Fast;
-								better grounding on the answers we keep.
+								{m.forkPilotThoroughText()}
 							</div>
 						</div>
 					</label>
@@ -1031,7 +1040,7 @@
 						onclick={() => startPrefill()}
 					>
 						<i class="fa-solid fa-play mr-2"></i>
-						{startBusy ? 'Starting…' : 'Start prefill'}
+						{startBusy ? m.forkPilotStarting() : m.forkPilotStart()}
 					</button>
 				</div>
 			</div>
@@ -1040,14 +1049,16 @@
 				<div class="flex items-center justify-between">
 					<div>
 						<h5 class="font-semibold">
-							<i class="fa-solid fa-robot mr-2 text-blue-500"></i>Agent is working
+							<i class="fa-solid fa-robot mr-2 text-blue-500"></i>{m.forkPilotWorking()}
 						</h5>
 						<div class="text-xs text-surface-600-400 mt-1">
-							Strictness: {agentRun.strictness} · Model: {agentRun.model_used || '—'} · Tokens: {agentRun.total_tokens.toLocaleString()}
+							{m.forkPilotWorkingWith(runWith(agentRun))}
 						</div>
 						<div class="text-xs text-surface-600-400 mt-0.5">
-							Started: {formatTimestamp(agentRun.started_at)} · Elapsed:
-							{runDurationMs != null ? formatDuration(runDurationMs) : '—'}
+							{m.forkPilotElapsed({
+								start: formatTimestamp(agentRun.started_at),
+								duration: durationText(runDurationMs)
+							})}
 						</div>
 					</div>
 					<button
@@ -1056,17 +1067,25 @@
 						disabled={cancelBusy}
 						onclick={cancelRun}
 					>
-						{cancelBusy ? 'Cancelling…' : 'Cancel'}
+						{cancelBusy ? m.forkPilotCancelling() : m.cancel()}
 					</button>
 				</div>
 
 				<div>
 					<div class="flex justify-between text-xs text-surface-600-400 mb-1">
-						<span>{agentRun.completed_steps} / {agentRun.total_steps} questions</span>
+						<span
+							>{m.forkPilotProgress({
+								done: agentRun.completed_steps,
+								count: agentRun.total_steps
+							})}</span
+						>
 						<span>
-							{agentRun.total_steps > 0
-								? Math.floor((agentRun.completed_steps / agentRun.total_steps) * 100)
-								: 0}%
+							{m.forkPilotPercent({
+								percent:
+									agentRun.total_steps > 0
+										? Math.floor((agentRun.completed_steps / agentRun.total_steps) * 100)
+										: 0
+							})}
 						</span>
 					</div>
 					<div class="w-full bg-surface-200-800 rounded-full h-2 overflow-hidden">
@@ -1089,12 +1108,12 @@
 					{#if heartbeatStaleness != null && heartbeatStaleness > 60}
 						<span class="text-red-600 font-semibold">
 							<i class="fa-solid fa-triangle-exclamation mr-1"></i>
-							No heartbeat for {heartbeatStaleness}s — agent may be stuck. Consider cancelling.
+							{m.forkPilotStuck({ seconds: heartbeatStaleness })}
 						</span>
 					{:else if heartbeatStaleness != null}
 						<span class="text-surface-600-400">
 							<i class="fa-solid fa-heart-pulse mr-1 text-green-500"></i>
-							Last heartbeat {heartbeatStaleness}s ago
+							{m.forkPilotHeartbeat({ seconds: heartbeatStaleness })}
 						</span>
 					{/if}
 				</div>
@@ -1102,24 +1121,23 @@
 
 			{#if answeredCount > 0}
 				{@render statsBreakdown()}
-				{@render bandedReview('Answers drafted so far — populating live')}
+				{@render bandedReview(m.forkPilotSoFar())}
 			{/if}
 		{:else if phase === 'review' && agentRun}
 			<div class="bg-surface-50-950 shadow-sm py-4 px-6 card space-y-3">
 				<div class="flex items-start justify-between gap-4">
 					<div>
 						<h5 class="font-semibold">
-							<i class="fa-solid fa-circle-check mr-2 text-green-500"></i>Run complete —
-							{answeredCount} of {questions.length} answered
+							<i class="fa-solid fa-circle-check mr-2 text-green-500"></i>{m.forkPilotComplete({
+								done: answeredCount,
+								count: questions.length
+							})}
 						</h5>
 						<div class="text-xs text-surface-600-400 mt-1">
-							{agentRun.strictness} mode · {agentRun.model_used || '—'} ·
-							{agentRun.total_tokens.toLocaleString()} tokens
+							{m.forkPilotRunWith(runWith(agentRun))}
 						</div>
 						<div class="text-xs text-surface-600-400 mt-0.5">
-							Started: {formatTimestamp(agentRun.started_at)} · Finished:
-							{formatTimestamp(agentRun.finished_at)} · Duration:
-							{runDurationMs != null ? formatDuration(runDurationMs) : '—'}
+							{m.forkPilotFinished(runTimes(agentRun))}
 						</div>
 					</div>
 					<div class="flex flex-col items-end gap-2 text-xs">
@@ -1128,11 +1146,11 @@
 							download
 							class="btn btn-sm preset-filled"
 						>
-							<i class="fa-solid fa-file-arrow-down mr-1"></i>Download filled xlsx
+							<i class="fa-solid fa-file-arrow-down mr-1"></i>{m.forkPilotDownload()}
 						</a>
 						{@render valueMappingHint()}
 						<div class="flex flex-col items-end gap-1">
-							<div class="text-surface-600-400">Run again with:</div>
+							<div class="text-surface-600-400">{m.forkPilotAgain()}</div>
 							<div class="flex gap-2">
 								<button
 									type="button"
@@ -1140,7 +1158,7 @@
 									disabled={startBusy}
 									onclick={() => runAgain('fast')}
 								>
-									<i class="fa-solid fa-bolt mr-1"></i>Fast
+									<i class="fa-solid fa-bolt mr-1"></i>{m.forkPilotFast()}
 								</button>
 								<button
 									type="button"
@@ -1148,12 +1166,12 @@
 									disabled={startBusy}
 									onclick={() => runAgain('thorough')}
 								>
-									<i class="fa-solid fa-magnifying-glass-chart mr-1"></i>Thorough
+									<i class="fa-solid fa-magnifying-glass-chart mr-1"></i>{m.forkPilotThorough()}
 								</button>
 							</div>
 							<div class="text-[10px] text-surface-500 mt-0.5 max-w-[260px] text-right">
 								<i class="fa-solid fa-arrows-rotate mr-1 text-blue-500"></i>
-								Re-runs the domain index refresh first, then the prefill.
+								{m.forkPilotAgainHelp()}
 							</div>
 						</div>
 					</div>
@@ -1161,25 +1179,22 @@
 			</div>
 
 			{@render statsBreakdown()}
-			{@render bandedReview('Sorted by confidence ascending — the gnarly ones come first.')}
+			{@render bandedReview(m.forkPilotSorted())}
 		{:else if phase === 'run_ended' && agentRun}
 			<div class="bg-surface-50-950 shadow-sm py-4 px-6 card border-l-4 border-red-500 space-y-3">
 				<div class="flex items-start justify-between gap-4">
 					<div>
 						<div class="font-semibold text-red-700">
-							Run {agentRun.status === 'cancelled' ? 'cancelled' : 'failed'}
+							{agentRun.status === 'cancelled' ? m.forkPilotRunCancelled() : m.forkPilotRunFailed()}
 						</div>
 						<div class="text-xs text-surface-600-400 mt-1">
-							{agentRun.strictness} mode · {agentRun.model_used || '—'} ·
-							{agentRun.total_tokens.toLocaleString()} tokens
+							{m.forkPilotRunWith(runWith(agentRun))}
 						</div>
 						<div class="text-xs text-surface-600-400 mt-0.5">
-							Started: {formatTimestamp(agentRun.started_at)} · Ended:
-							{formatTimestamp(agentRun.finished_at)} · Duration:
-							{runDurationMs != null ? formatDuration(runDurationMs) : '—'}
+							{m.forkPilotEnded(runTimes(agentRun))}
 						</div>
 						<div class="text-xs text-surface-600-400 mt-1">
-							Completed {agentRun.completed_steps} of {agentRun.total_steps} questions before stopping.
+							{m.forkPilotStopped({ done: agentRun.completed_steps, count: agentRun.total_steps })}
 						</div>
 					</div>
 					<div class="flex flex-col items-end gap-2 text-xs">
@@ -1189,12 +1204,12 @@
 								download
 								class="btn btn-sm preset-filled"
 							>
-								<i class="fa-solid fa-file-arrow-down mr-1"></i>Download partial xlsx
+								<i class="fa-solid fa-file-arrow-down mr-1"></i>{m.forkPilotDownloadPart()}
 							</a>
 							{@render valueMappingHint()}
 						{/if}
 						<div class="flex flex-col items-end gap-1">
-							<div class="text-surface-600-400">Run again with:</div>
+							<div class="text-surface-600-400">{m.forkPilotAgain()}</div>
 							<div class="flex gap-2">
 								<button
 									type="button"
@@ -1202,7 +1217,7 @@
 									disabled={startBusy}
 									onclick={() => runAgain('fast')}
 								>
-									<i class="fa-solid fa-bolt mr-1"></i>Fast
+									<i class="fa-solid fa-bolt mr-1"></i>{m.forkPilotFast()}
 								</button>
 								<button
 									type="button"
@@ -1210,12 +1225,12 @@
 									disabled={startBusy}
 									onclick={() => runAgain('thorough')}
 								>
-									<i class="fa-solid fa-magnifying-glass-chart mr-1"></i>Thorough
+									<i class="fa-solid fa-magnifying-glass-chart mr-1"></i>{m.forkPilotThorough()}
 								</button>
 							</div>
 							<div class="text-[10px] text-surface-500 mt-0.5 max-w-[260px] text-right">
 								<i class="fa-solid fa-arrows-rotate mr-1 text-blue-500"></i>
-								Re-runs the domain index refresh first, then the prefill.
+								{m.forkPilotAgainHelp()}
 							</div>
 						</div>
 					</div>
@@ -1232,7 +1247,9 @@
 			{#if answeredCount > 0}
 				{@render statsBreakdown()}
 				{@render bandedReview(
-					`${answeredCount} partial answer${answeredCount === 1 ? '' : 's'} drafted before the run stopped.`
+					(answeredCount === 1 ? m.forkPilotPartAnswer : m.forkPilotPartAnswers)({
+						count: answeredCount
+					})
 				)}
 			{/if}
 		{/if}
@@ -1250,16 +1267,15 @@
 		>
 			<div class="bg-surface-50-950 rounded-lg shadow-xl w-full max-w-2xl flex flex-col">
 				<div class="px-6 py-4 border-b">
-					<h4 class="font-semibold">Use an existing applied control</h4>
+					<h4 class="font-semibold">{m.forkPilotUseExisting()}</h4>
 					<p class="text-xs text-surface-600-400 mt-1">
-						Pick a control in this domain. The agent will re-run the question with it as priority
-						context.
+						{m.forkPilotUseExistingText()}
 					</p>
 				</div>
 				{#if pickerQuestion}
 					<div class="px-6 py-3 bg-surface-50-950 border-b">
 						<div class="text-[10px] uppercase tracking-wide text-surface-600-400 font-semibold">
-							Question
+							{m.questionSingular()}
 						</div>
 						<div class="text-sm mt-1">{pickerQuestion.text}</div>
 						{#if pickerQuestion.section || pickerQuestion.ref_id}
@@ -1285,18 +1301,18 @@
 							fields: [{ field: 'category', translate: true }],
 							position: 'prefix'
 						}}
-						label="Applied control"
+						label={m.appliedControl()}
 					/>
 				</div>
 				<div class="px-6 py-3 border-t flex justify-end gap-2">
-					<button type="button" class="btn" onclick={closePicker}>Cancel</button>
+					<button type="button" class="btn" onclick={closePicker}>{m.cancel()}</button>
 					<button
 						type="button"
 						class="btn preset-filled"
 						onclick={applyPickedControl}
 						disabled={!pickerSelectedId}
 					>
-						<i class="fa-solid fa-rotate mr-1"></i>Re-try with this control
+						<i class="fa-solid fa-rotate mr-1"></i>{m.forkPilotTryWith()}
 					</button>
 				</div>
 			</div>
@@ -1317,16 +1333,15 @@
 				class="bg-surface-50-950 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col"
 			>
 				<div class="px-6 py-4 border-b">
-					<h4 class="font-semibold">Suggest a control to create</h4>
+					<h4 class="font-semibold">{m.forkPilotSuggest()}</h4>
 					<p class="text-xs text-surface-600-400 mt-1">
-						Review the draft, edit anything, then create. We'll add the control to the domain and
-						immediately re-try the question with it.
+						{m.forkPilotSuggestText()}
 					</p>
 				</div>
 				{#if suggestQuestion}
 					<div class="px-6 py-3 bg-surface-50-950 border-b">
 						<div class="text-[10px] uppercase tracking-wide text-surface-600-400 font-semibold">
-							Question
+							{m.questionSingular()}
 						</div>
 						<div class="text-sm mt-1">{suggestQuestion.text}</div>
 						{#if suggestQuestion.section || suggestQuestion.ref_id}
@@ -1345,7 +1360,7 @@
 				{#if suggestLoading || !suggestDraft}
 					<div class="px-6 py-12 text-center text-sm text-surface-600-400">
 						<i class="fa-solid fa-wand-magic-sparkles fa-pulse mr-2 text-blue-500"></i>
-						Drafting a control from the question…
+						{m.forkPilotDrafting()}
 					</div>
 				{:else}
 					<div class="flex-1 overflow-y-auto px-6 py-4 space-y-3 text-sm">
@@ -1354,14 +1369,13 @@
 								class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2"
 							>
 								<i class="fa-solid fa-triangle-exclamation mr-1"></i>
-								The LLM didn't return a draft (model may be unavailable). You can still fill the fields
-								in manually and create the control.
+								{m.forkPilotNoDraft()}
 							</div>
 						{/if}
 						<div>
-							<label for="d-name" class="block text-xs font-medium text-surface-700-300">
-								Name *
-							</label>
+							<label for="d-name" class="block text-xs font-medium text-surface-700-300"
+								>{m.name()} *</label
+							>
 							<input
 								id="d-name"
 								type="text"
@@ -1371,9 +1385,9 @@
 							/>
 						</div>
 						<div>
-							<label for="d-desc" class="block text-xs font-medium text-surface-700-300">
-								Description
-							</label>
+							<label for="d-desc" class="block text-xs font-medium text-surface-700-300"
+								>{m.description()}</label
+							>
 							<textarea
 								id="d-desc"
 								bind:value={suggestDraft.description}
@@ -1382,37 +1396,36 @@
 							></textarea>
 						</div>
 						<div>
-							<label for="d-status" class="block text-xs font-medium text-surface-700-300">
-								Status
-							</label>
+							<label for="d-status" class="block text-xs font-medium text-surface-700-300"
+								>{m.status()}</label
+							>
 							<select
 								id="d-status"
 								bind:value={suggestDraft.status}
 								class="mt-1 w-full rounded-lg border-surface-300-700 sm:text-sm"
 							>
-								<option value="to_do">To do</option>
-								<option value="in_progress">In progress</option>
-								<option value="active">Active</option>
-								<option value="on_hold">On hold</option>
-								<option value="degraded">Degraded</option>
+								<option value="to_do">{m.toDo()}</option>
+								<option value="in_progress">{m.inProgress()}</option>
+								<option value="active">{m.active()}</option>
+								<option value="on_hold">{m.onHold()}</option>
+								<option value="degraded">{m.degraded()}</option>
 							</select>
 						</div>
 						<p class="text-[11px] text-surface-500">
-							The agent's drafted observation, category and CSF function will be saved along with
-							the control — you can refine them later from the Applied Controls page.
+							{m.forkPilotDraftKept()}
 						</p>
 					</div>
 				{/if}
 
 				<div class="px-6 py-3 border-t flex justify-end gap-2">
-					<button type="button" class="btn" onclick={closeSuggest}>Cancel</button>
+					<button type="button" class="btn" onclick={closeSuggest}>{m.cancel()}</button>
 					<button
 						type="button"
 						class="btn preset-filled"
 						onclick={commitSuggested}
 						disabled={!suggestDraft || !suggestDraft.name?.trim() || suggestLoading}
 					>
-						<i class="fa-solid fa-plus mr-1"></i>Create &amp; retry
+						<i class="fa-solid fa-plus mr-1"></i>{m.forkPilotCreate()}
 					</button>
 				</div>
 			</div>
@@ -1436,11 +1449,12 @@
 				<div class="flex items-center gap-2">
 					<i class="fa-solid fa-circle-check text-green-600"></i>
 					<span class="text-sm font-medium text-green-900">
-						Auto-accepted — {autoAcceptedQuestions.length}
-						{autoAcceptedQuestions.length === 1 ? 'answer' : 'answers'}
+						{(autoAcceptedQuestions.length === 1 ? m.forkPilotAccepted : m.forkPilotAcceptedMany)({
+							count: autoAcceptedQuestions.length
+						})}
 					</span>
 					<span class="text-xs text-green-700">
-						confidence ≥ {AUTO_ACCEPT_THRESHOLD.toFixed(2)}
+						{m.forkPilotConfidenceFrom({ value: share(AUTO_ACCEPT_THRESHOLD) })}
 					</span>
 				</div>
 				<i
@@ -1473,13 +1487,13 @@
 											class="text-xs px-2 py-0.5 rounded font-medium uppercase tracking-wide
 											{statusPill(action.payload.status || VERDICT.NEEDS_INFO)}"
 										>
-											{action.payload.status ?? VERDICT.NEEDS_INFO}
+											{answerWord(action.payload.status ?? VERDICT.NEEDS_INFO)}
 										</span>
 										<div class="w-32">
 											<div class="flex justify-between text-[10px] text-surface-600-400">
-												<span>conf.</span>
+												<span>{m.forkPilotConfidence()}</span>
 												<span>
-													{action.confidence != null ? action.confidence.toFixed(2) : '—'}
+													{share(action.confidence)}
 												</span>
 											</div>
 											<div class="w-full bg-surface-200-800 rounded-full h-1.5 overflow-hidden">
@@ -1491,7 +1505,7 @@
 							</div>
 							{#if action}
 								<div class="text-sm bg-surface-50-950 px-3 py-2 rounded whitespace-pre-wrap">
-									{action.payload.comment || '(no comment)'}
+									{action.payload.comment || m.forkPilotNoComment()}
 								</div>
 							{/if}
 						</div>
@@ -1530,13 +1544,13 @@
 									class="text-xs px-2 py-0.5 rounded font-medium uppercase tracking-wide
 									{statusPill(action.payload.status || VERDICT.NEEDS_INFO)}"
 								>
-									{action.payload.status ?? VERDICT.NEEDS_INFO}
+									{answerWord(action.payload.status ?? VERDICT.NEEDS_INFO)}
 								</span>
 								<div class="w-32">
 									<div class="flex justify-between text-[10px] text-surface-600-400">
-										<span>conf.</span>
+										<span>{m.forkPilotConfidence()}</span>
 										<span>
-											{action.confidence != null ? action.confidence.toFixed(2) : '—'}
+											{share(action.confidence)}
 										</span>
 									</div>
 									<div class="w-full bg-surface-200-800 rounded-full h-1.5 overflow-hidden">
@@ -1545,17 +1559,21 @@
 								</div>
 							</div>
 						{:else}
-							<div class="text-xs text-surface-500 min-w-[140px] text-right">pending…</div>
+							<div class="text-xs text-surface-500 min-w-[140px] text-right">
+								{m.forkPilotWaiting()}
+							</div>
 						{/if}
 					</div>
 					{#if action}
 						<div class="text-sm bg-surface-50-950 px-3 py-2 rounded whitespace-pre-wrap">
-							{action.payload.comment || '(no comment)'}
+							{action.payload.comment || m.forkPilotNoComment()}
 						</div>
 						{#if action.source_refs && action.source_refs.length > 0}
 							<details class="text-xs">
 								<summary class="cursor-pointer text-surface-600-400 hover:text-surface-700-300">
-									{action.source_refs.length} citation{action.source_refs.length === 1 ? '' : 's'}
+									{(action.source_refs.length === 1 ? m.forkPilotCitation : m.forkPilotCitations)({
+										count: action.source_refs.length
+									})}
 								</summary>
 								<div class="mt-2 space-y-1 pl-4">
 									{#each action.source_refs as ref}
@@ -1568,13 +1586,19 @@
 													target="_blank"
 													rel="noopener"
 													class="font-medium text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1"
-													title="Open {ref.kind.replace(/_/g, ' ')} in a new tab"
+													title={m.forkPilotOpenSource({ kind: kindWord(ref.kind) })}
 												>
-													{ref.name || ref.kind || 'passage'}
+													{ref.name ||
+														(ref.kind && kindWord(ref.kind, ref.kind)) ||
+														m.forkPilotPassage()}
 													<i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
 												</a>
 											{:else}
-												<span class="font-medium">{ref.name || ref.kind || 'passage'}</span>
+												<span class="font-medium"
+													>{ref.name ||
+														(ref.kind && kindWord(ref.kind, ref.kind)) ||
+														m.forkPilotPassage()}</span
+												>
 											{/if}
 											<div class="text-surface-600-400 italic mt-0.5">{ref.snippet}</div>
 										</div>
@@ -1587,7 +1611,7 @@
 								{#if retryBusyForQuestion === question.id}
 									<span class="text-surface-600-400">
 										<i class="fa-solid fa-spinner fa-spin mr-1"></i>
-										Re-trying with hint…
+										{m.forkPilotTrying()}
 									</span>
 								{:else}
 									<button
@@ -1596,7 +1620,7 @@
 										onclick={() => openPicker(question)}
 										disabled={retryBusyForQuestion !== null}
 									>
-										<i class="fa-solid fa-link mr-1"></i>Use an existing control
+										<i class="fa-solid fa-link mr-1"></i>{m.forkPilotUseControl()}
 									</button>
 									<span class="text-gray-300">·</span>
 									<button
@@ -1606,7 +1630,7 @@
 										disabled={retryBusyForQuestion !== null}
 									>
 										<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>
-										Suggest a control to create
+										{m.forkPilotSuggest()}
 									</button>
 								{/if}
 							</div>
@@ -1621,19 +1645,23 @@
 {#snippet statsBreakdown()}
 	<div class="bg-surface-50-950 shadow-sm py-4 px-6 card space-y-3">
 		<div class="flex items-center justify-between gap-2">
-			<div class="font-semibold text-sm">Answer breakdown</div>
+			<div class="font-semibold text-sm">{m.forkPilotBreakdown()}</div>
 			<div class="text-xs text-surface-600-400 text-right">
 				<div>
-					{answeredCount} answered{pendingCount > 0 ? ` · ${pendingCount} pending` : ''}
+					{pendingCount > 0
+						? m.forkPilotAnsweredPending({ count: answeredCount, pending: pendingCount })
+						: m.forkPilotAnswered({ count: answeredCount })}
 				</div>
 				{#if answeredCount > 0}
 					<div class="mt-0.5">
 						<span class="text-amber-700">
-							{needsReviewQuestions.filter((q) => actionByQuestion[q.id]).length} to review
+							{m.forkPilotToReview({
+								count: needsReviewQuestions.filter((q) => actionByQuestion[q.id]).length
+							})}
 						</span>
 						·
 						<span class="text-green-700">
-							{autoAcceptedQuestions.length} auto-accepted
+							{m.forkPilotAutoAccepted({ count: autoAcceptedQuestions.length })}
 						</span>
 					</div>
 				{/if}
@@ -1646,7 +1674,7 @@
 					<div
 						class={item.color}
 						style="width: {item.pct}%"
-						title="{item.label}: {item.count} ({item.pct}%)"
+						title={m.forkPilotCount({ label: item.label, count: item.count, percent: item.pct })}
 					></div>
 				{/if}
 			{/each}
@@ -1660,7 +1688,7 @@
 					</div>
 					<div class="flex items-baseline gap-1 mt-1">
 						<span class="text-lg font-bold leading-none">{item.count}</span>
-						<span class="text-[11px]">({item.pct}%)</span>
+						<span class="text-[11px]">({m.forkPilotPercent({ percent: item.pct })})</span>
 					</div>
 				</div>
 			{/each}
@@ -1672,47 +1700,47 @@
 	{#if run.value_mapping?.has_multiple_vocabs}
 		<div
 			class="text-[11px] text-surface-600-400 max-w-[280px] text-right leading-snug"
-			title="The questionnaire uses {run.value_mapping
-				.vocab_count} different answer vocabularies — each question writes its own value."
+			title={m.forkPilotVocabulariesTitle({ count: run.value_mapping.vocab_count ?? 0 })}
 		>
 			<i class="fa-solid fa-language mr-1"></i>
-			{run.value_mapping.vocab_count} answer vocabularies detected — each question writes its own value.
+			{m.forkPilotVocabularies({ count: run.value_mapping.vocab_count ?? 0 })}
 			<div class="text-[10px] text-surface-500 mt-0.5">
-				Needs info → cell left blank for manual review.
+				{m.forkPilotLeftBlank()}
 			</div>
 		</div>
 	{:else if run.value_mapping && run.value_mapping.source && run.value_mapping.source !== 'fallback'}
 		<div
 			class="text-[11px] text-surface-600-400 max-w-[280px] text-right leading-snug"
-			title="Yes → {run.value_mapping.yes} · Partial → {run.value_mapping.partial} · No → {run
-				.value_mapping.no} · Needs info → blank for review"
+			title={m.forkPilotMappedTitle({
+				yes: `${run.value_mapping.yes}`,
+				partial: `${run.value_mapping.partial}`,
+				no: `${run.value_mapping.no}`
+			})}
 		>
 			<i class="fa-solid fa-language mr-1"></i>
 			{#if run.value_mapping.source === 'data_validation'}
-				Mapped to customer dropdown:
+				{m.forkPilotMappedDropdown()}
 			{:else}
-				Mapped to customer values:
+				{m.forkPilotMappedValues()}
 			{/if}
 			<span class="font-mono">{run.value_mapping.yes}</span> /
 			<span class="font-mono">{run.value_mapping.partial}</span> /
 			<span class="font-mono">{run.value_mapping.no}</span>
 			<div class="text-[10px] text-surface-500 mt-0.5">
-				Needs info → cell left blank for manual review.
+				{m.forkPilotLeftBlank()}
 			</div>
 		</div>
 	{:else if run.value_mapping && run.value_mapping.source === 'fallback' && run.value_mapping.candidates && run.value_mapping.candidates.length > 0}
 		<div
 			class="text-[11px] text-amber-600 max-w-[280px] text-right leading-snug"
-			title="Customer expects: {(run.value_mapping.candidates ?? []).join(' / ')}"
+			title={m.forkPilotExpects({ values: (run.value_mapping.candidates ?? []).join(' / ') })}
 		>
 			<i class="fa-solid fa-triangle-exclamation mr-1"></i>
-			Customer dropdown detected but mapping unavailable — answer cells will be left blank for manual
-			review.
+			{m.forkPilotNotMapped()}
 		</div>
 	{:else if run.value_mapping && run.value_mapping.source === 'fallback'}
 		<div class="text-[11px] text-surface-500 max-w-[280px] text-right leading-snug">
-			<i class="fa-solid fa-language mr-1"></i>Using internal labels (no customer vocabulary
-			detected). Needs info cells are left blank.
+			<i class="fa-solid fa-language mr-1"></i>{m.forkPilotOwnLabels()}
 		</div>
 	{/if}
 {/snippet}

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { byPriority, bySize, priorities, ringName, type RingNode } from './controlRings.js';
 
-	/** What the rings of the applied controls say, as text below them. Only in the narrow layout. */
+	/** What the rings of the applied controls say, as text below them. Only where a finger or a
+	 *  narrow window leaves no other way to read the names (LISTED in controlRings.ts). */
 	let { data }: { data: RingNode[] } = $props();
 </script>
 
@@ -47,7 +48,7 @@
 	[data-ring-list] {
 		display: none;
 	}
-	@media screen and (width < 64rem) {
+	@media screen and (width < 80rem), screen and (hover: none) and (pointer: coarse) {
 		[data-ring-list] {
 			display: block;
 			margin-top: 0.75rem;

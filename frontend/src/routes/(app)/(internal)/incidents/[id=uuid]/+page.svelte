@@ -37,6 +37,8 @@
 	import { getListViewFields } from '#lib/utils/table.js';
 	import type { ReverseForeignKeyField } from '#lib/utils/crud.js';
 	import { countMasked } from '#lib/utils/related-visibility.js';
+	import { askBeforeLeaving } from '#lib/fork/work/leaving.js'; // fork
+	import { newEntry } from '#lib/fork/work/newEntry.js'; // fork
 
 	import { canPerformAction } from '#lib/utils/access-control.js';
 	import {
@@ -68,6 +70,7 @@
 	});
 	const schema = modelSchema('timeline-entries');
 
+	const typedEntry = newEntry(['entry', 'observation']); // fork
 	const _form = superForm(timelineForm, {
 		dataType: 'json',
 		enctype: 'application/x-www-form-urlencoded',
@@ -77,7 +80,12 @@
 		validators: zod(schema),
 		taintedMessage: false,
 		validationMethod: 'auto',
+		onSubmit: (): void => typedEntry.send($formStore),
+		onUpdate: ({ form, result }) => {
+			if (form.valid && result.type === 'success') typedEntry.accept();
+		},
 		onUpdated: () => {
+			typedEntry.empty();
 			createModalCache.deleteCache(model.urlModel);
 			_form.form.update((current) => ({
 				...current,
@@ -186,6 +194,11 @@
 	let resetForm = $state(true);
 
 	let formStore = $derived(_form.form);
+	// fork: a search in the timeline leads to the sign-in when the session has ended
+	askBeforeLeaving({
+		unsaved: () => typedEntry.unsaved($formStore),
+		dropped: () => {}
+	});
 
 	run(() => {
 		if (form?.newEvidence) {

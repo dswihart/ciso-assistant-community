@@ -22,6 +22,8 @@ import { load as risk } from '../../../routes/(app)/(internal)/risk-scenarios/[i
 import { load as roTo } from '../../../routes/(app)/(internal)/ro-to/[id=uuid]/edit/+page.server.js';
 import { load as stakeholder } from '../../../routes/(app)/(internal)/stakeholders/[id=uuid]/edit/+page.server.js';
 import { load as user } from '../../../routes/(app)/(internal)/users/[id=uuid]/edit/+page.server.js';
+import { load as secondFactor } from '../../../routes/(app)/(internal)/users/[id=uuid]/edit/disable-mfa/+page.server.js';
+import { load as password } from '../../../routes/(app)/(internal)/users/[id=uuid]/edit/set-password/+page.server.js';
 import { load as thirdParty } from '../../../routes/(app)/(third-party)/[model=thirdparty_urlmodels]/[id=uuid]/edit/+layout.server.js';
 import { load as requirement } from '../../../routes/(app)/(third-party)/requirement-assessments/[id=uuid]/edit/+page.server.js';
 
@@ -39,7 +41,12 @@ async function open(
 	load: any,
 	path: string,
 	answer: () => Response,
-	{ focus = '', flags = {} as Record<string, boolean>, parent = async () => ({}) } = {}
+	{
+		focus = '',
+		flags = {} as Record<string, boolean>,
+		parent = async () => ({}),
+		person = { id: 'user' } as object
+	} = {}
 ) {
 	try {
 		return await load({
@@ -47,7 +54,7 @@ async function open(
 			parent,
 			url: new URL(path, 'https://localhost'),
 			cookies: { get: (name: string) => (name === 'focus_folder_id' ? focus : undefined) },
-			locals: { getFeatureFlags: async () => flags, getUser: async () => ({ id: 'user' }) },
+			locals: { getFeatureFlags: async () => flags, getUser: async () => person },
 			fetch: async (address: string) =>
 				address.includes(`/${id}/`) ? answer() : Response.json({ results: [] })
 		});
@@ -64,7 +71,8 @@ it.each([
 	'commitments',
 	'entity-tier-changes',
 	'solution-tier-changes',
-	'dpia-requirement-changes'
+	'dpia-requirement-changes',
+	'library-filtering-labels'
 ])('leads from the edit page of %s to the record, which has no form', async (model) => {
 	expect(await open(every, `/${model}/${id}/edit`, () => webPage(500))).toBe(`/${model}/${id}`);
 	expect(setFlash.mock.calls).toEqual([
@@ -93,9 +101,32 @@ it.each(pages)('the edit page of %s says when the record is gone', async (_, loa
 });
 
 it.each(pages)('the edit page of %s shows no form after a refusal', async (_, load, record) => {
-	for (const answer of [() => refusal(403), () => webPage(502)])
-		expect(await open(load, `${record}/edit`, answer)).toBe(record);
-	expect(setFlash).toHaveBeenCalledTimes(2);
+	expect(await open(load, `${record}/edit`, () => refusal(403))).toBe(record);
+	expect(setFlash).toHaveBeenCalledOnce();
+});
+
+it.each(pages)('the edit page of %s tells a failure from a refusal', async (_, load, record) => {
+	for (const status of [429, 500, 502, 503])
+		await expect(open(load, `${record}/edit`, () => webPage(status))).rejects.toMatchObject({
+			status,
+			body: { message: 'This could not be loaded.' }
+		});
+	expect(setFlash).not.toHaveBeenCalled();
+});
+
+it.each([
+	['password', password, 'set-password'],
+	['second factor', secondFactor, 'disable-mfa']
+])('the page for the %s of a user asks for the right to change users', async (_, load, page) => {
+	const path = `/users/${id}/edit/${page}`;
+	const shown = () => Response.json({ id, email: 'a@example.com' });
+	const holds = (right: string) => ({
+		person: { root_folder_id: id, permission_sets: [[right]], domain_permissions: { [id]: 0 } }
+	});
+	expect(await open(load, path, shown, holds('change_user'))).toHaveProperty('title');
+	expect(setFlash).not.toHaveBeenCalled();
+	expect(await open(load, path, shown, holds('view_user'))).toBe(`/users/${id}`);
+	expect(setFlash.mock.calls[0][0].message).toBe('forkNotForEditing');
 });
 
 it.each(pages)(
@@ -120,6 +151,13 @@ it.each([
 		`/${model}/${id}`
 	);
 	expect(setFlash.mock.calls[0][0].message).toBe('forkNotForEditing');
+});
+
+it('shows no form for the library labels, which have none in the app', async () => {
+	const label = () => Response.json({ id, label: 'ISO' });
+	expect(await open(every, `/library-filtering-labels/${id}/edit`, label)).toBe(
+		`/library-filtering-labels/${id}`
+	);
 });
 
 it('says when the record is only outside of the chosen domain', async () => {

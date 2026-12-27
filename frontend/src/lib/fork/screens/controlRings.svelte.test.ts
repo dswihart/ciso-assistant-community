@@ -1,7 +1,17 @@
 import { mount, unmount } from 'svelte';
 import { expect, it } from 'vitest';
 import ControlRingsList from './ControlRingsList.svelte';
-import { RINGS, byPriority, priorities, ringLabel, ringName, withRingLabels } from './controlRings';
+import { readFileSync } from 'node:fs';
+import {
+	LISTED,
+	RINGS,
+	byPriority,
+	priorities,
+	ringLabel,
+	ringName,
+	withRingLabels,
+	withRingNames
+} from './controlRings';
 
 const part = (name: string, children: any[] | number): any =>
 	typeof children === 'number'
@@ -62,6 +72,22 @@ it('gives each part its label and its translated name, and leaves the data as it
 	expect(none.name).toBe('No function');
 	expect(none.children?.[0]).toMatchObject({ name: 'No category', label: { show: true } });
 	expect(data).toEqual(before);
+});
+
+it('names every part in the chosen language, also where there is no list', () => {
+	const [none] = withRingNames(data);
+	expect(none.name).toBe('No function');
+	expect(none.children?.[0].children?.[0].name).toBe('No priority');
+	const chart = readFileSync('src/lib/components/Chart/SunburstChart.svelte', 'utf8');
+	expect(chart).toContain('data: withRingNames(translatedData)');
+	expect(chart).toContain('if (ringsListed()) {');
+});
+
+it('shows the list where the drawing leaves names out', () => {
+	const list = readFileSync('src/lib/fork/screens/ControlRingsList.svelte', 'utf8');
+	expect(list).toContain(`@media ${LISTED} {`);
+	expect(LISTED).toContain('(width < 80rem)');
+	expect(LISTED).toContain('(pointer: coarse)');
 });
 
 it('says every number as text, the largest function first', () => {

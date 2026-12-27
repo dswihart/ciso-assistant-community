@@ -1,5 +1,6 @@
 // Asks before a page with unsaved work is left.
 
+import { onMount } from 'svelte';
 import { beforeNavigate, goto } from '$app/navigation';
 import { m } from '#paraglide/messages.js';
 
@@ -13,9 +14,18 @@ interface Work {
 	dropped: () => void;
 }
 
+const parts = new Set<Work['unsaved']>();
+
+/** Whether a part of this page has unsaved work and asks by itself before the page is left. */
+export const asksByItself = (): boolean => [...parts].some((unsaved) => unsaved());
+
 /** Call it while the component is being set up, as `beforeNavigate` itself. */
 export function askBeforeLeaving({ unsaved, settle, closing, dropped }: Work) {
 	let mayGo = false;
+	onMount(() => {
+		parts.add(unsaved);
+		return () => parts.delete(unsaved);
+	});
 	beforeNavigate((navigation) => {
 		if (mayGo || !unsaved()) return;
 		// The app only changes the address here. The page stays.

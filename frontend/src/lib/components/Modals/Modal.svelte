@@ -32,6 +32,7 @@
 	import type { SvelteEvent } from '#lib/utils/types.js';
 	import { getModalStore, type ModalComponent, type ModalSettings } from './stores';
 	import { keepFocus } from '#lib/fork/screens/keepFocus.js';
+	import { browser } from '$app/env';
 
 	interface Props {
 		// Props (components)
@@ -124,7 +125,13 @@
 
 	const modalStore = getModalStore();
 
+	// fork: a pop-up whose page is gone goes at once. Safari can hold its movement for seconds while the
+	// next page is drawn, and the window for the sign-in code lay over that page.
+	let openedOn = '';
+	const pageIsHere = () => location.pathname === openedOn;
+
 	function handleModals(modals: ModalSettings[]) {
+		if (browser) openedOn = location.pathname;
 		if (modals[0].type === 'prompt') promptValue = modals[0].value;
 		buttonTextCancel = modals[0].buttonTextCancel || buttonTextDefaults.buttonTextCancel;
 		buttonTextConfirm = modals[0].buttonTextConfirm || buttonTextDefaults.buttonTextConfirm;
@@ -265,7 +272,7 @@
 			transition:dynamicTransition|global={{
 				transition: fade,
 				params: { duration: 150 },
-				enabled: transitions
+				enabled: transitions && pageIsHere()
 			}}
 		>
 			<!-- Transition Layer -->
@@ -279,7 +286,7 @@
 				out:dynamicTransition|global={{
 					transition: transitionOut,
 					params: transitionOutParams,
-					enabled: transitions
+					enabled: transitions && pageIsHere()
 				}}
 			>
 				{#if $modalStore[0].type !== 'component'}

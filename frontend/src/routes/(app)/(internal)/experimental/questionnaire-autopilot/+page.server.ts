@@ -1,6 +1,7 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { fetchAllPages } from '#lib/utils/pagination.js';
 import { fail, redirect } from '@sveltejs/kit';
+import { m } from '#paraglide/messages.js'; // fork
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ fetch }) => {
@@ -21,10 +22,10 @@ export const actions: Actions = {
 		const title = (incoming.get('title') as string | null) ?? '';
 
 		if (!(file instanceof File) || !file.name) {
-			return fail(400, { error: 'Please select an Excel file.' });
+			return fail(400, { error: m.forkPilotSelectFile() });
 		}
 		if (!folder) {
-			return fail(400, { error: 'Please select a domain.' });
+			return fail(400, { error: m.forkPilotSelectDomain() });
 		}
 
 		const forwarded = new FormData();
@@ -40,7 +41,7 @@ export const actions: Actions = {
 		const data = await response.json().catch(() => ({}));
 		if (!response.ok) {
 			return fail(response.status, {
-				error: data.detail || 'Upload failed.'
+				error: data.detail || m.forkPilotUploadFailed()
 			});
 		}
 

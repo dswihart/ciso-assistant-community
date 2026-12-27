@@ -285,7 +285,7 @@
 			{m.activityThree()}
 		</p>
 		<div class="flex flex-row space-x-2">
-			<div class="w-full">
+			<div class="w-full min-w-0">
 				<AutocompleteSelect
 					multiple
 					{form}
@@ -299,7 +299,7 @@
 					label={m.appliedControls()}
 				/>
 			</div>
-			<div class="flex items-end">
+			<div class="flex items-end shrink-0">
 				<button
 					class="btn input h-11 w-11"
 					aria-label={m.addAppliedControl()}

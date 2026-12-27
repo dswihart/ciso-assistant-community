@@ -54,7 +54,8 @@
 		height: auto;
 	}
 	main :has(+ [data-radar-names]) {
-		height: calc(var(--spacing) * 80);
+		/* A flow says its height on the element itself. */
+		height: calc(var(--spacing) * 80) !important;
 	}
 	[data-radar-names] {
 		flex-direction: column;
@@ -216,6 +217,24 @@
 		}
 		main .grid:has(> .min-w-0.min-h-56) {
 			grid-template-columns: minmax(0, 1fr) !important;
+		}
+		/* A card of a dashboard: the title takes more lines, so the chart keeps a height of its own. */
+		main [data-paper-span] > :has(> [data-theme-managed]) {
+			min-height: min(12rem, 60vw);
+		}
+		/* The target below a number stands inside the card (as on paper, paperDashboard.css). */
+		main [data-paper-span] > :has(> .h-full + .text-center) {
+			display: flex;
+			flex-direction: column;
+			min-height: auto;
+			& > .h-full {
+				flex: 1 0 auto;
+				height: auto;
+			}
+		}
+		/* The report of the Statement of Applicability: a reference of the fourth level, such as 6.1.1. */
+		main .overflow-x-auto > table.table-fixed.border-collapse.w-full > colgroup > .w-28 {
+			width: 9rem;
 		}
 		/* A file name and a percentage in a table row, and the names of the risk levels beside their description. */
 		main td .inline-block.truncate {
@@ -538,20 +557,6 @@
 			& [data-paper-span] {
 				grid-area: auto !important;
 			}
-			/* The title takes more lines, so the chart keeps a height of its own. */
-			& [data-paper-span] > :has(> [data-theme-managed]) {
-				min-height: 12rem;
-			}
-			/* The target below a number stands inside the card (as on paper, paperDashboard.css). */
-			& [data-paper-span] > :has(> .h-full + .text-center) {
-				display: flex;
-				flex-direction: column;
-				min-height: auto;
-				& > .h-full {
-					flex: 1 0 auto;
-					height: auto;
-				}
-			}
 		}
 		/* The report of the Statement of Applicability: its columns keep room for whole words, and the
 		   table scrolls sideways in its box. */
@@ -559,10 +564,6 @@
 			min-width: 66em;
 			& > thead th {
 				padding-inline: 0.25rem;
-			}
-			/* A reference of the fourth level, such as 6.1.1. */
-			& > colgroup > .w-28 {
-				width: 9rem;
 			}
 		}
 		/* The calendar: the short names of the weekdays. */

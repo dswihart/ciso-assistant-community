@@ -11,6 +11,10 @@
 	import { watchHeadings } from '#lib/fork/screens/headingOrder.js';
 	import { watchSaveBar } from '#lib/fork/screens/saveBar.js';
 	import { watchTextSize } from '#lib/fork/screens/textSize.js';
+	import { TIME_TO_READ } from '#lib/fork/screens/refusals.js';
+	import { askForTypedText } from '#lib/fork/screens/signInAgain.js';
+
+	askForTypedText();
 
 	onMount(() => {
 		document.body.dataset.hydrated = 'true';
@@ -75,6 +79,8 @@
 		const toastOptions: ToastSettings = {
 			background
 		};
+		// fork: a warning says why, such as why somebody was led to another page.
+		if (flash.type === 'warning') toastOptions.timeout = TIME_TO_READ;
 
 		if (flash.timeout !== undefined) {
 			toastOptions.timeout = flash.timeout;

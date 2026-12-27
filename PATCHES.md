@@ -20,7 +20,7 @@ be merged by one person.
 edited upstream file is missing here, and when a file in the list is the same as upstream again.
 
 The number before a file is its count of upstream commits from 21 September 2026 to v4.5.0.
-363 upstream files are edited today.
+373 upstream files are edited today.
 
 ## 1. Phone layout
 
@@ -254,8 +254,10 @@ The number before a file is its count of upstream commits from 21 September 2026
   `planRows.ts` adds the cost and sorts by it. If the server fails on the cost, these three plans still show
   their controls and say that the cost is not available. The page of a control uses the same format.
   Amounts in different currencies cannot be compared, so `costOrder.ts` sorts by currency and then by
-  amount, and the heading says so (`HeadingText.svelte`). `planRows.ts` reads only the costs of the plan
-  and then one page of controls. The plan of a quantitative study has no such short list and is read whole.
+  amount, and the heading says so (`HeadingText.svelte`), on a touch screen below its name while it sorts.
+  `planRows.ts` reads only the costs of the plan and then one page of controls. The plan of a quantitative study
+  has no such short list and is read whole: the list of controls has no filter for a study, and a filter is a
+  change of the server.
 - The server keeps the levels of a risk matrix for an hour in three lists: those of a risk scenario, of an
   operating mode and of an asset in an impact analysis. After a change of the matrix a form went on
   offering the old levels. `freshRatings.ts` asks at a new address each time. It is used in the edit page of
@@ -280,7 +282,7 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 5. Screens: keyboard, dialogs and text that can be read
 
-- State: made, 106 files here. Smaller hunks for it are in many files of patch 1, among them `app.css` (one import),
+- State: made, 109 files here. Smaller hunks for it are in many files of patch 1, among them `app.css` (one import),
   `Breadcrumbs.svelte`, `DocumentEditor.svelte`, `AssetDependencyGraph.svelte`,
   `(app)/+layout.svelte`, `DetailView.svelte`, `TableRowActions.svelte`, the table mode page, the
   page of a requirement and the page of an evidence revision. Two files of patch 8 have one as well:
@@ -306,7 +308,10 @@ The number before a file is its count of upstream commits from 21 September 2026
   shows its own title. The path line names a report once, below Reports (`reportPath.ts`).
   A commitment shows its name as the title, and dates are shown as dates.
   Two empty pages say why they are empty: `forkAssignmentEmpty` and `forkRiskTimelineEmpty`.
-  On a phone messages come at the top, away from the buttons at the bottom.
+  On a phone messages come at the top, away from the buttons at the bottom. A warning, such as "Object not found",
+  stays 20 seconds or until it is closed. With large text its words stand below the sign and the button to close it.
+  A field that the browser refuses in a closed section opens the section (`openSection.ts`, one call in
+  `Dropdown.svelte`). The two amounts in the cost of a control take cents.
 - Charts from 1024 px on: rings, legends, labels and titles each get room of their own, and the figure in a ring
   fits its hole (`chartRoom.ts`). Long names break or are shortened. A phone keeps the rules of patch 1.
   Below 1280 px `echartsTheme.ts` moves only a ring that has no such room of its own.
@@ -332,7 +337,8 @@ The number before a file is its count of upstream commits from 21 September 2026
   last part of `large-text.css` makes room in it. The widgets of a dashboard stand below each other there, the results
   of the search and the calendar look as in a narrow window, and the report of the applicability scrolls sideways.
   In flash mode the box to jump to an item ends inside the window with every text size. In a low window, and
-  on a phone with large text, it stands at the lower edge of the window (`jumpBox.css`).
+  on a phone with large text, it stands at the lower edge of the window (`jumpBox.css`). When it would cover
+  the button that opened it, the page scrolls, and in a very low window the box is lower (`jumpBox.ts`).
   In a window with 64 rem or more these rules do nothing. At normal size they do one thing: charts of an audit
   stand below each other under 640 px. The control plan becomes a card for each task, with its periods
   below the name; its cells carry their names in `data-label`. This table and the one of the risk levels
@@ -344,8 +350,11 @@ The number before a file is its count of upstream commits from 21 September 2026
   (`chartText.ts`, called by `echartsTheme.ts`). In a treemap they stay at 12 px, and all names stand
   as text below it (`chartNames.ts`).
   The rings of the applied controls show a name only where it fits, and all names and numbers stand as text
-  below them (`controlRings.ts`, `ControlRingsList.svelte`). The names around a radar get the width beside
-  the circle; without room for them the drawing has numbers and the names stand below it (`radarRoom.ts`).
+  below them (`controlRings.ts`, `ControlRingsList.svelte`), on a tablet held sideways too. In a flow chart
+  each column gets the room for its names, and what they all begin with stands once above it (`flowRoom.ts`);
+  with large text all names stand below it too.
+  The names around a radar get the width beside the circle; without room for them the drawing has numbers
+  and the names stand below it (`radarRoom.ts`).
 - Wide windows, from 1024 px on: a table that is wider than its box keeps the buttons of a row in sight,
   and no column is cut in two where they begin (`pinnedEdge.ts`, one call in `ModelTable.svelte`),
   neither before nor after scrolling to the side (a finger: `access.css`, everything else: the same script),
@@ -371,6 +380,10 @@ The number before a file is its count of upstream commits from 21 September 2026
   Whoever may not change a record is led from its edit page to the record as well (`mayEdit.ts`). It asks for
   the same right as the Edit button, and for roles it asks the server whether it takes changes. For entities and
   terms `DetailView.svelte` showed the button without that right.
+  A record of a library, with an `urn`, has no form for anybody, and neither has a kind of record without fields
+  in `schemas.ts`, such as the library labels. The two pages of a user for the password and the second factor ask for
+  the right to change users. While the server fails (429, or 500 and more) an edit page is an error with that
+  number, because nobody knows then whether the record may be changed.
   Texts: `forkNotForEditing` and `forkAssistantOff`.
   A message on the way to such a page shows also when the address was opened directly: two layouts read it,
   and the second one wiped it out (`(internal)/+layout.server.ts`).
@@ -387,6 +400,17 @@ The number before a file is its count of upstream commits from 21 September 2026
 - `loadDetail` itself waits for the layouts above when the server refuses a record (`load.ts`, one line). A link
   inside the app does not load them, so an ended session showed Error 401. Now they lead to the sign-in, which
   leads back, or to the second factor.
+- After a session has ended a table showed "Error Loading Data". `leadToSignIn` (`signInAgain.ts`, two lines in
+  `handler.ts`) asks a page that needs a session, and leads to the sign-in and back. A form with unsaved entries
+  asks first, and while the session lasts nothing is loaded again. Many small notes do not ask by themselves, so
+  `askForTypedText` (one call in `src/routes/+layout.svelte`) asks when any field holds something that was typed
+  and is no search and no filter (`typed.ts`). It knows only this way out of a page, and one answer counts for
+  every part that asks.
+- A file that is opened by its address has no layout, so `signInForFile.ts` leads to the sign-in for every address
+  of the app that has no page. It is a named exception: `hooks.server.ts` has 13 upstream commits, and this is an
+  import and one word there. It does so only for an address that is opened in a window, and only when the server
+  says that the session has ended. A program and a call of a page keep the number they got. After the sign-in
+  comes the page of the record or the list, because a browser only saves most files.
 - Six addresses that hand on a file or data answered 500 for a missing record, and answer 404 now
   (`refusedPart.ts`). For a file the server says 403 when there is no such evidence, and for suggested controls it
   fails. Then the record itself is asked for, so a hidden one and a missing one get the same answer. 401 and 403
@@ -405,7 +429,8 @@ The number before a file is its count of upstream commits from 21 September 2026
   colour name from upstream that is missing there keeps upstream's shade. A few edges and one counter
   change in dark mode only.
 - A pop-up closes on a press beside it only when the finger came down there. A list that closes at the
-  touch makes the pop-up shorter, and the tap would end beside it.
+  touch makes the pop-up shorter, and the tap would end beside it. When its page is gone it closes without a
+  movement, because Safari can hold that for seconds (`Modal.svelte`).
 - The focus stays in its field when the element that had it disappears: the tree of domains closes, or a chosen
   value is removed (`keepPlace.ts`, one more call in `Form.svelte`; in a dialog `keepFocus.ts` calls it). Before, a
   dialog went to its first field, and a list there opened over the others. `keepPlace.svelte.test.ts` says when
@@ -439,6 +464,7 @@ The number before a file is its count of upstream commits from 21 September 2026
  55  frontend/src/lib/utils/schemas.ts
  47  frontend/src/lib/utils/table.ts
  14  frontend/src/lib/utils/param-keys.ts
+ 13  frontend/src/hooks.server.ts
  12  frontend/src/lib/utils/constants.ts
  12  frontend/src/routes/(app)/(third-party)/auditee-assessments/[id=uuid]/+page.svelte
   9  frontend/src/lib/utils/helpers.ts
@@ -446,6 +472,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   7  frontend/src/lib/utils/actions.ts
   6  frontend/src/routes/(app)/(internal)/incidents/[id=uuid]/+page.svelte
   5  frontend/src/lib/utils/load.ts
+  5  frontend/src/lib/components/ModelTable/handler.ts
   5  frontend/src/lib/components/Forms/AutocompleteSelect.svelte
   5  frontend/src/lib/components/Forms/ModelForm/TaskTemplateForm.svelte
   5  frontend/src/routes/(app)/(internal)/frameworks/[id=uuid]/report/ReportView.svelte
@@ -497,6 +524,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/lib/components/Forms/TextArea.svelte
   1  frontend/src/lib/components/Modals/Modal.svelte
   1  frontend/src/lib/components/Modals/PromptConfirmModal.svelte
+  1  frontend/src/lib/components/Dropdown/Dropdown.svelte
   1  frontend/src/lib/components/ModelTable/RowCount.svelte
   1  frontend/src/lib/components/ModelTable/field/LibraryActions.svelte
   1  frontend/src/lib/components/RespondentShell/RespondentShell.svelte
@@ -546,14 +574,15 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 6. No lost work
 
-- State: made, 6 files here. Smaller hunks for it are in `DocumentEditor.svelte` and
+- State: made, 7 files here. Smaller hunks for it are in `DocumentEditor.svelte` and
   `table-mode/+page.svelte` (patch 1), and in the questionnaire page and `Question.svelte` (patch 5). The work itself stands in
   `frontend/src/lib/fork/work`. Texts: `forkWork...`.
   It breaks the first two rules: the questionnaire page has 12 upstream commits, four files here have 3 to 5,
   and the changes are more than two calls.
 - Reason: flash mode, the audit table and the questionnaire show an answer as saved only when the
   server has taken it. The document editor asks before it drops unsaved text, and it can be used on
-  after a failed check. Adding evidence in the audit table sends the evidence only. In flash mode the
+  after a failed check. The page of an incident asks as well before it drops a new entry of the timeline, and
+  the comments ask before they drop one that was not sent: a table on the same page can lead to the sign-in. Adding evidence in the audit table sends the evidence only. In flash mode the
   result can be chosen with the keyboard.
 - Undo: puts the last stored value back without loading the page again, so it works without a connection.
 - Local copy: the unsaved text of a document is kept in the browser, for its writer only. Signing out and
@@ -568,6 +597,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   3  frontend/src/routes/(app)/(third-party)/auditee-assessments/[id=uuid]/+page.server.ts
   2  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/table-mode/+page.server.ts
   1  frontend/src/lib/components/Forms/RadioGroup.svelte
+  1  frontend/src/lib/components/CommentsPanel/CommentsPanel.svelte
 ```
 
 ## 7. Single sign-on
@@ -627,7 +657,7 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 9. Texts in the chosen language
 
-- State: made, 74 files here. Smaller hunks for it are in files of the patches 1 and 5, among them `schemas.ts`,
+- State: made, 80 files here. Smaller hunks for it are in files of the patches 1 and 5, among them `schemas.ts`,
   `AutocompleteSelect.svelte`, `GraphExplorer.svelte`, `DashboardWidgetChart.svelte`, `Inspector.svelte`, the page
   of the asset map and the analytics page. Each hunk only puts a call of `m` in the place of an English
   text. The English wording is the same as before, except for two buttons that showed a code of the
@@ -637,7 +667,9 @@ The number before a file is its count of upstream commits from 21 September 2026
   The words for codes and libraries stand in `frontend/src/lib/fork/screens`: `fieldMessages.ts` (checks of a
   form), `errorWords.ts` (error page), `widgetWords.ts` (units), `selectWords.ts` (select fields), `flowWords.ts` (flow
   charts), `currencyNames.ts` and `tagWords.ts`. With `ownText.ts` a language that has none of these texts keeps the
-  message it had. `titles.ts` names two experiments that had no title.
+  message it had. `titles.ts` names the experiments that had no title, or kept the one of the page before when a
+  link opened them, and the two pages of a DORA report. The report of a framework gets its title from the server.
+  `pilotWords.ts` has the codes and sizes of the experiments with files. `Marked.svelte` shows strong words in a text.
   Texts: `forkMap...`, `forkBoard...`, `forkField...`, `forkError...`, `forkUnit...`, `forkSelect...`, `forkFlow...`,
   `forkLab...`, `forkRace...`, `forkDora...`, `forkBatch...`, `forkReliance...`, `forkTree...`
   and more, all at the top of `en.json` and `fr.json`. After the last of them
@@ -649,8 +681,10 @@ The number before a file is its count of upstream commits from 21 September 2026
   for a wrong link, the units of a chart, labels for screen readers and the error page.
 - The curve of losses (patch 1) names the type of a straight axis as the chart library does, `value`. With
   `linear` the experiment `loss-exceedance` had a script error.
-- Not covered: the experiments `questionnaire-autopilot`, `evidence-multifile`, `calendar-activity`, `ordered-list`
-  and `loss-exceedance`, the messages that the server part of `batch-create` writes, the sample names in
+- The experiments `questionnaire-autopilot` (`forkPilot...`), `evidence-multifile` (`forkMulti...`), `calendar-activity`
+  (`forkHeat...`), `ordered-list` (`forkOrder...`) and `loss-exceedance` (`forkLoss...`) have French texts too.
+  The names of people and files in the samples stay.
+- Not covered: the messages that the server part of `batch-create` writes, the sample names in
   `domain-tree`, the chat, and every text that the server sends.
 - Upstream link: none yet.
 - Ends when: upstream takes these texts from its message files.
@@ -679,6 +713,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   2  frontend/src/routes/(app)/(internal)/experimental/asset-board/GhostNode.svelte
   2  frontend/src/routes/(app)/(internal)/experimental/asset-map/+page.server.ts
   2  frontend/src/routes/(app)/(internal)/experimental/asset-map/AssetMap.svelte
+  2  frontend/src/routes/(app)/(internal)/experimental/questionnaire-autopilot/+page.svelte
   2  frontend/src/routes/(app)/(internal)/operating-modes/[id=uuid]/graph/edges/LogicEdge.svelte
   2  frontend/src/routes/(app)/(internal)/operating-modes/[id=uuid]/graph/nodes/ActionNode.svelte
   2  frontend/src/routes/(app)/(internal)/quantitative-risk-hypotheses/[id=uuid]/+page.svelte
@@ -711,11 +746,16 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/routes/(app)/(internal)/ebios-rm/[id=uuid]/workshop-5/risk-analyses/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/analytics-export/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/asset-map/MapNode.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/calendar-activity/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/control-reliance/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/experimental/control-reliance/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/library-builder/[id=uuid]/framework/preview/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/loss-exceedance/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/mapping/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/experimental/mapping/[id=uuid]/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/ordered-list/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/questionnaire-autopilot/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/experimental/questionnaire-autopilot/[id=uuid]/+page.svelte
   1  frontend/src/routes/(app)/(internal)/frameworks/[id=uuid]/TreeViewItemContent.svelte
   1  frontend/src/routes/(app)/(internal)/loaded-libraries/[id=uuid]/TreeViewItemContent.svelte
   1  frontend/src/routes/(app)/(internal)/quantitative-risk-studies/[id=uuid]/executive-summary/+page.server.ts

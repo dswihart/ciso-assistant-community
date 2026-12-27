@@ -12,8 +12,8 @@ const ASK_SERVER = ['roles'];
 
 /**
  * May this person change this record? It asks what the Edit button asks, so the button and the
- * address of the edit page agree. When that cannot be known the answer is yes: the form opens, and
- * the server decides about the save.
+ * address of the edit page agree. A record of a library has no such button. When that cannot be known
+ * the answer is yes: the form opens, and the server decides about the save.
  * @param object the record, as the edit page has read it for its form
  */
 export async function mayEdit(
@@ -21,6 +21,8 @@ export async function mayEdit(
 	object: Record<string, any>,
 	event: Opened & Pick<RequestEvent, 'fetch' | 'params'>
 ): Promise<boolean> {
+	// It comes from a library, and the server refuses every change.
+	if (object.urn) return false;
 	const user = await event.locals.getUser();
 	const model = getModelInfo(urlModel);
 	if (!user?.domain_permissions || !user.permission_sets || !model?.name) return true;

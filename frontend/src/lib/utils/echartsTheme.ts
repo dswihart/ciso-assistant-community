@@ -1,6 +1,7 @@
 import { browser } from '$app/env';
-import { namesBelow, numbersBelow, radarNames } from '#lib/fork/screens/chartNames.js';
-import { readableLabels } from '#lib/fork/screens/chartText.js';
+import { listBelow, namesBelow, numbersBelow, radarNames } from '#lib/fork/screens/chartNames.js';
+import { labelScale, readableLabels } from '#lib/fork/screens/chartText.js';
+import { flowNames, flowOption } from '#lib/fork/screens/flowRoom.js';
 import { radarRoom } from '#lib/fork/screens/radarRoom.js';
 import { onMatchChange } from './viewport.js';
 
@@ -197,12 +198,14 @@ export function mountThemeAwareChart(
 		chart = echarts.init(container, dark ? 'dark' : null, { ...rendererOpts, ...size });
 		builtWidth = container.clientWidth;
 		if (compact && matches(TABLET_QUERY)) built = namesOption(built, builtWidth);
-		if (compact && isCompactViewport())
-			built = radarOption(
-				readableLabels(compactOption(built)),
-				container,
-				container.clientHeight || heightBefore
-			);
+		if (compact && isCompactViewport()) {
+			const readable = readableLabels(compactOption(built));
+			built = flowOption(readable, builtWidth);
+			// A flow with letters smaller than the text.
+			if (built !== readable && labelScale() > 1 && [built.series].flat()[0]?.label?.fontSize < 16)
+				listBelow(container, flowNames(readable));
+			built = radarOption(built, container, container.clientHeight || heightBefore);
+		}
 		const option = { ...built, backgroundColor: 'transparent' };
 		// A theme-flip re-init must snap straight to the final frame: animating it looks
 		// janky live, and window.print() can capture the chart mid-animation (blank/partial

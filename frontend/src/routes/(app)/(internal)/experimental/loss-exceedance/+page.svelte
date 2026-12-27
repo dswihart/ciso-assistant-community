@@ -1,8 +1,9 @@
 <script lang="ts">
 	import LossExceedanceCurve from '#lib/components/Chart/LossExceedanceCurve.svelte';
 	import { pageTitle } from '#lib/utils/stores.js';
+	import { m } from '#paraglide/messages.js'; // fork
 
-	$pageTitle = 'Loss Exceedance Curve';
+	$pageTitle = m.forkLossName();
 
 	// Realistic Monte Carlo simulation results - Loss Exceedance data
 	// Simulates 10,000 scenarios of cybersecurity incident losses
@@ -43,27 +44,25 @@
 
 <div class="space-y-8 p-6">
 	<div class="text-center">
-		<h1 class="text-3xl font-bold text-surface-950-50 mb-2">Loss Exceedance Curve Analysis</h1>
+		<h1 class="text-3xl font-bold text-surface-950-50 mb-2">{m.forkLossTitle()}</h1>
 		<p class="text-surface-600-400 max-w-3xl mx-auto">
-			Loss Exceedance Curves show the probability that losses will exceed a given amount. These
-			curves are essential for risk quantification and help organizations understand their potential
-			financial exposure to various risk scenarios.
+			{m.forkLossText()}
 		</p>
 	</div>
 
 	<div class="bg-surface-50-950 rounded-lg shadow-lg p-6">
 		<h2 class="text-xl font-semibold mb-4 text-center">
-			Chart Comparison: Full vs Light Rendering
+			{m.forkLossCompare()}
 		</h2>
 
 		<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
 			<!-- Full featured chart -->
 			<div class="space-y-2">
-				<h3 class="font-medium text-center">Full Rendering (Log X, Linear Y, Grids On)</h3>
+				<h3 class="font-medium text-center">{m.forkLossFull()}</h3>
 				<LossExceedanceCurve
 					data={sampleData}
 					name="full-chart"
-					title="Full Feature Chart"
+					title={m.forkLossFullChart()}
 					enableTooltip={true}
 					xAxisScale="log"
 					yAxisScale="linear"
@@ -76,11 +75,11 @@
 
 			<!-- Light chart -->
 			<div class="space-y-2">
-				<h3 class="font-medium text-center">Light Rendering (No Grids, No Tooltip, No Labels)</h3>
+				<h3 class="font-medium text-center">{m.forkLossLight()}</h3>
 				<LossExceedanceCurve
 					data={sampleData}
 					name="light-chart"
-					title="Light Version"
+					title={m.forkLossLightChart()}
 					enableTooltip={false}
 					xAxisScale="log"
 					yAxisScale="linear"
@@ -98,11 +97,11 @@
 		<div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
 			<!-- Linear X scale -->
 			<div class="space-y-2">
-				<h3 class="font-medium text-center">Linear X-Axis Scale</h3>
+				<h3 class="font-medium text-center">{m.forkLossLinear()}</h3>
 				<LossExceedanceCurve
 					data={sampleData}
 					name="linear-x-chart"
-					title="Linear X Scale"
+					title={m.forkLossLinearChart()}
 					enableTooltip={true}
 					xAxisScale="linear"
 					yAxisScale="linear"

@@ -40,6 +40,23 @@ describe('large text', () => {
 		expect(readFileSync(form, 'utf8')).toContain('class="flex flex-col sm:flex-row gap-3"');
 	});
 
+	it('gives the cards of a dashboard and the numbers of a report their room in every window', () => {
+		const wide = css.indexOf('@media screen and (width >= 64rem)');
+		for (const selector of [
+			'main [data-paper-span] > :has(> [data-theme-managed])',
+			'main [data-paper-span] > :has(> .h-full + .text-center)',
+			'main .overflow-x-auto > table.table-fixed.border-collapse.w-full > colgroup > .w-28'
+		]) {
+			expect(css.split(`${selector} {`), selector).toHaveLength(2);
+			expect(css.indexOf(`${selector} {`)).toBeLessThan(wide);
+		}
+		expect(rule('main [data-paper-span] > :has(> [data-theme-managed])')).toContain(
+			'min-height: min('
+		);
+		const card = readFileSync('src/lib/components/Dashboard/DashboardGrid.svelte', 'utf8');
+		expect(card).toMatch(/data-paper-span=[\s\S]*<div class="flex-1 min-h-0">/);
+	});
+
 	it('gives four wide pages the layout of a narrow window, where only the text was enlarged', () => {
 		const wide = css.slice(css.indexOf('@media screen and (width >= 64rem)'));
 		const read = (path: string) => readFileSync(`src/${path}`, 'utf8');

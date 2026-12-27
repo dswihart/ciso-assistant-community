@@ -139,7 +139,8 @@ it.each(pages)('/%s: a record that is gone leads to the list', async (path, load
 });
 
 it.each(pages)('/%s: a failure of the server stays an error', async (path, load, page) => {
-	for (const status of [403, 500, 502]) {
+	// Below an edit page a refusal leads to the record, as for the edit page itself.
+	for (const status of page.startsWith('/edit/') ? [500, 502] : [403, 500, 502]) {
 		const { result } = await open(load, `/${path}/${id}${page}`, () => webPage(status), {
 			parts: () => webPage(status)
 		});
@@ -220,6 +221,12 @@ it('leaves no answer unread, which would end the process', async () => {
 		expect(asked.length).toBeGreaterThan(1);
 		for (const answer of asked) await expect(answer.text()).rejects.toThrow();
 	}
+});
+
+it('the report of a framework brings its title along, before the report itself is there', async () => {
+	const record = () => Response.json({ name: 'ISO 27001' });
+	const { result } = await open(frameworkReport, `/frameworks/${id}/report`, record);
+	expect(result.title).toBe('ISO 27001 · frameworkReport');
 });
 
 it('a mapping with a missing framework is no deleted one', async () => {

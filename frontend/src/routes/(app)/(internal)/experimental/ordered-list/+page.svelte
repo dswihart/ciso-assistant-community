@@ -1,10 +1,11 @@
 <script lang="ts">
 	import OrderedEntryList from '#lib/components/OrderedEntryList.svelte';
+	import { m } from '#paraglide/messages.js'; // fork
 
 	let entries = $state([
-		{ ref_id: 'REF-001', name: 'First Entry' },
-		{ ref_id: 'REF-002', name: 'Second Entry' },
-		{ ref_id: 'REF-003', name: 'Third Entry' }
+		{ ref_id: 'REF-001', name: m.forkOrderFirst() },
+		{ ref_id: 'REF-002', name: m.forkOrderSecond() },
+		{ ref_id: 'REF-003', name: m.forkOrderThird() }
 	]);
 
 	let debugMode = $state(true);
@@ -16,9 +17,9 @@
 
 <div class="container mx-auto p-6 max-w-4xl">
 	<div class="mb-6">
-		<h1 class="text-3xl font-bold mb-2">Ordered Entry List - Test Page</h1>
+		<h1 class="text-3xl font-bold mb-2">{m.forkOrderTitle()}</h1>
 		<p class="text-surface-600-400">
-			Test the drag-and-drop ordered entry list component. Add, reorder, and delete entries.
+			{m.forkOrderText()}
 		</p>
 	</div>
 
@@ -29,7 +30,7 @@
 				bind:checked={debugMode}
 				class="w-4 h-4 text-blue-600 rounded border-surface-300-700 focus:ring-blue-500"
 			/>
-			<span>Enable Debug Mode</span>
+			<span>{m.forkOrderDebug()}</span>
 		</label>
 	</div>
 

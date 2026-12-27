@@ -8,6 +8,7 @@ import { setFlash } from 'sveltekit-flash-message/server';
 import { loadFeatureFlags } from '#lib/feature-flags.js';
 import { logger, installJsonConsole } from '#lib/server/logger.js';
 import { paraglideMiddleware } from '#paraglide/server.js';
+import { signInForFile } from '#lib/fork/screens/signInForFile.js'; // fork
 
 import {
 	sequence,
@@ -315,7 +316,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	});
 };
 
-export const handle: Handle = sequence(noIndex, noStoreForFeApi, handleRequest);
+export const handle: Handle = sequence(noIndex, noStoreForFeApi, signInForFile, handleRequest);
 
 // Replaces SvelteKit's default error logger, which printed every unmatched path
 // as a two-line stderr entry. A 404 on a path that was never a route is not an

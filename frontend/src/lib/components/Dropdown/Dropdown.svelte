@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Accordion } from '@skeletonlabs/skeleton-svelte';
+	import { openForRefused } from '#lib/fork/screens/openSection.js'; // fork
 
 	interface Props {
 		header: string;
@@ -15,6 +16,7 @@
 	let { header, open = false, icon, style, compact = false, children }: Props = $props();
 	let value = $derived([open.toString()]);
 	let content: HTMLDivElement | undefined = $state();
+	$effect(() => content && openForRefused(content, () => (value = ['true']))); // fork
 
 	$effect(() => {
 		if (!content) return;

@@ -3,6 +3,7 @@ import { customFieldFlattener, type CustomFieldDef } from '#lib/utils/customFiel
 import type { urlModel } from '#lib/utils/types.js';
 import type { State } from '@vincjo/datatables/remote';
 import type { TableSource } from './types';
+import { leadToSignIn } from '#lib/fork/screens/signInAgain.js'; // fork
 
 export interface LoadTableDataParams {
 	state: State;
@@ -35,6 +36,7 @@ export const loadTableData = async ({
 	let response;
 	try {
 		const res = await fetch(url.toString());
+		if (res.status === 401 && (await leadToSignIn())) return []; // fork
 		if (!res.ok) throw new Error(`Failed to load ${URLModel}: ${res.status}`);
 		response = await res.json();
 	} catch (error) {

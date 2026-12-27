@@ -4,6 +4,7 @@
  * The look of the list and the height of the drawing beside it are in large-text.css.
  *
  * A radar has a list when there is no room for its names (radarRoom.ts). Then numbers stand in the drawing.
+ * So has a flow whose names are smaller than the text (flowRoom.ts).
  */
 
 /** The parts of ECharts that are used here. */
@@ -39,11 +40,18 @@ export function radarNames(option: Option, radar: any): [string, number?][] {
 }
 
 /** Puts the names after a radar that has the numbers 1, 2, 3 around its circle. */
-export function numbersBelow(container: HTMLElement, names: [string, number?][]): void {
+export const numbersBelow = (container: HTMLElement, names: [string, number?][]): void =>
+	listBelow(
+		container,
+		names.map(([name, value], i) => [`${i + 1}. ${name}`, value])
+	);
+
+/** Puts names after a drawing that keeps its height. */
+export function listBelow(container: HTMLElement, names: [string, number?][]): void {
 	const list = document.createElement('ul');
 	list.dataset.radarNames = '';
 	list.className = 'hidden';
-	names.forEach(([name, value], i) => add(list, `${i + 1}. ${name} `, value));
+	for (const [name, value] of names) add(list, `${name} `, value);
 	container.after(list);
 }
 

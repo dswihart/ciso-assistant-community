@@ -1,12 +1,16 @@
 import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { m } from '#paraglide/messages.js'; // fork
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 export const load = (async (event) => {
 	const { fetch, params, url } = event;
 	// fork: the report below comes later, when this can no longer lead to the list.
-	await recordToShow(await fetch(`${BASE_API_URL}/frameworks/${params.id}/`), event);
+	const { name } = await recordToShow(
+		await fetch(`${BASE_API_URL}/frameworks/${params.id}/`),
+		event
+	);
 	const ig = url.searchParams.get('implementation_group');
 	const campaign = url.searchParams.get('campaign');
 	const statuses = url.searchParams.get('statuses');
@@ -25,5 +29,8 @@ export const load = (async (event) => {
 		return res.json();
 	});
 
-	return { stream: { report: reportPromise } };
+	return {
+		title: `${name} · ${m.frameworkReport()}`, // fork: the words of its path line
+		stream: { report: reportPromise }
+	};
 }) satisfies PageServerLoad;

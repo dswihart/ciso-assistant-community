@@ -832,4 +832,21 @@
 		flex-wrap: nowrap;
 		min-width: 0;
 	}
+	/* On a phone with large text a long name would make the field as high as the window. */
+	@media screen and (width < 40rem) {
+		:global(:root[data-text='large']) .picker :global(div.multiselect > ul.selected > li) {
+			flex-wrap: nowrap;
+			padding-block: 0;
+			font-size: 0.75rem;
+			line-height: 1.25;
+		}
+		:global(:root[data-text='large']) .picker :global(ul.selected > li > span) {
+			flex: 1;
+			min-width: 0;
+		}
+		/* Who publishes it stands in the list. */
+		:global(:root[data-text='large']) .picker :global(ul.selected > li > span > .text-xs) {
+			display: none;
+		}
+	}
 </style>

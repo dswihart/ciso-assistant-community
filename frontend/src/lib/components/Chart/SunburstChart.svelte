@@ -3,7 +3,13 @@
 	import { onMount } from 'svelte';
 
 	import ControlRingsList from '#lib/fork/screens/ControlRingsList.svelte';
-	import { RINGS, withRingLabels } from '#lib/fork/screens/controlRings.js';
+	import {
+		RINGS,
+		ringsListed,
+		withRingLabels,
+		withRingNames
+	} from '#lib/fork/screens/controlRings.js';
+	import { LABEL, labelScale } from '#lib/fork/screens/chartText.js';
 	import { isCompactViewport, mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
 	import { m } from '#paraglide/messages.js';
 
@@ -101,7 +107,7 @@
 					},
 					series: {
 						type: 'sunburst',
-						data: translatedData,
+						data: withRingNames(translatedData),
 						radius: [0, '95%'],
 						center: ['50%', '50%'],
 						sort: undefined,
@@ -201,13 +207,15 @@
 					}
 				};
 
-				if (isCompactViewport()) {
+				if (ringsListed()) {
 					const radius = Math.min(el.clientWidth, el.clientHeight) / 2;
 					option.series.data = withRingLabels(translatedData, radius);
 					// The first level is the root. Each part says itself how wide it has to be for its name.
 					option.series.levels = option.series.levels.map((level, i) => {
 						const { minAngle: _, ...label } = level.label as Record<string, unknown>;
 						const edges = RINGS[i - 1]?.map((share) => `${share * 100}%`);
+						// On a phone echartsTheme.ts makes the names larger with the text.
+						label.fontSize = isCompactViewport() ? LABEL : Math.round(LABEL * labelScale());
 						return edges ? { ...level, r0: edges[0], r: edges[1], label } : level;
 					}) as typeof option.series.levels;
 				}

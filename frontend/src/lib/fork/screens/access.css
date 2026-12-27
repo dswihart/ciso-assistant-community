@@ -529,6 +529,24 @@ main .sticky.bg-surface-50-950\/95.backdrop-blur {
 [data-sonner-toaster][data-x-position='center'] {
 	--width: min(100vw - 2rem, 26rem) !important;
 }
+/* With large text the words get the whole width, below the sign and the button that closes it. Beside
+   them they were a narrow column that broke words. */
+[data-text='large'] [data-testid='toast'] {
+	flex-wrap: wrap;
+	justify-content: space-between;
+	width: min(100vw - 32px, 26rem);
+	padding-inline: 12px;
+	& > p {
+		order: 1;
+		flex: 1 0 100%;
+	}
+	& > p ~ button:not(:last-child) {
+		order: 2;
+	}
+}
+[data-text='large'] [data-sonner-toaster][data-x-position='center'] {
+	--width: min(100vw - 32px, 26rem) !important;
+}
 
 /* A switch that is off: its edge can be seen on every surface. */
 [data-scope='switch'][data-part='control'][data-state='unchecked'] {

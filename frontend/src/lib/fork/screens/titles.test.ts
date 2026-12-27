@@ -42,6 +42,30 @@ it('names the pages that open from a button of a list', () => {
 	]);
 });
 
+it('names the pages that kept the title of the page before', () => {
+	const titles = [
+		'experimental/loss-exceedance',
+		'experimental/calendar-activity',
+		'experimental/ordered-list',
+		'experimental/evidence-multifile',
+		'experimental/questionnaire-autopilot',
+		'dora-incident-reports/new',
+		'dora-incident-reports/[id=uuid]'
+	].map((page) => titleOf(`${inside}/${page}`, {}));
+	expect(titles).toEqual([
+		'Loss Exceedance Curve',
+		'Calendar Activity Heatmap',
+		'Ordered Entry List - Test Page',
+		'Multi-file evidence (prototype)',
+		'Questionnaire Autopilot',
+		'Add DORA incident report',
+		'DORA incident report'
+	]);
+	const run = `${inside}/experimental/questionnaire-autopilot/[id=uuid]`;
+	expect(titleOf(run, { run: { title: 'Acme', filename: 'a.xlsx' } })).toBe('Acme');
+	expect(titleOf(run, { run: { title: '', filename: 'a.xlsx' } })).toBe('a.xlsx');
+});
+
 it('leaves all other pages alone', () => {
 	expect(titleOf(analysis, { bia: { name: 'x' } })).toBeUndefined();
 	expect(titleOf(null, {})).toBeUndefined();

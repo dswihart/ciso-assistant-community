@@ -91,6 +91,16 @@ describe('a table that is wider than its box', () => {
 		await vi.waitFor(() => expect(table.style.getPropertyValue('--cell-side')).toBe('6px'));
 	});
 
+	it('does not wait for the next frame, which Safari can hold back while a page opens', async () => {
+		vi.stubGlobal('requestAnimationFrame', () => 1);
+		build(368, 'sticky');
+		const table = document.querySelector('table')!;
+		table.style.removeProperty('--cell-side');
+		table.append(document.createElement('tbody'));
+		await Promise.resolve();
+		expect(table.style.getPropertyValue('--cell-side')).toBe('6px');
+	});
+
 	it('ends a column where the buttons begin, and stays so when it looks again', () => {
 		expect(build(368, 'sticky')).toBe('6px');
 	});

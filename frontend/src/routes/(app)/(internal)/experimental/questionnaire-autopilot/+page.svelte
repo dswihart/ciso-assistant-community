@@ -14,6 +14,8 @@
 	import * as m from '#paraglide/messages.js';
 	import FolderTreeSelect from '#lib/components/Forms/FolderTreeSelect.svelte';
 	import type { PageData } from './$types';
+	import Marked from '#lib/fork/screens/Marked.svelte'; // fork
+	import { runState, sizeText } from '#lib/fork/screens/pilotWords.js'; // fork
 
 	const modalStore = getModalStore();
 
@@ -24,7 +26,7 @@
 
 	let { data, form }: Props = $props();
 
-	$pageTitle = 'Questionnaire Autopilot';
+	$pageTitle = m.forkLabAutopilot();
 
 	// chat_mode is only present in featureflags when ENABLE_CHAT=true at the
 	// backend AND an admin has turned it on in global settings. Either gate
@@ -99,20 +101,9 @@
 		selectedFile = file;
 	}
 
-	function formatBytes(n: number): string {
-		if (n < 1024) return `${n} B`;
-		if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-		return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-	}
-
 	async function deleteRun(run: { id: string; title: string; filename: string }) {
-		const label = run.title || run.filename || 'this run';
-		if (
-			!(await confirmModal(
-				modalStore,
-				`Delete "${label}"? This removes the questionnaire, its extracted questions, and any agent runs / proposals attached to it.`
-			))
-		) {
+		const label = run.title || run.filename || m.forkPilotThisRun();
+		if (!(await confirmModal(modalStore, m.forkPilotDeleteAsk({ name: label })))) {
 			return;
 		}
 		deletingId = run.id;
@@ -121,11 +112,11 @@
 				method: 'DELETE'
 			});
 			if (res.status === 204 || res.ok) {
-				toast.trigger({ message: `Deleted "${label}".` });
+				toast.trigger({ message: m.forkPilotDeleted({ name: label }) });
 				await refreshAll();
 			} else {
 				const data = await res.json().catch(() => ({}));
-				toast.trigger({ message: data.detail || 'Failed to delete the run.' });
+				toast.trigger({ message: data.detail || m.forkPilotDeleteFailed() });
 			}
 		} finally {
 			deletingId = null;
@@ -150,15 +141,13 @@
 {#if !chatEnabled}
 	<div class="bg-surface-50-950 shadow-sm py-6 px-6 card max-w-2xl border-l-4 border-amber-400">
 		<h4 class="h4 font-bold">
-			<i class="fa-solid fa-robot mr-2 text-amber-600"></i>AI chat is required
+			<i class="fa-solid fa-robot mr-2 text-amber-600"></i>{m.forkPilotChatNeeded()}
 		</h4>
 		<p class="text-sm text-surface-700-300 mt-2">
-			Questionnaire Autopilot uses the same LLM and retrieval pipeline as AI Chat. It's currently
-			disabled on this deployment.
+			{m.forkPilotChatOff()}
 		</p>
 		<p class="text-xs text-surface-600-400 mt-2">
-			Ask an administrator to enable <code class="font-mono">ENABLE_CHAT</code> on the backend and
-			turn on the <em>chat mode</em> feature flag in Settings.
+			<Marked text={m.forkPilotChatAsk()} />
 		</p>
 	</div>
 {:else}
@@ -166,14 +155,13 @@
 		<div class="col-span-2 bg-surface-50-950 shadow-sm py-4 px-6 space-y-4 card">
 			<div>
 				<h4 class="h4 font-bold">
-					<i class="fa-solid fa-file-import mr-2"></i>Questionnaire Autopilot
+					<i class="fa-solid fa-file-import mr-2"></i>{m.forkLabAutopilot()}
 				</h4>
 				<p class="text-sm text-surface-600-400 mt-1">
-					Upload a customer security questionnaire (.xlsx) and scope it to a domain. Once parsed,
-					you'll review the detected sheet/columns before any prefill happens.
+					{m.forkPilotIntro()}
 				</p>
 				<p class="text-xs text-surface-600-400 mt-1">
-					Experimental — no LLM prefill yet, just upload + parse + column mapping.
+					{m.forkPilotExperimental()}
 				</p>
 			</div>
 
@@ -199,14 +187,13 @@
 					/>
 					<input type="hidden" name="folder" value={selectedFolderId} />
 					<p class="text-xs text-surface-600-400 mt-1">
-						The agent will look up applied controls, evidences, and existing assessments inside this
-						domain when answering questions.
+						{m.forkPilotDomainHelp()}
 					</p>
 				</div>
 
 				<div class="rounded-lg p-4 border-2 border-blue-500">
 					<label for="title" class="block text-sm font-medium text-surface-900-100">
-						Title (optional)
+						{m.forkPilotTitle()}
 					</label>
 					<input
 						id="title"
@@ -214,14 +201,14 @@
 						type="text"
 						bind:value={title}
 						maxlength="200"
-						placeholder="e.g. Acme Corp — Vendor Security Review Q2"
+						placeholder={m.forkPilotTitleExample()}
 						class="mt-1.5 w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 					/>
 				</div>
 
 				<div>
 					<label for="file" class="block text-sm font-medium text-surface-900-100 mb-1.5">
-						Questionnaire file (.xlsx) *
+						{m.forkPilotFile()}
 					</label>
 					<label
 						for="file"
@@ -243,14 +230,13 @@
 									{selectedFile.name}
 								</div>
 								<div class="text-xs text-surface-600-400 mt-0.5">
-									{formatBytes(selectedFile.size)} · click to change or
+									{sizeText(selectedFile.size)} · {m.forkPilotFileChange()}
 									<button
 										type="button"
 										onclick={clearSelectedFile}
 										class="text-red-600 hover:text-red-700 underline"
+										>{m.forkPilotFileRemove()}</button
 									>
-										remove
-									</button>
 								</div>
 							</div>
 						{:else}
@@ -260,9 +246,9 @@
 							></i>
 							<div class="text-center">
 								<div class="text-sm font-medium text-surface-700-300">
-									{isDraggingOver ? 'Drop the file here' : 'Click to choose a file or drop it here'}
+									{isDraggingOver ? m.forkPilotDrop() : m.forkPilotChoose()}
 								</div>
-								<div class="text-xs text-surface-600-400 mt-0.5">.xlsx only</div>
+								<div class="text-xs text-surface-600-400 mt-0.5">{m.forkPilotOnlyXlsx()}</div>
 							</div>
 						{/if}
 						<input
@@ -281,24 +267,22 @@
 				<div class="flex gap-2">
 					<button type="submit" class="btn preset-filled" disabled={submitting}>
 						<i class="fa-solid fa-upload mr-2"></i>
-						{submitting ? 'Uploading…' : 'Upload & parse'}
+						{submitting ? m.forkPilotUploading() : m.forkPilotUpload()}
 					</button>
 					<button
 						type="button"
 						class="btn"
 						onclick={() => goto('/experimental')}
-						disabled={submitting}
+						disabled={submitting}>{m.cancel()}</button
 					>
-						Cancel
-					</button>
 				</div>
 			</form>
 		</div>
 
 		<div class="col-span-1 p-4">
-			<h5 class="font-semibold mb-2 text-sm">Recent runs</h5>
+			<h5 class="font-semibold mb-2 text-sm">{m.forkPilotRecent()}</h5>
 			{#if data.runs.length === 0}
-				<p class="text-sm text-surface-600-400">No runs yet. Upload a questionnaire to start.</p>
+				<p class="text-sm text-surface-600-400">{m.forkPilotNoRuns()}</p>
 			{:else}
 				<div class="space-y-2">
 					{#each data.runs as run}
@@ -311,8 +295,8 @@
 										{run.title || run.filename}
 									</div>
 									<span class="text-xs px-2 py-0.5 rounded {statusBadge(run.status)}">
-										{run.status}
-									</span>
+										{runState(run.status)}</span
+									>
 								</div>
 								{#if run.title && run.filename && run.title !== run.filename}
 									<div class="text-xs text-surface-600-400 mt-0.5 truncate" title={run.filename}>
@@ -329,8 +313,8 @@
 							<button
 								type="button"
 								class="absolute top-2 right-2 text-surface-400 hover:text-red-600 transition-colors disabled:opacity-50"
-								title="Delete this run"
-								aria-label="Delete this run"
+								title={m.forkPilotDelete()}
+								aria-label={m.forkPilotDelete()}
 								disabled={deletingId === run.id}
 								onclick={() => deleteRun(run)}
 							>

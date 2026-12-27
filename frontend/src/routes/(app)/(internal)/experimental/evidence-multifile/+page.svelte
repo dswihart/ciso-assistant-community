@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { pageTitle } from '#lib/utils/stores.js';
+	import { m } from '#paraglide/messages.js'; // fork
+	import { getLocale } from '#paraglide/runtime.js'; // fork
+	import Marked from '#lib/fork/screens/Marked.svelte'; // fork
+	import { sizeText as fmtSize } from '#lib/fork/screens/pilotWords.js'; // fork
 
-	$pageTitle = 'Multi-file evidence (prototype)';
+	$pageTitle = m.forkMultiTitle();
 
 	type FileEntry = {
 		name: string;
@@ -25,13 +29,6 @@
 		files: FileEntry[];
 	};
 
-	const fmtSize = (n: number) =>
-		n < 1024
-			? `${n} B`
-			: n < 1024 * 1024
-				? `${(n / 1024).toFixed(1)} KB`
-				: `${(n / 1024 / 1024).toFixed(1)} MB`;
-
 	const short = (h: string) => `${h.slice(0, 6)}…${h.slice(-4)}`;
 
 	const totalSize = (files: FileEntry[]) => files.reduce((s, f) => s + f.size, 0);
@@ -44,10 +41,10 @@
 	};
 
 	const evidence = {
-		name: 'Q1 2026 Access Review',
+		name: m.forkMultiBundleName(),
 		owner: 'Alice Martin',
 		expiry: '2026-06-30',
-		labels: ['SOC2', 'Annual', 'IAM']
+		labels: ['SOC2', m.forkMultiLabelAnnual(), 'IAM']
 	};
 
 	const revisions: Revision[] = [
@@ -58,8 +55,8 @@
 			status: 'approved',
 			reviewedAt: '2026-01-15',
 			reviewedBy: 'Carla Reyes',
-			reviewComment: 'Looks good for an initial baseline.',
-			observation: 'Initial submission for Q1 access review.',
+			reviewComment: m.forkMultiReviewFirst(),
+			observation: m.forkMultiNoteFirst(),
 			files: [
 				{
 					name: 'access-review-summary.pdf',
@@ -82,9 +79,8 @@
 			status: 'rejected',
 			reviewedAt: '2026-02-18',
 			reviewedBy: 'Carla Reyes',
-			reviewComment:
-				'Narrative DOCX is unsigned and not auditable. Please replace with the raw ticket export.',
-			observation: 'Added draft remediation plan; auditor wanted a narrative document.',
+			reviewComment: m.forkMultiReviewSecond(),
+			observation: m.forkMultiNoteSecond(),
 			files: [
 				{
 					name: 'access-review-summary.pdf',
@@ -113,8 +109,8 @@
 			status: 'approved',
 			reviewedAt: '2026-03-22',
 			reviewedBy: 'Carla Reyes',
-			reviewComment: 'Ticket export covers the audit period. Approved.',
-			observation: 'Replaced draft narrative with the ticket export auditor requested.',
+			reviewComment: m.forkMultiReviewThird(),
+			observation: m.forkMultiNoteThird(),
 			files: [
 				{
 					name: 'access-review-summary.pdf',
@@ -141,8 +137,7 @@
 			uploadedAt: '2026-04-15',
 			uploadedBy: 'Alice Martin',
 			status: 'in_review',
-			observation:
-				'Added remediation log for 3 stale accounts found during review. Refreshed user list with end-of-quarter snapshot.',
+			observation: m.forkMultiNoteFourth(),
 			link: 'https://confluence.example.com/x/access-review-q1',
 			files: [
 				{
@@ -228,10 +223,10 @@
 	};
 
 	const stateLabel: Record<DiffRow['state'], string> = {
-		added: 'new',
-		replaced: 'replaced',
-		removed: 'removed',
-		unchanged: 'unchanged'
+		added: m.forkMultiStateNew(),
+		replaced: m.forkMultiStateReplaced(),
+		removed: m.forkMultiStateRemoved(),
+		unchanged: m.forkMultiStateUnchanged()
 	};
 
 	const stateGlyph: Record<DiffRow['state'], string> = {
@@ -248,11 +243,17 @@
 		rejected: 'bg-red-100 text-red-800 border-red-300'
 	};
 	const statusLabel: Record<RevStatus, string> = {
-		draft: 'Draft',
-		in_review: 'In review',
-		approved: 'Approved',
-		rejected: 'Rejected'
+		draft: m.draft(),
+		in_review: m.quickFormInReviewStatus(),
+		approved: m.reviewStatusApproved(),
+		rejected: m.reviewStatusRejected()
 	};
+	const reviewed = (rev: Revision) =>
+		m.forkMultiReviewed({
+			status: statusLabel[rev.status],
+			name: rev.reviewedBy ?? '',
+			date: rev.reviewedAt ?? ''
+		});
 	const statusIcon: Record<RevStatus, string> = {
 		draft: 'fa-pencil',
 		in_review: 'fa-hourglass-half',
@@ -325,9 +326,7 @@
 			hash: 'cc55dd66cc55dd66cc55dd66cc55dd66cc55dd66cc55dd66cc55dd66cc55dd66'
 		}
 	]);
-	let draftObservation = $state(
-		'Replaced user list with end-of-quarter snapshot; removed superseded remediation log; added Q2 incident follow-up.'
-	);
+	let draftObservation = $state(m.forkMultiNoteDraft());
 
 	// Client-side hashing (Web Crypto) — what enables true wire-level dedup.
 	let fileInput: HTMLInputElement | null = $state(null);
@@ -448,8 +447,7 @@
 	<!-- Disclaimer -->
 	<div class="rounded border border-amber-300 bg-amber-50 px-4 py-2 text-amber-900 text-sm">
 		<i class="fa-solid fa-flask mr-2"></i>
-		UX prototype. Static fake data, no backend. The point is to feel out the
-		<strong>history & diff</strong> interaction before committing to the data model refactor.
+		<Marked text={m.forkMultiNotice()} />
 	</div>
 
 	<!-- Admin / instance setting strip -->
@@ -458,12 +456,12 @@
 	>
 		<div class="flex items-center gap-2">
 			<i class="fa-solid fa-shield-halved text-amber-400"></i>
-			<span class="text-xs uppercase tracking-wide text-slate-300">Instance setting</span>
-			<span>Require review on new revisions</span>
+			<span class="text-xs uppercase tracking-wide text-slate-300">{m.forkMultiSetting()}</span>
+			<span>{m.forkMultiRequireReview()}</span>
 		</div>
 		<label class="inline-flex items-center gap-2 cursor-pointer">
 			<span class="text-xs text-slate-300">
-				{instanceRequiresReview ? 'Audit-strict' : 'Lightweight (default)'}
+				{instanceRequiresReview ? m.forkMultiStrict() : m.forkMultiLight()}
 			</span>
 			<input
 				type="checkbox"
@@ -477,10 +475,7 @@
 		</label>
 	</div>
 	<div class="text-xs text-surface-600-400 -mt-4 px-1">
-		Set once by the admin, applies to all evidences. <strong>Lightweight</strong>: every new
-		revision is recorded as <em>approved</em> with the uploader as their own reviewer — no friction
-		added to the simple "refresh once a year" case. <strong>Audit-strict</strong>: new revisions
-		land as <em>in_review</em> and need explicit Approve / Reject. Toggle to see both demos below react.
+		<Marked text={m.forkMultiSettingText()} />
 	</div>
 
 	<!-- ───── SIMPLE CASE DEMO ───── -->
@@ -488,17 +483,17 @@
 		<header class="flex items-center justify-between">
 			<div>
 				<div class="text-xs uppercase tracking-wide text-surface-600-400">
-					Simple case — single-file evidence
+					{m.forkMultiSimple()}
 				</div>
-				<h2 class="font-semibold">Annual Privacy Policy</h2>
+				<h2 class="font-semibold">{m.forkMultiSimpleName()}</h2>
 				<div class="mt-1 flex flex-wrap gap-2 text-xs">
 					<span class="px-2 py-0.5 rounded bg-surface-100-900">
-						<i class="fa-solid fa-user mr-1"></i>Dana Lopez
+						<i class="fa-solid fa-user mr-1"></i>{'Dana Lopez'}
 					</span>
 					<span class="px-2 py-0.5 rounded bg-surface-100-900">
-						<i class="fa-solid fa-calendar mr-1"></i>expires 2027-01-15
+						<i class="fa-solid fa-calendar mr-1"></i>{m.forkMultiExpires({ date: '2027-01-15' })}
 					</span>
-					<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700">Policy</span>
+					<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700">{m.policy()}</span>
 				</div>
 			</div>
 			<div class="text-right text-sm">
@@ -515,7 +510,11 @@
 						{instanceRequiresReview ? statusLabel.in_review : statusLabel.approved}
 					</span>
 				</div>
-				<div class="text-xs text-surface-600-400">1 file · 0.4 MB</div>
+				<div class="text-xs text-surface-600-400">
+					{m.forkMultiFile({
+						size: m.forkLabMegabytes({ size: (0.4).toLocaleString(getLocale()) })
+					})}
+				</div>
 			</div>
 		</header>
 
@@ -523,9 +522,11 @@
 			<div class="px-3 py-2 flex items-center gap-2">
 				<i class="fa-solid fa-file text-surface-500"></i>
 				<span class="flex-1 truncate">privacy-policy-2026.pdf</span>
-				<span class="text-xs text-surface-600-400 tabular-nums">412 KB</span>
+				<span class="text-xs text-surface-600-400 tabular-nums"
+					>{m.forkLabKilobytes({ size: 412 })}</span
+				>
 				<span class="text-xs font-mono text-surface-500">8a3c…f201</span>
-				<button class="text-surface-600-400 hover:text-blue-600" title="Download">
+				<button class="text-surface-600-400 hover:text-blue-600" title={m.download()}>
 					<i class="fa-solid fa-download"></i>
 				</button>
 			</div>
@@ -533,51 +534,50 @@
 
 		<div class="flex items-center justify-between">
 			<div class="text-xs text-surface-600-400 italic">
-				1-file evidence: <strong>no inherit/replace dialog</strong>. Clicking
-				<em>Upload new revision</em>
-				opens the file picker directly. Same 2 clicks as today.
+				<Marked text={m.forkMultiSimpleHelp()} />
 				{#if instanceRequiresReview}
-					New revision will land as <em>in_review</em>.
+					<Marked text={m.forkMultiWillReview()} />
 				{:else}
-					New revision auto-approves on upload.
+					{m.forkMultiWillApprove()}
 				{/if}
 			</div>
 			<button class="px-3 py-1.5 rounded bg-blue-600 dark:bg-blue-700 text-white text-sm">
-				<i class="fa-solid fa-cloud-arrow-up mr-1"></i>Upload new revision
+				<i class="fa-solid fa-cloud-arrow-up mr-1"></i>{m.forkMultiUpload()}
 			</button>
 		</div>
 	</section>
 
 	<!-- ───── BUNDLE CASE DEMO ───── -->
 	<div class="text-xs uppercase tracking-wide text-surface-600-400 pt-2 border-t">
-		Bundle case — multi-file evidence
+		{m.forkMultiBundle()}
 	</div>
 
 	<!-- Evidence header -->
 	<header class="border rounded-lg p-4 bg-surface-50-950">
 		<div class="flex items-start justify-between gap-4">
 			<div>
-				<div class="text-xs uppercase tracking-wide text-surface-600-400">Evidence</div>
+				<div class="text-xs uppercase tracking-wide text-surface-600-400">{m.evidence()}</div>
 				<h1 class="text-xl font-semibold">{evidence.name}</h1>
 				<div class="mt-2 flex flex-wrap gap-2 text-xs">
 					<span class="px-2 py-0.5 rounded bg-surface-100-900">
 						<i class="fa-solid fa-user mr-1"></i>{evidence.owner}
 					</span>
 					<span class="px-2 py-0.5 rounded bg-surface-100-900">
-						<i class="fa-solid fa-calendar mr-1"></i>expires {evidence.expiry}
+						<i class="fa-solid fa-calendar mr-1"></i>{m.forkMultiExpires({ date: evidence.expiry })}
 					</span>
 					{#each evidence.labels as l}
 						<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700">{l}</span>
 					{/each}
 				</div>
 				<div class="mt-3 text-xs text-surface-600-400">
-					Owner, expiry and labels are <strong>evidence-level</strong> (durable across revisions).
-					Status, reviewer and approval timestamps are <strong>revision-level</strong>.
+					<Marked text={m.forkMultiLevels()} />
 				</div>
 			</div>
 			<div class="text-right text-sm space-y-1">
 				<div class="flex items-center justify-end gap-2">
-					<span class="text-xs uppercase tracking-wide text-surface-600-400">Current</span>
+					<span class="text-xs uppercase tracking-wide text-surface-600-400"
+						>{m.forkMultiCurrentLabel()}</span
+					>
 					<strong class="text-base">v{current.version}</strong>
 					<span
 						class="px-2 py-0.5 rounded border text-xs inline-flex items-center gap-1 {statusStyle[
@@ -589,16 +589,24 @@
 					</span>
 				</div>
 				<div class="text-xs text-surface-600-400">
-					{current.files.length} files · {fmtSize(totalSize(current.files))}
+					{m.forkMultiFiles({
+						count: current.files.length,
+						size: fmtSize(totalSize(current.files))
+					})}
 				</div>
 				<div class="font-mono text-xs text-surface-600-400">
-					manifest {manifestHash(current.files)}
+					{m.forkMultiManifest({ hash: manifestHash(current.files) })}
 				</div>
 				{#if displayCurrent.status !== 'approved' && lastApproved}
 					<div class="mt-2 text-xs text-surface-600-400 border-t pt-1">
 						<i class="fa-solid fa-circle-check text-green-600 mr-1"></i>
-						Last approved: <strong>v{lastApproved.version}</strong>
-						by {lastApproved.reviewedBy} on {lastApproved.reviewedAt}
+						<Marked
+							text={m.forkMultiLastApproved({
+								version: lastApproved.version,
+								name: lastApproved.reviewedBy ?? '',
+								date: lastApproved.reviewedAt ?? ''
+							})}
+						/>
 					</div>
 				{/if}
 			</div>
@@ -607,7 +615,7 @@
 
 	<!-- Tabs -->
 	<nav class="flex gap-1 border-b">
-		{#each [{ id: 'current', label: 'Current revision', icon: 'fa-folder-open' }, { id: 'history', label: 'History', icon: 'fa-clock-rotate-left' }, { id: 'compare', label: 'Compare', icon: 'fa-code-compare' }, { id: 'new', label: 'New revision', icon: 'fa-plus' }] as t}
+		{#each [{ id: 'current', label: m.forkMultiTabCurrent(), icon: 'fa-folder-open' }, { id: 'history', label: m.forkMultiTabHistory(), icon: 'fa-clock-rotate-left' }, { id: 'compare', label: m.compareDiff(), icon: 'fa-code-compare' }, { id: 'new', label: m.newRevision(), icon: 'fa-plus' }] as t}
 			<button
 				class="px-3 py-2 text-sm border-b-2 -mb-px {tab === t.id
 					? 'border-blue-600 text-blue-700 font-medium'
@@ -626,7 +634,9 @@
 				<div>
 					<h2 class="text-lg font-semibold flex items-center gap-2">
 						v{current.version}
-						<span class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800"> current </span>
+						<span class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800"
+							>{m.forkMultiCurrent()}</span
+						>
 						<span
 							class="text-xs px-2 py-0.5 rounded border inline-flex items-center gap-1 {statusStyle[
 								displayCurrent.status
@@ -637,26 +647,26 @@
 						</span>
 					</h2>
 					<div class="text-sm text-surface-600-400">
-						Uploaded {current.uploadedAt} by {current.uploadedBy}
+						{m.forkMultiUploadedOn({ date: current.uploadedAt, name: current.uploadedBy })}
 					</div>
 				</div>
 				<div class="flex gap-2">
 					<button class="px-3 py-1.5 rounded bg-blue-600 dark:bg-blue-700 text-white text-sm">
-						<i class="fa-solid fa-download mr-1"></i>Download all (zip)
+						<i class="fa-solid fa-download mr-1"></i>{m.forkMultiDownloadAll()}
 					</button>
 					<button class="px-3 py-1.5 rounded border text-sm">
-						<i class="fa-solid fa-plus mr-1"></i>Upload new revision
+						<i class="fa-solid fa-plus mr-1"></i>{m.forkMultiUpload()}
 					</button>
 					{#if displayCurrent.status === 'in_review'}
 						<button
 							class="px-3 py-1.5 rounded border text-sm bg-green-50 text-green-800 border-green-300"
 						>
-							<i class="fa-solid fa-circle-check mr-1"></i>Approve…
+							<i class="fa-solid fa-circle-check mr-1"></i>{m.forkMultiApprove()}
 						</button>
 						<button
 							class="px-3 py-1.5 rounded border text-sm bg-red-50 text-red-800 border-red-300"
 						>
-							<i class="fa-solid fa-circle-xmark mr-1"></i>Reject…
+							<i class="fa-solid fa-circle-xmark mr-1"></i>{m.forkMultiReject()}
 						</button>
 					{/if}
 				</div>
@@ -677,10 +687,11 @@
 							: 'bg-surface-50-950 border-surface-300-700'}"
 				>
 					<i class="fa-solid {statusIcon[displayCurrent.status]} mr-1"></i>
-					<strong>{statusLabel[displayCurrent.status]}</strong> by {displayCurrent.reviewedBy} on
-					{displayCurrent.reviewedAt}
+					<Marked text={reviewed(displayCurrent)} />
 					{#if displayCurrent.reviewComment}
-						<div class="mt-1 italic">"{displayCurrent.reviewComment}"</div>
+						<div class="mt-1 italic">
+							{m.forkMultiQuote({ text: displayCurrent.reviewComment })}
+						</div>
 					{/if}
 				</div>
 			{/if}
@@ -689,8 +700,8 @@
 				<table class="w-full text-sm">
 					<thead class="bg-surface-50-950 text-xs uppercase text-surface-600-400">
 						<tr>
-							<th class="text-left px-3 py-2">File</th>
-							<th class="text-right px-3 py-2">Size</th>
+							<th class="text-left px-3 py-2">{m.file()}</th>
+							<th class="text-right px-3 py-2">{m.size()}</th>
 							<th class="text-left px-3 py-2">SHA-256</th>
 							<th class="px-3 py-2"></th>
 						</tr>
@@ -704,10 +715,13 @@
 								<td class="px-3 py-2 text-right tabular-nums">{fmtSize(f.size)}</td>
 								<td class="px-3 py-2 font-mono text-xs text-surface-600-400">{short(f.hash)}</td>
 								<td class="px-3 py-2 text-right">
-									<button class="text-surface-600-400 hover:text-blue-600 mx-1" title="Preview">
+									<button class="text-surface-600-400 hover:text-blue-600 mx-1" title={m.preview()}>
 										<i class="fa-solid fa-eye"></i>
 									</button>
-									<button class="text-surface-600-400 hover:text-blue-600 mx-1" title="Download">
+									<button
+										class="text-surface-600-400 hover:text-blue-600 mx-1"
+										title={m.download()}
+									>
 										<i class="fa-solid fa-download"></i>
 									</button>
 								</td>
@@ -731,12 +745,11 @@
 		<section>
 			<div class="flex items-center justify-between mb-4">
 				<p class="text-sm text-surface-600-400">
-					Each revision is an immutable snapshot. File identity is by name — same name with a new
-					hash is a <em>replacement</em>, not a separate file.
+					<Marked text={m.forkMultiHistoryHelp()} />
 				</p>
 				<label class="text-xs flex items-center gap-1">
 					<input type="checkbox" bind:checked={showUnchanged} />
-					Show unchanged files
+					{m.forkMultiShowUnchanged()}
 				</label>
 			</div>
 
@@ -775,19 +788,18 @@
 										{statusLabel[rev.status]}
 									</span>
 									{#if isCurrent}
-										<span class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800">
-											current
-										</span>
+										<span class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800"
+											>{m.forkMultiCurrent()}</span
+										>
 									{/if}
 									{#if rev.version === 1}
 										<span
 											class="text-xs px-2 py-0.5 rounded bg-surface-100-900 text-surface-700-300"
+											>{m.forkMultiInitial()}</span
 										>
-											initial
-										</span>
 									{/if}
 									<span class="text-sm text-surface-600-400">
-										uploaded {rev.uploadedAt} by {rev.uploadedBy}
+										{m.forkMultiUploadedLine({ date: rev.uploadedAt, name: rev.uploadedBy })}
 									</span>
 								</div>
 								<div class="flex gap-3 text-xs tabular-nums">
@@ -802,7 +814,10 @@
 									{/if}
 									<span class="text-surface-500">·</span>
 									<span class="text-surface-600-400">
-										{rev.files.length} files · {fmtSize(totalSize(rev.files))}
+										{m.forkMultiFiles({
+											count: rev.files.length,
+											size: fmtSize(totalSize(rev.files))
+										})}
 									</span>
 								</div>
 							</header>
@@ -823,10 +838,9 @@
 											: 'bg-surface-50-950 text-surface-700-300'}"
 								>
 									<i class="fa-solid {statusIcon[rev.status]} mr-1"></i>
-									<strong>{statusLabel[rev.status]}</strong> by
-									{rev.reviewedBy} on {rev.reviewedAt}
+									<Marked text={reviewed(rev)} />
 									{#if rev.reviewComment}
-										<span class="italic"> — "{rev.reviewComment}"</span>
+										<span class="italic"> — {m.forkMultiQuote({ text: rev.reviewComment })}</span>
 									{/if}
 								</div>
 							{/if}
@@ -877,7 +891,7 @@
 								class="px-4 py-2 border-t bg-surface-50-950 flex items-center justify-between text-xs max-lg:flex-col max-lg:items-start max-lg:gap-2"
 							>
 								<span class="font-mono text-surface-600-400">
-									manifest {manifestHash(rev.files)}
+									{m.forkMultiManifest({ hash: manifestHash(rev.files) })}
 								</span>
 								<div class="flex gap-2 max-lg:flex-wrap">
 									<button
@@ -888,19 +902,19 @@
 											targetVersion = rev.version;
 										}}
 									>
-										<i class="fa-solid fa-code-compare mr-1"></i>Compare to…
+										<i class="fa-solid fa-code-compare mr-1"></i>{m.forkMultiCompareTo()}
 									</button>
 									<button
 										class="px-2 py-1 rounded border bg-surface-50-950 hover:bg-surface-100-900"
 									>
-										<i class="fa-solid fa-download mr-1"></i>Download zip
+										<i class="fa-solid fa-download mr-1"></i>{m.forkMultiDownloadZip()}
 									</button>
 									{#if !isCurrent}
 										<button
 											class="px-2 py-1 rounded border bg-surface-50-950 hover:bg-surface-100-900"
-											title="Re-publish this revision's files as a new revision (history is preserved)"
+											title={m.forkMultiRestoreHelp()}
 										>
-											<i class="fa-solid fa-rotate-left mr-1"></i>Restore as new revision
+											<i class="fa-solid fa-rotate-left mr-1"></i>{m.forkMultiRestore()}
 										</button>
 									{/if}
 								</div>
@@ -917,7 +931,7 @@
 		<section class="space-y-4">
 			<div class="flex items-end gap-3">
 				<label class="text-sm">
-					<span class="block text-xs text-surface-600-400 mb-1">Base</span>
+					<span class="block text-xs text-surface-600-400 mb-1">{m.forkMultiBase()}</span>
 					<select
 						bind:value={baseVersion}
 						class="border rounded px-2 py-1.5 text-sm bg-surface-50-950"
@@ -931,7 +945,7 @@
 				</label>
 				<i class="fa-solid fa-arrow-right text-surface-500 mb-2"></i>
 				<label class="text-sm">
-					<span class="block text-xs text-surface-600-400 mb-1">Target</span>
+					<span class="block text-xs text-surface-600-400 mb-1">{m.target()}</span>
 					<select
 						bind:value={targetVersion}
 						class="border rounded px-2 py-1.5 text-sm bg-surface-50-950"
@@ -944,10 +958,14 @@
 					</select>
 				</label>
 				<div class="ml-auto text-sm text-surface-600-400 flex gap-4">
-					<span class="text-green-700">+{compareSummary.added} added</span>
-					<span class="text-amber-700">~{compareSummary.replaced} replaced</span>
-					<span class="text-red-700">−{compareSummary.removed} removed</span>
-					<span class="text-surface-600-400">={compareSummary.unchanged} unchanged</span>
+					<span class="text-green-700">{m.forkMultiAdded({ count: compareSummary.added })}</span>
+					<span class="text-amber-700"
+						>{m.forkMultiReplaced({ count: compareSummary.replaced })}</span
+					>
+					<span class="text-red-700">{m.forkMultiRemoved({ count: compareSummary.removed })}</span>
+					<span class="text-surface-600-400"
+						>{m.forkMultiUnchanged({ count: compareSummary.unchanged })}</span
+					>
 				</div>
 			</div>
 
@@ -955,10 +973,10 @@
 				<table class="w-full text-sm">
 					<thead class="bg-surface-50-950 text-xs uppercase text-surface-600-400">
 						<tr>
-							<th class="text-left px-3 py-2 w-28">State</th>
-							<th class="text-left px-3 py-2">File</th>
-							<th class="text-right px-3 py-2">Size (base → target)</th>
-							<th class="text-right px-3 py-2">SHA-256 (base → target)</th>
+							<th class="text-left px-3 py-2 w-28">{m.state()}</th>
+							<th class="text-left px-3 py-2">{m.file()}</th>
+							<th class="text-right px-3 py-2">{m.forkMultiSizes()}</th>
+							<th class="text-right px-3 py-2">{m.forkMultiHashes()}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -990,9 +1008,7 @@
 			</div>
 
 			<div class="text-xs text-surface-600-400">
-				File identity is matched by <strong>name</strong>. A same-name file with a different hash is
-				shown as <em>replaced</em>; a hash-identical match is <em>unchanged</em>. Renames are not
-				detected (would need a heuristic — out of scope here).
+				<Marked text={m.forkMultiCompareHelp()} />
 			</div>
 		</section>
 	{/if}
@@ -1001,10 +1017,9 @@
 	{#if tab === 'new'}
 		<section class="space-y-4">
 			<div class="text-sm text-surface-700-300">
-				This will become <strong>v{current.version + 1}</strong>. By default, all files from v{current.version}
-				are inherited. Untick to remove, click <em>Replace</em> to upload a new version of an
-				existing file (filename is preserved → it shows as <em>replaced</em> in history), or drop new
-				files at the bottom.
+				<Marked
+					text={m.forkMultiBecomes({ next: current.version + 1, version: current.version })}
+				/>
 			</div>
 
 			<!-- Inherit / replace / remove list -->
@@ -1012,7 +1027,7 @@
 				<div
 					class="px-3 py-2 bg-surface-50-950 border-b text-xs uppercase tracking-wide text-surface-600-400"
 				>
-					Files in v{current.version} — choose what carries over
+					{m.forkMultiCarry({ version: current.version })}
 				</div>
 				<ul class="divide-y text-sm">
 					{#each draftEntries as e, idx}
@@ -1025,7 +1040,11 @@
 										? 'text-amber-700 bg-amber-50 border-amber-200'
 										: 'text-red-700 bg-red-50 border-red-200'}"
 							>
-								{e.action === 'keep' ? 'inherit' : e.action === 'replace' ? 'replace' : 'remove'}
+								{e.action === 'keep'
+									? m.forkMultiActionKeep()
+									: e.action === 'replace'
+										? m.forkMultiActionReplace()
+										: m.forkMultiActionRemove()}
 							</span>
 
 							<span class="flex-1 truncate">
@@ -1054,28 +1073,22 @@
 										? 'bg-surface-100-900 border-surface-400'
 										: 'bg-surface-50-950 hover:bg-surface-50-950'}"
 									onclick={() => setAction(idx, 'keep')}
-									title="Carry this file over unchanged"
+									title={m.forkMultiKeepHelp()}>{m.forkMultiKeep()}</button
 								>
-									Keep
-								</button>
 								<button
 									class="px-2 py-0.5 text-xs rounded border {e.action === 'replace'
 										? 'bg-amber-100 border-amber-400'
 										: 'bg-surface-50-950 hover:bg-surface-50-950'}"
 									onclick={() => setAction(idx, 'replace')}
-									title="Upload a new file with the same name"
+									title={m.forkMultiReplaceHelp()}>{m.forkMultiReplace()}</button
 								>
-									Replace…
-								</button>
 								<button
 									class="px-2 py-0.5 text-xs rounded border {e.action === 'remove'
 										? 'bg-red-100 border-red-400'
 										: 'bg-surface-50-950 hover:bg-surface-50-950'}"
 									onclick={() => setAction(idx, 'remove')}
-									title="Drop this file from the new revision"
+									title={m.forkMultiRemoveHelp()}>{m.remove()}</button
 								>
-									Remove
-								</button>
 							</div>
 						</li>
 					{/each}
@@ -1093,9 +1106,9 @@
 				<div
 					class="text-xs uppercase tracking-wide text-surface-600-400 mb-2 flex items-center justify-between"
 				>
-					<span>Add files</span>
+					<span>{m.forkMultiAddFiles()}</span>
 					<span class="text-surface-500 normal-case">
-						SHA-256 is computed in your browser — no upload yet.
+						{m.forkMultiHashHere()}
 					</span>
 				</div>
 				{#if draftAdditions.length > 0}
@@ -1104,9 +1117,8 @@
 							<li class="py-1 flex items-center gap-2">
 								<span
 									class="font-mono text-xs px-1.5 py-0.5 rounded border text-green-700 bg-green-50 border-green-200"
+									>{m.forkMultiStateNew()}</span
 								>
-									new
-								</span>
 								<i class="fa-solid fa-file text-surface-500"></i>
 								<span class="flex-1 truncate">{a.name}</span>
 								<span class="text-xs text-surface-600-400 tabular-nums">{fmtSize(a.size)}</span>
@@ -1114,7 +1126,7 @@
 								<button
 									class="text-surface-500 hover:text-red-600"
 									onclick={() => (draftAdditions = draftAdditions.filter((_, i) => i !== idx))}
-									title="Remove from the new revision"
+									title={m.forkMultiTakeOut()}
 								>
 									<i class="fa-solid fa-xmark"></i>
 								</button>
@@ -1130,23 +1142,23 @@
 								{#if h.progress === 'hashing'}
 									<i class="fa-solid fa-spinner fa-spin text-blue-500"></i>
 									<span>{h.name}</span>
-									<span class="text-surface-500">hashing…</span>
+									<span class="text-surface-500">{m.forkMultiHashing()}</span>
 								{:else if h.progress === 'duplicate'}
 									<i class="fa-solid fa-equals text-surface-600-400"></i>
 									<span>{h.name}</span>
 									<span class="text-surface-600-400 italic">
-										identical to inherited file → nothing to upload
+										{m.forkMultiIdentical()}
 									</span>
 								{:else if h.progress === 'replaced'}
 									<i class="fa-solid fa-arrows-rotate text-amber-600"></i>
 									<span>{h.name}</span>
 									<span class="text-amber-700 italic">
-										auto-promoted to Replace (same name, new content)
+										{m.forkMultiPromoted()}
 									</span>
 								{:else}
 									<i class="fa-solid fa-check text-green-600"></i>
 									<span>{h.name}</span>
-									<span class="text-green-700 italic">hashed → queued for upload</span>
+									<span class="text-green-700 italic">{m.forkMultiReady()}</span>
 								{/if}
 							</li>
 						{/each}
@@ -1159,10 +1171,9 @@
 					onclick={() => fileInput?.click()}
 				>
 					<i class="fa-solid fa-cloud-arrow-up text-2xl mb-1 block"></i>
-					Drag files here or click to browse
+					{m.forkMultiBrowse()}
 					<div class="text-xs mt-1 text-surface-500">
-						Same-name as an inherited file? Auto-promoted to Replace. Bit-identical content?
-						Detected and skipped.
+						{m.forkMultiBrowseHelp()}
 					</div>
 				</button>
 				<input
@@ -1179,7 +1190,7 @@
 
 			<!-- Observation -->
 			<label class="block text-sm">
-				<span class="text-xs uppercase tracking-wide text-surface-600-400">Observation</span>
+				<span class="text-xs uppercase tracking-wide text-surface-600-400">{m.observation()}</span>
 				<textarea
 					bind:value={draftObservation}
 					rows="2"
@@ -1190,32 +1201,38 @@
 			<!-- Preview -->
 			<div class="border rounded-lg bg-blue-50 border-blue-200 p-4 space-y-2">
 				<div class="text-sm font-semibold text-blue-900">
-					<i class="fa-solid fa-eye mr-1"></i>Preview of v{current.version + 1}
+					<i class="fa-solid fa-eye mr-1"></i>{m.forkMultiPreview({ version: current.version + 1 })}
 				</div>
 				<div class="flex gap-4 text-xs">
 					<span class="text-gray-700">
-						<strong>{draftPreview.finalFiles.length}</strong> files,
-						<strong>{fmtSize(draftPreview.totalSize)}</strong>
+						<Marked
+							text={m.forkMultiPreviewFiles({
+								count: draftPreview.finalFiles.length,
+								size: fmtSize(draftPreview.totalSize)
+							})}
+						/>
 					</span>
-					<span class="text-gray-500 font-mono">manifest {draftPreview.manifest}</span>
+					<span class="text-gray-500 font-mono"
+						>{m.forkMultiManifest({ hash: draftPreview.manifest })}</span
+					>
 				</div>
 				<div class="flex gap-3 text-xs">
 					<span class="text-gray-600">
-						= {draftPreview.counts.inherited} inherited
+						{m.forkMultiPreviewKept({ count: draftPreview.counts.inherited })}
 					</span>
 					{#if draftPreview.counts.replaced > 0}
 						<span class="text-amber-700">
-							~ {draftPreview.counts.replaced} replaced
+							{m.forkMultiPreviewReplaced({ count: draftPreview.counts.replaced })}
 						</span>
 					{/if}
 					{#if draftPreview.counts.removed > 0}
 						<span class="text-red-700">
-							− {draftPreview.counts.removed} removed
+							{m.forkMultiPreviewRemoved({ count: draftPreview.counts.removed })}
 						</span>
 					{/if}
 					{#if draftPreview.counts.added > 0}
 						<span class="text-green-700">
-							+ {draftPreview.counts.added} new
+							{m.forkMultiPreviewNew({ count: draftPreview.counts.added })}
 						</span>
 					{/if}
 				</div>
@@ -1231,47 +1248,37 @@
 				</ul>
 				<div class="text-xs text-gray-500 italic mt-2 space-y-1">
 					<div>
-						<strong>How dedup works</strong> — two stages, no trust:
+						<Marked text={m.forkMultiDedup()} />
 					</div>
 					<ol class="list-decimal ml-5">
 						<li>
-							<strong>Client side</strong> (browser): each file is SHA-256 hashed via Web Crypto before
-							any upload. The browser then asks the server "do you already have these hashes?" — only
-							files marked unknown are uploaded.
+							<Marked text={m.forkMultiDedupClient()} />
 						</li>
 						<li>
-							<strong>Server side</strong>: every uploaded file is re-hashed on receipt and compared
-							to the claimed hash. Lookup is scoped to the user's reachable evidence (same
-							evidence's prior revisions by default; cross-evidence dedup is a separate policy
-							decision with RBAC implications).
+							<Marked text={m.forkMultiDedupServer()} />
 						</li>
 					</ol>
 					<div>
-						Result for this revision: <strong
-							>only the new + replaced bytes are sent over the wire</strong
-						>. Inherited files are link-only.
+						<Marked text={m.forkMultiDedupResult()} />
 					</div>
 				</div>
 			</div>
 
 			<div class="flex justify-end gap-2">
-				<button class="px-3 py-1.5 rounded border text-sm">Cancel</button>
+				<button class="px-3 py-1.5 rounded border text-sm">{m.cancel()}</button>
 				<button class="px-3 py-1.5 rounded bg-blue-600 dark:bg-blue-700 text-white text-sm">
 					<i class="fa-solid fa-check mr-1"></i>
-					Create v{current.version + 1}
-					{instanceRequiresReview ? '(in_review)' : '(auto-approved)'}
+					{(instanceRequiresReview ? m.forkMultiCreateReview : m.forkMultiCreateApproved)({
+						version: current.version + 1
+					})}
 				</button>
 			</div>
 
 			<div class="text-xs text-gray-500 italic">
 				{#if instanceRequiresReview}
-					Instance setting <strong>requires review</strong> — the new revision lands as
-					<em>in_review</em> and needs explicit Approve / Reject. The previous revision keeps its status;
-					history is never rewritten.
+					<Marked text={m.forkMultiNeedsReview()} />
 				{:else}
-					Instance setting allows <strong>auto-approve</strong> — the new revision is recorded as
-					<em>approved</em> with you (the uploader) as its own reviewer. No review cycle is imposed; the
-					audit trail still shows who uploaded what, when.
+					<Marked text={m.forkMultiAutoApproved()} />
 				{/if}
 			</div>
 		</section>
@@ -1280,50 +1287,41 @@
 	<!-- Open UX questions -->
 	<aside class="border rounded-lg bg-blue-50 border-blue-200 p-4 text-sm space-y-2">
 		<div class="font-semibold text-blue-900">
-			<i class="fa-solid fa-circle-question mr-1"></i>Open UX questions to validate
+			<i class="fa-solid fa-circle-question mr-1"></i>{m.forkMultiQuestions()}
 		</div>
-		<div class="text-xs font-semibold text-blue-900 mt-3 mb-1">Decided</div>
+		<div class="text-xs font-semibold text-blue-900 mt-3 mb-1">{m.forkMultiDecided()}</div>
 		<ul class="list-disc ml-5 space-y-1 text-blue-900 text-xs opacity-80">
 			<li>
-				<strong>Lifecycle split</strong>: owner / expiry / labels are evidence-level; status /
-				reviewer / approval timestamps are revision-level.
+				<Marked text={m.forkMultiDecidedLifecycle()} />
 			</li>
 			<li>
-				<strong>Upload model</strong>: inherit-by-default with explicit Keep / Replace / Remove + a
-				drop zone for genuinely new files. Same-name file → auto-promote to Replace.
+				<Marked text={m.forkMultiDecidedUpload()} />
 			</li>
 			<li>
-				<strong>Client-side dedup</strong>: SHA-256 in the browser via Web Crypto, server
-				re-verifies on receipt. Scope = same evidence's prior revisions.
+				<Marked text={m.forkMultiDecidedDedup()} />
 			</li>
 			<li>
-				<strong>Approval workflow as instance setting</strong> (above). Lightweight by default so the
-				simple "refresh once a year" case has zero added friction.
+				<Marked text={m.forkMultiDecidedApproval()} />
 			</li>
 			<li>
-				<strong>Simple case stays simple</strong>: 1-file evidence skips the inherit dialog and goes
-				straight to the file picker (see top demo).
+				<Marked text={m.forkMultiDecidedSimple()} />
 			</li>
 		</ul>
 
-		<div class="text-sm font-semibold text-blue-900 mt-3 mb-1">Still open</div>
+		<div class="text-sm font-semibold text-blue-900 mt-3 mb-1">{m.forkMultiOpen()}</div>
 		<ul class="list-disc ml-5 space-y-1 text-blue-900">
 			<li>
-				History as a <strong>vertical timeline</strong> vs a flat sortable table — timeline wins for ≤20
-				revisions; should we offer a table fallback for very long histories?
+				<Marked text={m.forkMultiOpenTimeline()} />
 			</li>
 			<li>
-				File identity = filename. Drop a renamed-file detector entirely, or add a "rename" badge
-				later via name+hash heuristic?
+				{m.forkMultiOpenRename()}
 			</li>
-			<li>"Restore as new revision" replaces "rollback" — explicit, no history lost. OK?</li>
+			<li>{m.forkMultiOpenRestore()}</li>
 			<li>
-				Manifest hash visibility: footer-only as here, or surfaced more prominently for audit-trail
-				reassurance?
+				{m.forkMultiOpenManifest()}
 			</li>
 			<li>
-				Approver as Actor reference (per revision) so "things I approved" becomes a filterable query
-				— worth the extra FK or overkill?
+				{m.forkMultiOpenApprover()}
 			</li>
 		</ul>
 	</aside>

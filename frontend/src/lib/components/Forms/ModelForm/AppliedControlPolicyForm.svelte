@@ -221,7 +221,7 @@
 					label="{m.fixedCost()} ({displayCurrency})"
 					helpText={m.oneTimeImplementationCost()}
 					min={0}
-					step={1}
+					step="any"
 				/>
 				<NumberField
 					{form}
@@ -254,7 +254,7 @@
 					label="{m.fixedCost()} ({displayCurrency})"
 					helpText={m.annualOperationalCost()}
 					min={0}
-					step={1}
+					step="any"
 				/>
 				<NumberField
 					{form}

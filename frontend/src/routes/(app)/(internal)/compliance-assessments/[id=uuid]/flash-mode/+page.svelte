@@ -16,6 +16,7 @@
 	import { page } from '$app/state';
 	import { canPerformActionOnObject } from '#lib/utils/access-control.js';
 	import { URL_MODEL_MAP } from '#lib/utils/crud.js';
+	import { clearOfButton } from '#lib/fork/screens/jumpBox.js';
 	import SaveState from '#lib/fork/work/SaveState.svelte';
 	import { Saver } from '#lib/fork/work/saver.svelte.js';
 
@@ -376,7 +377,7 @@
 						</button>
 
 						{#if showNavigation}
-							<div class="jump-popover">
+							<div class="jump-popover" use:clearOfButton>
 								<div class="jump-popover-inner">
 									<div
 										class="text-xs font-semibold uppercase tracking-wider text-surface-400-600 mb-2"

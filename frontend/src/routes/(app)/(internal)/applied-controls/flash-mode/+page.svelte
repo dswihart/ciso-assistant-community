@@ -4,6 +4,7 @@
 	import MarkdownRenderer from '#lib/components/MarkdownRenderer.svelte';
 	import { page } from '$app/state';
 	import { safeTranslate } from '#lib/utils/i18n.js';
+	import { clearOfButton } from '#lib/fork/screens/jumpBox.js';
 	import { deserialize } from '$app/forms';
 
 	interface Props {
@@ -228,6 +229,7 @@
 
 					{#if showNavigation}
 						<div
+							use:clearOfButton
 							class="absolute top-full right-0 mt-2 bg-surface-50-950 border border-surface-300-700 rounded-lg shadow-lg p-4 z-10 min-w-64"
 						>
 							<div class="flex flex-col space-y-3">
