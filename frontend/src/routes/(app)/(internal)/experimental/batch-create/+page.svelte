@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { enhance } from '$app/forms';
 	import * as m from '#paraglide/messages.js';
+	import { getLocale } from '#paraglide/runtime.js';
 	import { getToastStore } from '#lib/components/Toast/stores.js';
 	import type { PageData } from './$types';
 
@@ -26,27 +27,28 @@
 
 	// Type-specific labels
 	const typeLabels = {
-		assets: { singular: 'Asset', plural: 'Assets', icon: 'fa-layer-group' },
-		entities: { singular: 'Entity', plural: 'Entities', icon: 'fa-building' },
-		'feared-events': {
-			singular: 'Feared Event',
-			plural: 'Feared Events',
-			icon: 'fa-exclamation-triangle'
-		}
+		assets: { plural: m.assets(), icon: 'fa-layer-group' },
+		entities: { plural: m.entities(), icon: 'fa-building' },
+		'feared-events': { plural: m.forkFearedEvents(), icon: 'fa-exclamation-triangle' }
+	};
+	/** The name of a type for the texts. `Types` has a capital letter in an English heading only. */
+	const names = (type: BatchType) => {
+		const types = typeLabels[type].plural.toLowerCase();
+		return { Types: getLocale() === 'en' ? typeLabels[type].plural : types, types };
 	};
 
 	$effect(() => {
 		if (form?.success) {
-			const label = typeLabels[form.type || selectedType];
+			const type = names(form.type || selectedType);
 			const messages = [];
 			if (form.created > 0) {
-				messages.push(`Created ${form.created} ${label.plural.toLowerCase()}`);
+				messages.push(m.forkBatchCreated({ count: form.created, ...type }));
 			}
 			if (form.skipped > 0) {
-				messages.push(`Skipped ${form.skipped} existing ${label.plural.toLowerCase()}`);
+				messages.push(m.forkBatchSkipped({ count: form.skipped, ...type }));
 			}
 			if (form.errors && form.errors.length > 0) {
-				messages.push(`${form.errors.length} error(s)`);
+				messages.push(m.forkBatchErrors({ count: form.errors.length }));
 			}
 			toastStore.trigger({
 				message: messages.join(', ')
@@ -100,17 +102,17 @@
 	<div class="col-span-2 max-lg:col-span-1 bg-surface-50-950 shadow-sm py-4 px-6 space-y-2">
 		<div>
 			<h4 class="h4 font-bold">
-				<i class="fa-solid {typeLabels[selectedType].icon} mr-2"></i>Batch Creation
+				<i class="fa-solid {typeLabels[selectedType].icon} mr-2"></i>{m.forkLabBatch()}
 			</h4>
 			<p class="text-sm">
-				Create multiple {typeLabels[selectedType].plural.toLowerCase()} at once.
+				{m.forkBatchIntro(names(selectedType))}
 			</p>
 		</div>
 
 		<!-- Type Selector -->
 		<div class="py-2">
-			<label class="block text-sm font-medium text-surface-950-50 mb-2"> Type * </label>
-			<div class="flex gap-2 max-lg:flex-wrap">
+			<label class="block text-sm font-medium text-surface-950-50 mb-2">{m.type()} *</label>
+			<div class="flex flex-wrap gap-2">
 				<button
 					type="button"
 					class="btn {selectedType === 'assets' ? 'preset-filled' : 'preset-outlined'}"
@@ -119,7 +121,7 @@
 						handleTypeChange();
 					}}
 				>
-					<i class="fa-solid fa-layer-group mr-2"></i>Assets
+					<i class="fa-solid fa-layer-group mr-2"></i>{m.assets()}
 				</button>
 				<button
 					type="button"
@@ -129,7 +131,7 @@
 						handleTypeChange();
 					}}
 				>
-					<i class="fa-solid fa-building mr-2"></i>Entities
+					<i class="fa-solid fa-building mr-2"></i>{m.entities()}
 				</button>
 				<button
 					type="button"
@@ -139,55 +141,48 @@
 						handleTypeChange();
 					}}
 				>
-					<i class="fa-solid fa-exclamation-triangle mr-2"></i>Feared Events
+					<i class="fa-solid fa-exclamation-triangle mr-2"></i>{m.forkFearedEvents()}
 				</button>
 			</div>
 		</div>
 
 		<!-- Instructions -->
 		<div class="py-2">
-			<h5 class="font-semibold mb-2 text-sm">Instructions:</h5>
+			<h5 class="font-semibold mb-2 text-sm">{m.forkBatchSteps()}</h5>
 			{#if selectedType === 'assets'}
 				<ol class="list-decimal list-inside space-y-1 text-sm">
-					<li>Select the target folder</li>
-					<li>Enter asset names (one per line)</li>
-					<li>Use SP: prefix for Support assets (default)</li>
-					<li>Use PR: prefix for Primary assets</li>
-					<li>Indent with 2 spaces (tab works too) to create parent-child relationships</li>
-					<li>Click Create</li>
+					<li>{m.forkBatchFolderStep()}</li>
+					<li>{m.forkBatchAssetStep()}</li>
+					<li>{m.forkBatchSupport()}</li>
+					<li>{m.forkBatchPrimary()}</li>
+					<li>{m.forkBatchIndent()}</li>
+					<li>{m.forkBatchCreateStep()}</li>
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
-					<p class="font-semibold mb-1">Example:</p>
-					<pre class="font-mono max-lg:overflow-x-auto">PR:Customer Database
-  SP:User Data
-    SP:Login Data
-Web Application</pre>
+					<p class="font-semibold mb-1">{m.forkBatchExample()}</p>
+					<pre class="font-mono max-lg:overflow-x-auto">{m.forkBatchAssetExample()}</pre>
 				</div>
 			{:else if selectedType === 'entities'}
 				<ol class="list-decimal list-inside space-y-1 text-sm">
-					<li>Select the target folder</li>
-					<li>Enter entity names (one per line)</li>
-					<li>Optionally prefix with ref_id (REF-001:Entity Name)</li>
-					<li>Click Create</li>
+					<li>{m.forkBatchFolderStep()}</li>
+					<li>{m.forkBatchEntityStep()}</li>
+					<li>{m.forkBatchEntityRef()}</li>
+					<li>{m.forkBatchCreateStep()}</li>
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
-					<p class="font-semibold mb-1">Example:</p>
-					<pre class="font-mono max-lg:overflow-x-auto">Vendor A
-REF-002:Vendor B
-Subsidiary C</pre>
+					<p class="font-semibold mb-1">{m.forkBatchExample()}</p>
+					<pre class="font-mono max-lg:overflow-x-auto">{m.forkBatchEntityExample()}</pre>
 				</div>
 			{:else if selectedType === 'feared-events'}
 				<ol class="list-decimal list-inside space-y-1 text-sm">
-					<li>Select the EBIOS RM study</li>
-					<li>Enter feared event names (one per line)</li>
-					<li>Optionally prefix with ref_id (REF-001:Event Name)</li>
-					<li>Click Create</li>
+					<li>{m.forkBatchStudyStep()}</li>
+					<li>{m.forkBatchEventStep()}</li>
+					<li>{m.forkBatchEventRef()}</li>
+					<li>{m.forkBatchCreateStep()}</li>
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
-					<p class="font-semibold mb-1">Example:</p>
-					<pre class="font-mono max-lg:overflow-x-auto">Data breach
-REF-002:System outage
-Loss of customer trust</pre>
+					<p class="font-semibold mb-1">{m.forkBatchExample()}</p>
+					<pre class="font-mono max-lg:overflow-x-auto">{m.forkBatchEventExample()}</pre>
 				</div>
 			{/if}
 		</div>
@@ -200,7 +195,7 @@ Loss of customer trust</pre>
 			{#if selectedType === 'assets' || selectedType === 'entities'}
 				<div class="rounded-lg p-4 border-2 border-green-500">
 					<label for="folder" class="block text-sm font-medium text-surface-950-50">
-						Target Folder *
+						{m.forkBatchFolder()}
 					</label>
 					<select
 						id="folder"
@@ -209,7 +204,7 @@ Loss of customer trust</pre>
 						class="select mt-1.5 w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 						required
 					>
-						<option value="">Select a folder</option>
+						<option value="">{m.forkBatchFolderPick()}</option>
 						{#each data.folders as folder}
 							<option value={folder.id}>{folder.str || folder.name}</option>
 						{/each}
@@ -218,7 +213,7 @@ Loss of customer trust</pre>
 			{:else if selectedType === 'feared-events'}
 				<div class="rounded-lg p-4 border-2 border-green-500">
 					<label for="study" class="block text-sm font-medium text-surface-950-50">
-						EBIOS RM Study *
+						{m.forkBatchStudy()}
 					</label>
 					<select
 						id="study"
@@ -227,7 +222,7 @@ Loss of customer trust</pre>
 						class="select mt-1.5 w-full rounded-lg border-surface-300-700 text-surface-700-300 sm:text-sm"
 						required
 					>
-						<option value="">Select a study</option>
+						<option value="">{m.forkBatchStudyPick()}</option>
 						{#each data.studies as study}
 							<option value={study.id}>{study.name}</option>
 						{/each}
@@ -238,7 +233,7 @@ Loss of customer trust</pre>
 			<!-- Items textarea -->
 			<div class="rounded-lg p-4 border-2 border-pink-500">
 				<label for="items" class="block text-sm font-medium text-surface-950-50">
-					{typeLabels[selectedType].plural} List *
+					{m.forkBatchList(names(selectedType))}
 				</label>
 				<textarea
 					id="items"
@@ -250,8 +245,10 @@ Loss of customer trust</pre>
 					required
 				></textarea>
 				<p class="text-sm mt-1">
-					{itemsText.split('\n').filter((line) => line.trim()).length}
-					{typeLabels[selectedType].plural.toLowerCase()} to create
+					{m.forkBatchToCreate({
+						count: itemsText.split('\n').filter((line) => line.trim()).length,
+						...names(selectedType)
+					})}
 				</p>
 			</div>
 
@@ -259,19 +256,19 @@ Loss of customer trust</pre>
 			<div class="flex gap-2">
 				<button type="submit" class="btn preset-filled">
 					<i class="fa-solid fa-plus mr-2"></i>
-					Create {typeLabels[selectedType].plural}
+					{m.forkBatchCreate(names(selectedType))}
 				</button>
-				<button type="button" onclick={handleCancel} class="btn"> Cancel </button>
+				<button type="button" onclick={handleCancel} class="btn">{m.cancel()}</button>
 			</div>
 		</form>
 	</div>
 
 	<div class="col-span-2 max-lg:col-span-1 p-4">
-		<h4 class="font-semibold mb-2">Results</h4>
+		<h4 class="font-semibold mb-2">{m.results()}</h4>
 		{#if formSubmitted}
 			{#if form?.success}
 				{@const formType = form.type || selectedType}
-				{@const label = typeLabels[formType]}
+				{@const type = names(formType)}
 				{@const routePath =
 					formType === 'assets'
 						? '/assets'
@@ -281,16 +278,18 @@ Loss of customer trust</pre>
 
 				<div class="alert alert-success preset-filled-success-500 mb-4">
 					<div>
-						{#if form.created > 0}Created {form.created} {label.plural.toLowerCase()}{/if}
+						{#if form.created > 0}{m.forkBatchCreated({ count: form.created, ...type })}{/if}
 						{#if form.created > 0 && form.skipped > 0},
 						{/if}
-						{#if form.skipped > 0}Skipped {form.skipped} existing {label.plural.toLowerCase()}{/if}
+						{#if form.skipped > 0}{m.forkBatchSkipped({ count: form.skipped, ...type })}{/if}
 					</div>
 				</div>
 
 				{#if form.items && form.items.length > 0}
 					<div class="mb-4">
-						<h5 class="font-semibold text-sm mb-2 text-green-600">Created {label.plural}:</h5>
+						<h5 class="font-semibold text-sm mb-2 text-green-600">
+							{m.forkBatchCreatedList(type)}
+						</h5>
 						<div class="space-y-1">
 							{#each form.items as item}
 								<div class="text-sm">
@@ -304,7 +303,9 @@ Loss of customer trust</pre>
 										<span class="text-surface-600-400">({item.type})</span>
 									{/if}
 									{#if item.parent}
-										<span class="text-surface-400-600 text-xs">→ child of {item.parent}</span>
+										<span class="text-surface-400-600 text-xs"
+											>{m.forkBatchChildOf({ name: item.parent })}</span
+										>
 									{/if}
 								</div>
 							{/each}
@@ -315,7 +316,7 @@ Loss of customer trust</pre>
 				{#if form.skipped_items && form.skipped_items.length > 0}
 					<div class="mb-4">
 						<h5 class="font-semibold text-sm mb-2 text-blue-600">
-							Skipped Existing {label.plural}:
+							{m.forkBatchSkippedList(type)}
 						</h5>
 						<div class="space-y-1">
 							{#each form.skipped_items as item}
@@ -337,7 +338,7 @@ Loss of customer trust</pre>
 
 				{#if form.errors && form.errors.length > 0}
 					<div class="alert alert-error preset-filled-error-500 mb-4">
-						<div>Errors: {form.errors.length}</div>
+						<div>{m.forkBatchErrorCount({ count: form.errors.length })}</div>
 					</div>
 					<div class="space-y-2">
 						{#each form.errors as error}
@@ -352,11 +353,11 @@ Loss of customer trust</pre>
 				{/if}
 			{:else}
 				<div class="alert alert-error preset-filled-error-500 mb-4">
-					<div>{form?.error || 'An error occurred'}</div>
+					<div>{form?.error || m.forkErrorOccurred()}</div>
 				</div>
 			{/if}
 		{:else}
-			<p class="text-sm text-surface-600-400">Results will appear here after submission</p>
+			<p class="text-sm text-surface-600-400">{m.forkBatchNoResults()}</p>
 		{/if}
 	</div>
 </div>

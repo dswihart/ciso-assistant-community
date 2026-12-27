@@ -1,4 +1,5 @@
 @import './large-text.css';
+@import './jumpBox.css';
 
 /*
   Reading and using the screens: text that is strong enough, visible field borders and the
@@ -576,15 +577,27 @@ form .sticky.bottom-0:is(.backdrop-blur-sm, .backdrop-blur-md) {
 	backdrop-filter: none;
 }
 
+/* A table in such a form: its row with the page numbers stays below the table. Pinned to the window it
+   lay over the save buttons, and a press on "Save" reached "Previous" or "Next". */
+@media screen and (width >= 80rem) {
+	form:has([data-testid='save-button']) footer.sticky.bottom-0 {
+		position: static;
+	}
+}
+
 /* The same bar in a dialog that is higher than the window. It reaches down to the edge of the window,
    where a strip of the next field would show below it, and has the background of the dialog. */
 @media screen and (width >= 80rem) and (height >= 37.5rem) {
-	.modal-backdrop .modal-example-form.p-4 form .sticky.bottom-0 {
-		bottom: -1rem;
-		margin-bottom: -1rem;
-		padding-bottom: 1.5rem;
-		background-color: light-dark(var(--color-surface-100), var(--color-surface-900));
+	/* By the padding of the dialog (`p-4`), not by a length in `rem`. With large text the bar is not pinned
+	   (large-text.css), and moved like this it stood out below the dialog. */
+	:root:not([data-text='large']) .modal-backdrop .modal-example-form.p-4 form .sticky.bottom-0 {
+		bottom: calc(-4 * var(--spacing));
+		margin-bottom: calc(-4 * var(--spacing));
+		padding-bottom: calc(6 * var(--spacing));
 	}
+}
+.modal-backdrop .modal-example-form form .sticky.bottom-0 {
+	background-color: light-dark(var(--color-surface-100), var(--color-surface-900));
 }
 
 /* A table that is wider than its box: the buttons of a row stay at its end, above the columns that
@@ -617,6 +630,26 @@ form .sticky.bottom-0:is(.backdrop-blur-sm, .backdrop-blur-md) {
 	}
 	table td.pinned-end {
 		background-color: inherit;
+	}
+	/* The columns end where the buttons begin, so none is cut in two (pinnedEdge.ts). */
+	table[style*='--cell-side'] > * > tr > :not(.pinned-end) {
+		padding-inline: var(--cell-side);
+	}
+	/* Also after scrolling to the side: it comes to rest where a column ends at the buttons, or at the start.
+	   Only for a finger. A wheel would spring back over a wide column, pinnedEdge.ts does it there. */
+	@media (hover: none) and (pointer: coarse) {
+		[data-pinned] {
+			scroll-snap-type: x proximity;
+			& > table > thead > tr:first-child > th {
+				scroll-snap-align: none end;
+				&:first-child {
+					scroll-snap-align: none start;
+				}
+				&.pinned-end {
+					scroll-snap-align: none;
+				}
+			}
+		}
 	}
 	@supports (animation-timeline: scroll()) {
 		table .pinned-end {

@@ -17,8 +17,10 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import type { PageServerLoad } from './$types';
 import { z } from 'zod';
 import { madeOrRefused, nowLinked, onlyChanged, savedVersion } from '#lib/fork/saves/server.js';
+import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
 
-export const load = (async ({ fetch, params, locals }) => {
+export const load = (async (event) => {
+	const { fetch, params, locals } = event;
 	const URLModel = 'requirement-assessments';
 	const baseUrl = BASE_API_URL;
 	const endpoint = `${baseUrl}/${URLModel}/${params.id}/`;
@@ -33,7 +35,7 @@ export const load = (async ({ fetch, params, locals }) => {
 	}
 
 	const saveVersion = await savedVersion(fetch, endpoint);
-	const requirementAssessment = await fetchJson(endpoint);
+	const requirementAssessment = await recordToEdit(await fetch(endpoint), event);
 	const requirement = requirementAssessment.requirement;
 	const compliance_assessment_score = await fetchJson(
 		`${baseUrl}/compliance-assessments/${requirementAssessment.compliance_assessment.id}/global_score/`

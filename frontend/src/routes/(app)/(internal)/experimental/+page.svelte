@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Article from '#lib/components/DataViz/Article.svelte';
 	import { pageTitle } from '#lib/utils/stores.js';
 	import { m } from '#paraglide/messages.js';
@@ -32,12 +33,15 @@
 		link="/experimental/data-import"
 		tags={['import', 'xlsx', 'mapping', 'prototype']}
 	/>
-	<Article
-		title={m.forkLabAutopilot()}
-		desc={m.forkLabAutopilotText()}
-		link="/experimental/questionnaire-autopilot"
-		tags={['agentic', 'questionnaire', 'vendor-due-diligence']}
-	/>
+	<!-- fork: its page asks the AI assistant -->
+	{#if page.data.featureflags?.chat_mode}
+		<Article
+			title={m.forkLabAutopilot()}
+			desc={m.forkLabAutopilotText()}
+			link="/experimental/questionnaire-autopilot"
+			tags={['agentic', 'questionnaire', 'vendor-due-diligence']}
+		/>
+	{/if}
 	<Article
 		title={m.forkLabBoard()}
 		desc={m.forkLabBoardText()}

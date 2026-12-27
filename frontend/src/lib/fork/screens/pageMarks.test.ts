@@ -28,6 +28,31 @@ describe('large-text.css finds what it is for', () => {
 			'routes/(app)/(internal)/compliance-assessments/[id=uuid]/flash-mode/+page.svelte',
 			'class="flash-card"'
 		],
+		[
+			'.flash-header, .justify-between',
+			'routes/(app)/(internal)/applied-controls/flash-mode/+page.svelte',
+			'class="flex justify-between items-center"'
+		],
+		[
+			'.flash-header, .justify-between',
+			'routes/(app)/(internal)/compliance-assessments/[id=uuid]/flash-mode/+page.svelte',
+			'class="flash-header"'
+		],
+		[
+			'.jump-popover',
+			'routes/(app)/(internal)/compliance-assessments/[id=uuid]/flash-mode/+page.svelte',
+			'class="jump-popover"'
+		],
+		[
+			'#jumpInput',
+			'routes/(app)/(internal)/applied-controls/flash-mode/+page.svelte',
+			'id="jumpInput"'
+		],
+		[
+			'#jumpInput',
+			'routes/(app)/(internal)/compliance-assessments/[id=uuid]/flash-mode/+page.svelte',
+			'id="jumpInput"'
+		],
 		['.min-w-0.min-h-56', `${audit}/+page.svelte`, 'class="min-w-0 min-h-56"'],
 		[
 			'.rounded-full.h-4',
@@ -65,6 +90,7 @@ describe('large-text.css finds what it is for', () => {
 			'div.multiselect > ul.selected > li > button.remove'
 		],
 		['[data-chart-names]', 'lib/fork/screens/chartNames.ts', 'dataset.chartNames'],
+		['[data-radar-names]', 'lib/fork/screens/chartNames.ts', 'dataset.radarNames'],
 		[
 			"[data-testid='sidebar-toggle-btn'][aria-expanded='true']",
 			'lib/components/SideBar/SideBarToggle.svelte',

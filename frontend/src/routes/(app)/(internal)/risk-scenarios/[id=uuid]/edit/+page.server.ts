@@ -14,15 +14,18 @@ import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { defaultWriteFormAction } from '#lib/utils/actions.js';
 import { safeTranslate } from '#lib/utils/i18n.js';
+import { freshRatings } from '#lib/fork/results/freshRatings.js';
 import { nowLinked, savedVersion } from '#lib/fork/saves/server.js';
+import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
 
-export const load: PageServerLoad = async ({ params, fetch }) => {
+export const load: PageServerLoad = async (event) => {
+	const { params, fetch } = event;
 	const URLModel = 'risk-scenarios';
 	const schema = modelSchema(URLModel);
 	const baseEndpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
 	const objectEndpoint = `${BASE_API_URL}/${URLModel}/${params.id}/object/`;
 	const saveVersion = await savedVersion(fetch, objectEndpoint);
-	const object = await fetch(objectEndpoint).then((res) => res.json());
+	const object = await recordToEdit(await fetch(objectEndpoint), event);
 	const scenario = await fetch(baseEndpoint).then((res) => res.json());
 	const form = await superValidate(object, zod(schema), { errors: false });
 	const model = getModelInfo(URLModel);
@@ -59,7 +62,7 @@ export const load: PageServerLoad = async ({ params, fetch }) => {
 	}
 
 	const probabilityChoicesEndpoint = `${baseEndpoint}probability/`;
-	const probabilityChoices = await fetch(probabilityChoicesEndpoint)
+	const probabilityChoices = await fetch(freshRatings(probabilityChoicesEndpoint))
 		.then((res) => res.json())
 		.then((data) =>
 			Object.entries(data)
@@ -71,7 +74,7 @@ export const load: PageServerLoad = async ({ params, fetch }) => {
 		);
 
 	const impactChoicesEndpoint = `${baseEndpoint}impact/`;
-	const impactChoices = await fetch(impactChoicesEndpoint)
+	const impactChoices = await fetch(freshRatings(impactChoicesEndpoint))
 		.then((res) => res.json())
 		.then((data) =>
 			Object.entries(data)
@@ -100,7 +103,7 @@ export const load: PageServerLoad = async ({ params, fetch }) => {
 
 	const strengthOfKnowledgeChoicesEndpoint = `${BASE_API_URL}/${URLModel}/${params.id}/strength_of_knowledge/`;
 	const strengthOfKnowledgeChoices: Record<string, StrengthOfKnowledgeEntry> = await fetch(
-		strengthOfKnowledgeChoicesEndpoint
+		freshRatings(strengthOfKnowledgeChoicesEndpoint)
 	).then((res) => res.json());
 
 	const measureCreateSchema = modelSchema('applied-controls');

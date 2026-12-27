@@ -10,6 +10,7 @@ import {
 	paperCharts,
 	paperHeight,
 	paperOption,
+	paperPairs,
 	PAPER_WIDTHS
 } from './paperDashboard.js';
 
@@ -141,13 +142,41 @@ describe('a band that is higher than a page', () => {
 	});
 });
 
+describe('the rows for large text', () => {
+	const kind = (chart_type: string, width: number) => ({
+		...widget(chart_type, 0, 0, width, 2),
+		chart_type
+	});
+
+	it('have two cards of up to half the width, or one card', () => {
+		expect(paperBands(cra).map((band) => band.pairs)).toEqual([
+			[[0]],
+			[[0, 1], [2]],
+			[[0, 1]],
+			[[0]]
+		]);
+		expect(paperPairs([kind('line', 6), kind('bar', 7), kind('line', 3), kind('line', 6)])).toEqual(
+			[[0], [1], [2, 3]]
+		);
+		expect(paperPairs([])).toEqual([]);
+	});
+
+	it('give the whole width to a table, a text and a set of small charts', () => {
+		for (const type of ['table', 'text', 'small_multiples'])
+			expect(paperPairs([kind(type, 4), kind('line', 4), kind('line', 4)])).toEqual([[0], [1, 2]]);
+	});
+});
+
 describe('the grid', () => {
 	it('has the same places on the screen as before, and places inside the band for the paper', () => {
 		const { container } = render(DashboardGrid, { props: { widgets: cra } });
 		const bands = [...container.querySelectorAll('[data-paper-grid] > [data-paper-band]')];
-		expect(bands.map((band) => band.children.length)).toEqual([1, 3, 2, 1]);
-		// Without a box of its own a band changes nothing on the screen.
-		expect(bands.every((band) => band.classList.contains('contents'))).toBe(true);
+		const cards = (box: Element) => box.querySelectorAll('[data-paper-span]').length;
+		expect(bands.map(cards)).toEqual([1, 3, 2, 1]);
+		const pairs = [...container.querySelectorAll('[data-paper-band] > [data-paper-pair]')];
+		expect(pairs.map(cards)).toEqual([1, 2, 1, 2, 1]);
+		// Without a box of its own a band or a pair changes nothing on the screen.
+		expect([...bands, ...pairs].every((box) => box.classList.contains('contents'))).toBe(true);
 		const styles = [...container.querySelectorAll<HTMLElement>('[data-paper-span]')].map((card) =>
 			card.getAttribute('style')!.replace(/\s+/g, ' ')
 		);
@@ -220,33 +249,65 @@ describe('the charts on paper', () => {
 		expect(box.querySelector('[data-theme-managed] svg')).not.toBeNull();
 	});
 
-	it('have half of the paper or all of it with large text', async () => {
+	it('have half of the paper with large text, or all of it when they are alone in their row', async () => {
 		document.documentElement.dataset.paperText = 'large';
-		const wide = async (span: number) => {
+		const wide = async (span: number, alone = false) => {
 			const { box } = card(span, 200, 100);
+			if (!alone) box.append(document.createElement('div'));
 			await printing(box);
 			return Number(drawings(box)[0].querySelector('svg')!.getAttribute('width'));
 		};
-		expect([await wide(3), await wide(6), await wide(8)]).toEqual([288, 288, 624]);
+		expect([await wide(3), await wide(6), await wide(8)]).toEqual([306, 306, 648]);
+		expect(await wide(3, true)).toBe(648);
 		delete document.documentElement.dataset.paperText;
 	});
 
-	it('are not drawn wider than their card, and their letters grow, when the text is twice as large', async () => {
+	it('have larger letters, and are low on paper held sideways, when the text is twice as large', async () => {
 		document.documentElement.dataset.paperText = 'large';
 		document.documentElement.style.fontSize = '32px';
-		const { box } = card(8, 200, 100);
+		const { box, chart } = card(8, 200, 100);
+		chart.setOption({ grid: { top: 30, bottom: 50 } });
 		await printing(box);
+		const { box: high } = card(8, 200, 100);
+		high.querySelector<HTMLElement>('[data-paper-span]')!.dataset.paperHeight = '5';
+		await printing(high);
 		document.documentElement.style.fontSize = '';
 		delete document.documentElement.dataset.paperText;
+		const size = (one: HTMLElement, side: string) =>
+			Number(one.querySelector('svg')!.getAttribute(side));
 		const [upright, sideways] = drawings(box);
-		// The gaps and the padding are twice as large: 656 less 64.
-		expect(cardWidth(12, PAPER_WIDTHS.upright, 2)).toBe(592);
-		expect(cardWidth(6, PAPER_WIDTHS.upright, 2)).toBe(248);
-		// The margins of the page too: 592 less 64. Its letters are 1.5 times as large.
-		expect(Number(upright.querySelector('svg')!.getAttribute('width'))).toBe(Math.round(528 / 1.5));
-		// Held sideways the drawing grows as its letters do, or the numbers of its axis would run into each other.
-		const height = (one: HTMLElement) => Number(one.querySelector('svg')!.getAttribute('height'));
-		expect([height(upright), height(sideways)]).toEqual([215, 296]);
+		// The space around the words does not grow with them: 672 less two times 12. The letters are 1.45 times as large.
+		expect(cardWidth(12, 672, 12)).toBe(648);
+		expect(size(upright, 'width')).toBe(Math.round(648 / 1.45));
+		// Held sideways at most 270 px high, so that a row of numbers has room on the page as well.
+		expect([size(upright, 'height'), size(sideways, 'height')]).toEqual([204, 186]);
+		// What somebody has made high stays high.
+		expect(size(drawings(high)[1], 'height')).toBeGreaterThan(270);
+	});
+
+	it('have as many numbers beside them as there is room for, with large text only', () => {
+		const bars = {
+			grid: [{ top: 30, bottom: 60 }],
+			yAxis: [{ type: 'value' }],
+			series: [{ type: 'bar' }]
+		};
+		expect(paperOption(bars, 400, 160)).toBe(bars);
+		expect(paperOption(bars, 400, 160, true).yAxis[0].splitNumber).toBe(2);
+		expect(paperOption(bars, 400, 400, true).yAxis[0].splitNumber).toBe(5);
+		const spark = { grid: [{ top: 5, bottom: 5 }], series: [{ type: 'line' }] };
+		expect(paperOption(spark, 400, 100, true)).toBe(spark);
+	});
+
+	it('keep long dates away from the names below them, with large text', () => {
+		const option = {
+			legend: [{ show: true, orient: 'horizontal' }],
+			grid: [{ top: 30, bottom: 60 }],
+			series: [{ type: 'bar', name: 'Compliant' }]
+		};
+		const height = paperHeight(option, 400, 100, true);
+		const { grid } = paperOption(option, 400, height, true);
+		expect(grid[0].bottom).toBe(28 + 66);
+		expect(height - grid[0].top - grid[0].bottom).toBe(80);
 	});
 
 	it('are made lower and not smaller where a band has the whole page', async () => {
@@ -448,8 +509,16 @@ describe('paperDashboard.css', () => {
 		);
 		expect(print.match(/^\S/gm)).toEqual(['@', '}']);
 	});
-	it('keeps a band, a card and a row of a table whole', () => {
-		expect(css.match(/break-inside: avoid/g)).toHaveLength(3);
+	it('keeps a band, a card, a row of a table and a pair whole', () => {
+		expect(css.match(/break-inside: avoid/g)).toHaveLength(4);
+	});
+	it('breaks a band between its pairs with large text only', () => {
+		const large = css.slice(css.indexOf(":root[data-paper-text='large'] {"));
+		expect(large).toMatch(/\[data-paper-band\] \{\s*display: block;\s*break-inside: auto;/);
+		expect(css.match(/\[data-paper-pair\]/g)).toHaveLength(1);
+		// The same as LARGE_GAP and the padding of a card (`p-4`) in paperDashboard.ts.
+		expect(large).toContain('--spacing: 3px;');
+		expect(large).toContain('gap: 12px;');
 	});
 	it('does not join the two drawings with a rule of higher specificity', () => {
 		// The build writes `a:has(b), c` as `:is(a:has(b), c)`, and then no chart was there sideways.

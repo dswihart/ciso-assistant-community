@@ -1,13 +1,15 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import type { PageServerLoad, Actions } from './$types';
 import { fail } from '@sveltejs/kit';
 import { setFlash } from 'sveltekit-flash-message/server';
 import { m } from '#paraglide/messages.js';
 
-export const load: PageServerLoad = async ({ fetch, params }) => {
+export const load: PageServerLoad = async (event) => {
+	const { fetch, params } = event;
 	const endpoint = `${BASE_API_URL}/validation-flows/${params.id}/`;
 
-	const validation_flow = await fetch(endpoint).then((res) => res.json());
+	const validation_flow = await recordToShow(await fetch(endpoint), event);
 
 	return {
 		validation_flow,

@@ -138,7 +138,7 @@
 
 	<!-- Widgets Grid -->
 	<div
-		class="bg-surface-50-950 rounded-lg p-4 -mx-2 max-lg:[&>.grid]:grid-cols-1! max-lg:[&>.grid]:grid-rows-none! max-lg:[&>.grid>*>*]:col-auto! max-lg:[&>.grid>*>*]:row-auto!"
+		class="bg-surface-50-950 rounded-lg p-4 -mx-2 max-lg:[&>.grid]:grid-cols-1! max-lg:[&>.grid]:grid-rows-none! max-lg:[&_[data-paper-span]]:col-auto! max-lg:[&_[data-paper-span]]:row-auto!"
 	>
 		{#if filteredWidgets.length > 0}
 			<DashboardGrid widgets={filteredWidgets} />

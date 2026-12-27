@@ -3,11 +3,13 @@ import type { PageServerLoad } from './$types';
 import { SetPasswordSchema } from '#lib/utils/schemas.js';
 import { setError, superValidate } from 'sveltekit-superforms';
 import { setFlash } from 'sveltekit-flash-message/server';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 export const load: PageServerLoad = async (event) => {
+	await recordToShow(await event.fetch(`${BASE_API_URL}/users/${event.params.id}/`), event);
 	const form = await superValidate(event.request, zod(SetPasswordSchema));
 
 	return { form, title: m.setPassword() };

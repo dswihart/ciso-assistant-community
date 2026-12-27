@@ -32,7 +32,8 @@ export const GET: RequestHandler = async ({ fetch, params, url }) => {
 	}`;
 	const res = await fetch(endpoint);
 	if (!res.ok) {
-		errorFromBody(res.status, await res.json());
+		// fork: an address that the server does not have is refused with a web page.
+		errorFromBody(res.status, await res.json().catch(() => null));
 	}
 	const data = await res.json();
 

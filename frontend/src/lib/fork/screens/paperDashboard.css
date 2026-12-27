@@ -47,7 +47,7 @@
 		}
 
 		/* A band that is higher than a page has to be broken: then between its cards. */
-		& > * {
+		& [data-paper-span] {
 			grid-row: var(--paper-row) !important;
 			min-height: 0 !important;
 			break-inside: avoid;
@@ -116,23 +116,47 @@
 		display: none;
 	}
 
-	/* Large text (textSize.ts): at most two cards beside each other, in the same order. */
-	:root[data-paper-text='large'] [data-paper-band] {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	/* Large text (textSize.ts): one card or two beside each other, in the same order (paperPairs). Such a row
+	   is whole on its page, and the band is broken between them, so that no page stays half empty. The words
+	   get the room, not the space around them (LARGE_GAP in paperDashboard.ts). */
+	:root[data-paper-text='large'] {
+		& .dashboard-print,
+		& [data-paper-grid] {
+			--spacing: 3px;
+		}
+		& [data-paper-band] {
+			display: block;
+			break-inside: auto;
+		}
+		& [data-paper-pair] {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 12px;
+			break-inside: avoid;
 
-		& :is(th, td) {
+			& + & {
+				margin-top: 12px;
+			}
+		}
+		& [data-paper-band] + [data-paper-band] {
+			margin-top: 12px;
+		}
+		& [data-paper-span] {
+			grid-area: auto !important;
+
+			&:only-child {
+				grid-column: 1 / -1 !important;
+			}
+		}
+		& [data-paper-span] h4 {
+			line-height: 1.25;
+		}
+
+		& [data-paper-band] :is(th, td) {
 			padding: 0.25rem;
 		}
-		& td > .rounded-full {
+		& [data-paper-band] td > .rounded-full {
 			display: none;
-		}
-
-		& > * {
-			grid-area: auto !important;
-		}
-		& > :is([data-paper-span='7'], [data-paper-span='8'], [data-paper-span='9']),
-		& > :is([data-paper-span='10'], [data-paper-span='11'], [data-paper-span='12']) {
-			grid-column: 1 / -1 !important;
 		}
 	}
 

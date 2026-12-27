@@ -1,12 +1,14 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import type { PageServerLoad } from './$types';
 
-export const load = (async ({ fetch, params }) => {
+export const load = (async (event) => {
+	const { fetch, params } = event;
 	const URLModel = 'compliance-assessments';
 	const endpoint = `${BASE_API_URL}/${URLModel}/${params.id}`;
 
 	// Block on the compliance assessment itself (needed for header/context)
-	const compliance_assessment = await fetch(`${endpoint}/`).then((res) => res.json());
+	const compliance_assessment = await recordToShow(await fetch(`${endpoint}/`), event);
 
 	// Stream all analytics data as unresolved promises
 	const sectionCompliancePromise = fetch(`${endpoint}/section_compliance/`)

@@ -20,7 +20,7 @@ be merged by one person.
 edited upstream file is missing here, and when a file in the list is the same as upstream again.
 
 The number before a file is its count of upstream commits from 21 September 2026 to v4.5.0.
-327 upstream files are edited today.
+363 upstream files are edited today.
 
 ## 1. Phone layout
 
@@ -233,10 +233,12 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 4. Right results
 
-- State: made, 6 files here. Five files of patch 1 have a part of it: `CalendarHeatmap.svelte`, the hunk
+- State: made, 11 files here. Five files of patch 1 have a part of it: `CalendarHeatmap.svelte`, the hunk
   around the activity calendar in `analytics/+page.svelte`, the two `action-plan/+page.svelte` of an
-  impact analysis and of an asset in it, and one line in the report of an EBIOS RM study. Texts:
-  `forkCalendar...`, `forkRiskReductionBasis` and `forkPlanLeftOut`.
+  impact analysis and of an asset in it, and one line in the report of an EBIOS RM study. The yearly
+  cost has two lines in `crud.ts` (patch 3), three in `DetailView.svelte`, one address in the action
+  plan of the findings and the text of a heading in `ModelTable.svelte` (all patch 1). Texts:
+  `forkCalendar...`, `forkRiskReductionBasis`, `forkCostOrder` and `forkPlanLeftOut`.
 - Reason: the activity calendar shows only what is planned. Without data it says whether nothing is
   planned or the server gave no answer. The page of a quantitative study says how many scenarios its
   risk reduction is based on. The amount itself comes from `backend/guard/policy/risk_reduction.py`.
@@ -245,6 +247,20 @@ The number before a file is its count of upstream commits from 21 September 2026
   (`reportMatrix.ts`). With a smaller matrix in the study it gave error 500.
   An operational scenario opens when the EBIOS RM module is off, without the table of its operating modes.
   It gave error 500 too.
+- The column Cost of an action plan had a number without its currency, 0.00 where a control has no cost,
+  and an arrow for an order that the server ignores. In the plans of an impact analysis, of an asset in it
+  and of the findings it was always empty, because the list of controls leaves the cost out. Now
+  `AnnualCost.svelte` shows the amount with the currency of the control, in the format of the language, and
+  `planRows.ts` adds the cost and sorts by it. If the server fails on the cost, these three plans still show
+  their controls and say that the cost is not available. The page of a control uses the same format.
+  Amounts in different currencies cannot be compared, so `costOrder.ts` sorts by currency and then by
+  amount, and the heading says so (`HeadingText.svelte`). `planRows.ts` reads only the costs of the plan
+  and then one page of controls. The plan of a quantitative study has no such short list and is read whole.
+- The server keeps the levels of a risk matrix for an hour in three lists: those of a risk scenario, of an
+  operating mode and of an asset in an impact analysis. After a change of the matrix a form went on
+  offering the old levels. `freshRatings.ts` asks at a new address each time. It is used in the edit page of
+  a risk scenario, in the page of an operating mode and in `select-options`. The test of upstream for the
+  last one ignores the query now.
 - Upstream link: none yet.
 - Ends when: upstream does the same.
 
@@ -255,11 +271,16 @@ The number before a file is its count of upstream commits from 21 September 2026
   2  frontend/src/routes/(app)/(internal)/quantitative-risk-studies/[id=uuid]/+page.svelte
   1  frontend/src/routes/(app)/(internal)/asset-assessments/[id=uuid]/action-plan/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/action-plan/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/action-plan/+server.ts
+  1  frontend/src/routes/(app)/(internal)/quantitative-risk-studies/[id=uuid]/action-plan/+server.ts
+  1  frontend/src/routes/(app)/(internal)/risk-assessments/[id=uuid]/action-plan/+server.ts
+  1  frontend/src/routes/(app)/(internal)/select-options/+server.ts
+  1  frontend/src/lib/utils/select-options.test.ts
 ```
 
 ## 5. Screens: keyboard, dialogs and text that can be read
 
-- State: made, 77 files here. Smaller hunks for it are in many files of patch 1, among them `app.css` (one import),
+- State: made, 106 files here. Smaller hunks for it are in many files of patch 1, among them `app.css` (one import),
   `Breadcrumbs.svelte`, `DocumentEditor.svelte`, `AssetDependencyGraph.svelte`,
   `(app)/+layout.svelte`, `DetailView.svelte`, `TableRowActions.svelte`, the table mode page, the
   page of a requirement and the page of an evidence revision. Two files of patch 8 have one as well:
@@ -268,7 +289,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   `forkDarkMode`, `forkMoreOptions`, `forkToggleSidebar`, `forkDismiss`, `forkEditName`,
   `forkAdditionalToggle`, `forkResults`, `fork...Library`, `forkMoveToExpected`, `forkRemoveNamed`
   and `forkEntityGraph`.
-  It breaks the first two rules: the questionnaire page has 12 upstream commits, and 22 files have 3
+  It breaks the first two rules: the questionnaire page has 12 upstream commits, and 24 files have 3
   to 9. `schemas.ts` has 55. Only five of its messages are changed, because an English sentence in
   a rule cannot be translated anywhere else.
   `constants.ts` has 12: three field names more in one list, which no other file can add.
@@ -293,7 +314,8 @@ The number before a file is its count of upstream commits from 21 September 2026
   the widgets in bands that are not broken, and `paperDashboard.ts` draws each chart for the paper while the
   browser prints. On the screen the grid is as before. With large text at most two cards stand beside each
   other. `textSize.ts` has a mark of its own for that, `data-paper-text`, because a sheet is narrow in every window.
-  On a sheet held sideways a chart with axes then gets as much more height as its letters.
+  Each such row of one or two cards is whole on its page and the band is broken between them, so pages are not left
+  half empty. The space around the words is smaller, and on a sheet held sideways a chart is at most 270 px high.
 - Codes of the server have words: countries (`countryNames.ts`) in tables, records and forms, chart types and periods
   (`widgetWords.ts`), states of a document, effort and function on the board of controls, and the fields of a
   risk matrix. A long menu entry wraps, and the buttons above a dashboard wrap.
@@ -307,7 +329,10 @@ The number before a file is its count of upstream commits from 21 September 2026
   sends a sign, and `onMatchChange` in `viewport.ts` reads them again. A print makes a chart anew when the window was
   below such a width; `echartsTheme.ts` keeps its height where the box on paper is only as high as its chart.
   When something else enlarges the text, media queries do not follow. Then the wide layout stays, and the
-  last part of `large-text.css` makes room in it.
+  last part of `large-text.css` makes room in it. The widgets of a dashboard stand below each other there, the results
+  of the search and the calendar look as in a narrow window, and the report of the applicability scrolls sideways.
+  In flash mode the box to jump to an item ends inside the window with every text size. In a low window, and
+  on a phone with large text, it stands at the lower edge of the window (`jumpBox.css`).
   In a window with 64 rem or more these rules do nothing. At normal size they do one thing: charts of an audit
   stand below each other under 640 px. The control plan becomes a card for each task, with its periods
   below the name; its cells carry their names in `data-label`. This table and the one of the risk levels
@@ -318,10 +343,15 @@ The number before a file is its count of upstream commits from 21 September 2026
 - Charts on a phone: labels have 12 px or more and grow with the text, up to 1.5 times
   (`chartText.ts`, called by `echartsTheme.ts`). In a treemap they stay at 12 px, and all names stand
   as text below it (`chartNames.ts`).
+  The rings of the applied controls show a name only where it fits, and all names and numbers stand as text
+  below them (`controlRings.ts`, `ControlRingsList.svelte`). The names around a radar get the width beside
+  the circle; without room for them the drawing has numbers and the names stand below it (`radarRoom.ts`).
 - Wide windows, from 1024 px on: a table that is wider than its box keeps the buttons of a row in sight,
+  and no column is cut in two where they begin (`pinnedEdge.ts`, one call in `ModelTable.svelte`),
+  neither before nor after scrolling to the side (a finger: `access.css`, everything else: the same script),
   a long cell ends at a whole line and fades out, with formatted text too, and the names of the columns stay on the board of the
   controls. The graph of the assets shows names and ends inside the window. In a dialog the save bar
-  reaches down to the edge. The description of a dashboard has a row of its own above the buttons.
+  reaches down to the edge, except with large text, where it is not pinned. The description of a dashboard has a row of its own above the buttons.
 - A graph with names is made smaller until all nodes and names lie inside the drawing (`graphRoom.ts`). A
   name longer than 240 px is shortened, and the tooltip shows it whole. A wide legend stands below the graph.
   Below 1024 px there are no names.
@@ -331,6 +361,36 @@ The number before a file is its count of upstream commits from 21 September 2026
 - An edit page that was opened without `next` goes to its record after "Save" and "Cancel"
   (`recordPage.ts`), and that of an evidence says what is edited too. On the page of an audit the forms to clone it
   and to map it have an id each, so the framework of one does not get into the other.
+- A page that has nothing to show does not end in error 500. Actors, commitments and the history of a tier or a
+  DPIA have no form, and of quick forms, capabilities and responsibility roles and assignments the server takes no
+  change: their edit page leads to the record and says so,
+  and the last four have no Edit button (`onlyRead.ts`). When the record of an edit page is
+  gone, it leads to the list, as the page of the record does (`recordToEdit.ts`). It is called by the edit pages
+  of patch 8 and that of a user. The questionnaire autopilot needs the AI assistant. While that is off, the
+  Experimental page has no card for it, and its address leads back there (a `+layout.server.ts` of our own).
+  Whoever may not change a record is led from its edit page to the record as well (`mayEdit.ts`). It asks for
+  the same right as the Edit button, and for roles it asks the server whether it takes changes. For entities and
+  terms `DetailView.svelte` showed the button without that right.
+  Texts: `forkNotForEditing` and `forkAssistantOff`.
+  A message on the way to such a page shows also when the address was opened directly: two layouts read it,
+  and the second one wiped it out (`(internal)/+layout.server.ts`).
+- The page of a record that is gone leads to the list with the message of upstream's `loadDetail`
+  (`recordToShow.ts`). Sixteen pages took the refusal of the server as a record and ended in error 500. Among
+  them are six pages of an audit, two action plans and the graph of a mapping. The server gives the same answer
+  for a record that the person may not see, so the message is the same too. Any other refusal stays an error
+  with its own number, but the layouts go first, so an ended session leads to the sign-in. A vendor goes to the
+  dashboard at once: every list leads there, and the message would be lost on the way. A library is asked for in
+  a `+layout.server.ts` of our own, and the list is that of all libraries. The table mode page of patch 6 has a
+  hunk for this. Ten more pages stayed open and empty, among them the form of a DORA report, two reports of an
+  impact analysis, two pages of a quantitative study and two of a user. They use the same function. Three of them
+  show their content later than the page, so they ask for the record first, with one more request.
+- `loadDetail` itself waits for the layouts above when the server refuses a record (`load.ts`, one line). A link
+  inside the app does not load them, so an ended session showed Error 401. Now they lead to the sign-in, which
+  leads back, or to the second factor.
+- Six addresses that hand on a file or data answered 500 for a missing record, and answer 404 now
+  (`refusedPart.ts`). For a file the server says 403 when there is no such evidence, and for suggested controls it
+  fails. Then the record itself is asked for, so a hidden one and a missing one get the same answer. 401 and 403
+  keep their number, and every other refusal stays a failure.
 - `helpers.ts`: when an audit does not say whether the documentation score is shown, it is not shown, as on the
   server, and the ring of a score that was not sent is empty.
 - Screen reader: a field, a switch, a box for one digit and a button with only an icon have a name. A
@@ -346,12 +406,25 @@ The number before a file is its count of upstream commits from 21 September 2026
   change in dark mode only.
 - A pop-up closes on a press beside it only when the finger came down there. A list that closes at the
   touch makes the pop-up shorter, and the tap would end beside it.
+- The focus stays in its field when the element that had it disappears: the tree of domains closes, or a chosen
+  value is removed (`keepPlace.ts`, one more call in `Form.svelte`; in a dialog `keepFocus.ts` calls it). Before, a
+  dialog went to its first field, and a list there opened over the others. `keepPlace.svelte.test.ts` says when
+  upstream changes the names of the trees.
 - The label of a select field closes its list when the list is open (`labelPress.ts`). Before, it closed and
   was open again at once, over the buttons of a pop-up. A field without entries shows no list and keeps
   the focus when its label is pressed.
-- The bar with "Save" does not lie over what has the focus, nor over the first error of a form
-  (`saveBar.ts`, one more call in `src/routes/+layout.svelte`). It finds the bars by their classes, and
-  `saveBar.test.ts` says when upstream changes them.
+- An open list of a select field does not lie over "Save" and "Cancel" (`listRoom.ts`, one line in
+  `AutocompleteSelect.svelte`). It ends before the buttons and is shorter then. When fewer than about three
+  lines are left, it opens above the field and leaves the name of the field free. A list that does not reach
+  the buttons stays as it was.
+- The form of a stakeholder: under 640 px the parts of its two formulas stand below each other.
+- The bar with "Save" and the header do not lie over what has the focus, nor the bar over the first error of
+  a form (`saveBar.ts`, one more call in `src/routes/+layout.svelte`). It finds the bars by their classes, and
+  `saveBar.test.ts` says when upstream changes them. The row with the page numbers of a table in a form
+  is not pinned from 1280px on, there it lay over "Save" (`access.css`).
+- The first press on "Save" or "Cancel" counts after a wrong entry too (`savePress.ts`, started by
+  `saveBar.ts`). The field keeps the focus until the press is complete, so its message does not move the
+  button away in between. Only the browser's own click sends the form.
 - The report of an EBIOS RM study leaves room at the right for its fixed buttons where the window has none
   (`workshopButtons.css`, two names of classes in the page). They stand below the header, whose height the page
   measures (`pinnedHeader.ts`), because a title can take three lines with large text. On paper the pages and the text are the same. The graphs of the kill chains
@@ -390,6 +463,8 @@ The number before a file is its count of upstream commits from 21 September 2026
   3  frontend/src/routes/(app)/(internal)/search/+page.svelte
   3  frontend/src/routes/(app)/(internal)/x-rays/+page.svelte
   3  frontend/vite.config.ts
+  3  frontend/src/routes/(app)/(internal)/operating-modes/[id=uuid]/+page.server.ts
+  3  frontend/src/routes/(app)/(third-party)/requirement-assessments/[id=uuid]/+page.server.ts
   2  frontend/src/lib/components/Chart/BarChart.svelte
   2  frontend/src/lib/components/Chart/ComparisonRadarChart.svelte
   2  frontend/src/lib/components/Chart/SunburstChart.svelte
@@ -408,11 +483,13 @@ The number before a file is its count of upstream commits from 21 September 2026
   2  frontend/src/routes/(app)/(internal)/dpias/+page.svelte
   2  frontend/src/routes/(app)/(internal)/service-accounts/[id=uuid]/edit/+page.server.ts
   2  frontend/src/routes/(app)/(internal)/risk-matrices/[id=uuid]/+page.svelte
+  2  frontend/src/routes/(app)/(internal)/frameworks/[id=uuid]/report/+page.server.ts
   1  frontend/src/lib/components/Chart/RadarChart.svelte
   1  frontend/src/lib/components/DataViz/SimpleCard.svelte
   1  frontend/src/lib/components/Forms/Duration.svelte
   1  frontend/src/lib/components/Forms/ModelForm/DataContractorForm.svelte
   1  frontend/src/lib/components/Forms/ModelForm/DataTransferForm.svelte
+  1  frontend/src/lib/components/Forms/ModelForm/StakeholderForm.svelte
   1  frontend/src/lib/components/Forms/NumberField.svelte
   1  frontend/src/lib/components/Forms/OTP/OTPItem.svelte
   1  frontend/src/lib/components/Forms/SegmentedControl.svelte
@@ -427,6 +504,30 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/lib/components/SideBar/SideBarItem.svelte
   1  frontend/src/lib/components/ThemeToggle/ThemeToggle.svelte
   1  frontend/src/lib/utils/theme.ts
+  1  frontend/src/routes/(app)/(internal)/+layout.server.ts
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/action-plan/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/advanced-analytics/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/evidences-list/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/flash-mode/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/experimental/mapping/[id=uuid]/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/findings-assessments/[id=uuid]/action-plan/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/frameworks/[id=uuid]/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/quantitative-risk-studies/[id=uuid]/action-plan/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/risk-matrices/[id=uuid]/+layout.server.ts
+  1  frontend/src/routes/(app)/(internal)/ro-to/[id=uuid]/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/validation-flows/[id=uuid]/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/[model=urlmodel]/[id=uuid]/[field=fields]/+server.ts
+  1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/report/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/visual/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/dora-incident-reports/[id=uuid]/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/journeys/[id=uuid]/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/quantitative-risk-studies/[id=uuid]/key-metrics/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/requirement-assessments/[id=uuid]/suggestions/applied-controls/+server.ts
+  1  frontend/src/routes/(app)/(internal)/users/[id=uuid]/edit/disable-mfa/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/users/[id=uuid]/edit/set-password/+page.server.ts
+  1  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/suggestions/applied-controls/+server.ts
+  1  frontend/src/routes/(app)/(third-party)/evidence-revisions/[id=uuid]/attachment/+server.ts
+  1  frontend/src/routes/(app)/(third-party)/evidences/[id=uuid]/attachment/+server.ts
   1  frontend/src/routes/(app)/(internal)/reports/+page.svelte
   1  frontend/src/routes/(app)/(internal)/reports/soa/+page.svelte
   1  frontend/src/routes/(app)/(internal)/risk-assessments/[id=uuid]/analytics/+page.svelte
@@ -437,6 +538,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/routes/(app)/(internal)/identity-providers/[id=integer]/edit/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/users/[id=uuid]/edit/+page.server.ts
   1  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/+page.server.ts
+  1  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/assignments/+page.server.ts
   0  frontend/src/lib/components/Forms/Checkbox.svelte
   0  frontend/src/lib/components/Forms/HiddenInput.svelte
   0  frontend/src/lib/components/utils/LoadingSpinner.svelte
@@ -525,7 +627,7 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 9. Texts in the chosen language
 
-- State: made, 72 files here. Smaller hunks for it are in files of the patches 1 and 5, among them `schemas.ts`,
+- State: made, 74 files here. Smaller hunks for it are in files of the patches 1 and 5, among them `schemas.ts`,
   `AutocompleteSelect.svelte`, `GraphExplorer.svelte`, `DashboardWidgetChart.svelte`, `Inspector.svelte`, the page
   of the asset map and the analytics page. Each hunk only puts a call of `m` in the place of an English
   text. The English wording is the same as before, except for two buttons that showed a code of the
@@ -537,16 +639,19 @@ The number before a file is its count of upstream commits from 21 September 2026
   charts), `currencyNames.ts` and `tagWords.ts`. With `ownText.ts` a language that has none of these texts keeps the
   message it had. `titles.ts` names two experiments that had no title.
   Texts: `forkMap...`, `forkBoard...`, `forkField...`, `forkError...`, `forkUnit...`, `forkSelect...`, `forkFlow...`,
-  `forkLab...`, `forkRace...`, `forkDora...` and more, all at the top of `en.json` and `fr.json`. After the last of them
+  `forkLab...`, `forkRace...`, `forkDora...`, `forkBatch...`, `forkReliance...`, `forkTree...`
+  and more, all at the top of `en.json` and `fr.json`. After the last of them
   stand those two and four texts of upstream that had no French: `invalidScoreCalculationMethod`,
   `invalidScoringDefaults`, `invalidScoreScale` and `lbDraftReloadFailed`.
   It breaks the first two rules: `GeneralSettingForm.svelte` has 11 upstream commits, and ten files have
   3 to 5. A text that is written into a page cannot be translated from anywhere else.
 - Reason: a person who works in French still read English in many places: the whole asset map, the message
   for a wrong link, the units of a chart, labels for screen readers and the error page.
-- Not covered: the experiments `batch-create`, `control-reliance`, `domain-tree`, `questionnaire-autopilot`,
-  `evidence-multifile`, `calendar-activity`, `ordered-list` and `loss-exceedance`, the chat, and every text that the
-  server sends.
+- The curve of losses (patch 1) names the type of a straight axis as the chart library does, `value`. With
+  `linear` the experiment `loss-exceedance` had a script error.
+- Not covered: the experiments `questionnaire-autopilot`, `evidence-multifile`, `calendar-activity`, `ordered-list`
+  and `loss-exceedance`, the messages that the server part of `batch-create` writes, the sample names in
+  `domain-tree`, the chat, and every text that the server sends.
 - Upstream link: none yet.
 - Ends when: upstream takes these texts from its message files.
 
@@ -583,6 +688,8 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/lib/components/AssetGraph/AssetEdge.svelte
   1  frontend/src/lib/components/ContextMenu/evidences/ChangeStatus.svelte
   1  frontend/src/lib/components/ContextMenu/workflows/ToggleActive.svelte
+  1  frontend/src/lib/components/DataViz/RingTree/RingOutline.svelte
+  1  frontend/src/lib/components/DataViz/RingTree/RingTree.svelte
   1  frontend/src/lib/components/EbiosRM/AttackPathFlowText.svelte
   1  frontend/src/lib/components/Forms/LegalIdentifierField.svelte
   1  frontend/src/lib/components/Forms/ModelForm/QuantitativeRiskHypothesisForm.svelte
@@ -597,7 +704,6 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/lib/components/RiskMatrixEditor/TranslationEditor.svelte
   1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/report/+page.svelte
   1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/visual/+page.svelte
-  1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/advanced-analytics/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/compliance-assessments/compare/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/compliance-assessments/map-from-preview/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/ebios-rm/[id=uuid]/visual/+page.svelte
@@ -606,6 +712,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/routes/(app)/(internal)/experimental/analytics-export/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/asset-map/MapNode.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/control-reliance/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/experimental/control-reliance/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/library-builder/[id=uuid]/framework/preview/+page.svelte
   1  frontend/src/routes/(app)/(internal)/experimental/mapping/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/experimental/mapping/[id=uuid]/+page.svelte

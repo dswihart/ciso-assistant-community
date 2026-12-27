@@ -525,6 +525,15 @@ def _load(entry: Name):
     return getattr(owner, name)
 
 
+def optional(module: str, name: str):
+    """A part of upstream that guard only repairs. None when it is gone: the app starts all the
+    same, and the repair is left out. A rule never asks here, its names stand in NAMES."""
+    try:
+        return getattr(import_module(module), name, None)
+    except ImportError:
+        return None
+
+
 def owner_of(entry: Name):
     """The module or class that holds the name, and the last part of the name."""
     owner = import_module(entry.module)

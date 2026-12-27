@@ -2,6 +2,7 @@ import { BASE_API_URL } from '#lib/utils/constants.js';
 import { contentDispositionHeader } from '#lib/utils/contentDisposition.js';
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { refuse } from '#lib/fork/screens/refusedPart.js'; // fork
 import { sayWhenShut } from '#lib/fork/screens/shutExport.js'; // fork
 
 // Remove unsafe characters and normalize the filename (but keep Unicode letters)
@@ -28,7 +29,7 @@ export const GET: RequestHandler = async ({ fetch, params, cookies }) => {
 
 	// Fetch the compliance assessment details
 	const compliance_assessment = await fetch(`${BASE_API_URL}/${URLModel}/${params.id}/`).then(
-		(res) => res.json()
+		(res) => (res.ok ? res.json() : refuse(res, `${URLModel}/${params.id}`, fetch))
 	);
 
 	// Build and sanitize the filename

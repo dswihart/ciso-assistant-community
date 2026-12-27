@@ -8,6 +8,7 @@ import type { PageServerLoad, Actions } from '../$types';
 import { defaultWriteFormAction } from '#lib/utils/actions.js';
 import { m } from '#paraglide/messages.js';
 import { savedVersion } from '#lib/fork/saves/server.js';
+import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
 
 export const load: PageServerLoad = async (event) => {
 	const URLModel = 'ro-to';
@@ -16,7 +17,7 @@ export const load: PageServerLoad = async (event) => {
 	const objectEndpoint = `${BASE_API_URL}/${model.endpointUrl}/${event.params.id}/object/`;
 	const saveVersion = await savedVersion(event.fetch, objectEndpoint);
 	const objectResponse = await event.fetch(objectEndpoint);
-	const object = await objectResponse.json();
+	const object = await recordToEdit(objectResponse, event);
 
 	const form = await superValidate(object, zod(schema), { errors: false });
 	const selectFields = model.selectFields;

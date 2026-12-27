@@ -1,9 +1,10 @@
+import { refuse } from '#lib/fork/screens/refusedPart.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import {
 	contentDispositionHeader,
 	parseContentDispositionFilename
 } from '#lib/utils/contentDisposition.js';
-import { error } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ fetch, setHeaders, params }) => {
@@ -14,7 +15,7 @@ export const GET: RequestHandler = async ({ fetch, setHeaders, params }) => {
 
 		// Early validation with proper error handling
 		if (!attachmentResponse.ok) {
-			throw new Error(`Fetch failed with status ${attachmentResponse.status}`);
+			await refuse(attachmentResponse, `evidences/${params.id}`, fetch);
 		}
 
 		const contentType =
@@ -70,6 +71,7 @@ export const GET: RequestHandler = async ({ fetch, setHeaders, params }) => {
 			status: attachmentResponse.status
 		});
 	} catch (err) {
+		if (isHttpError(err)) throw err; // fork
 		console.error('Attachment fetch error:', err);
 		return error(500, 'Failed to fetch attachment');
 	}

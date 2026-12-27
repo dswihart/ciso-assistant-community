@@ -1,4 +1,5 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { fetchAllPages } from '#lib/utils/pagination.js';
 import type { Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -11,12 +12,13 @@ const assignmentSchema = z.object({
 	actor: z.array(z.string().uuid()).default([])
 });
 
-export const load = (async ({ fetch, params }) => {
+export const load = (async (event) => {
+	const { fetch, params } = event;
 	const URLModel = 'compliance-assessments';
 	const endpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
 
 	const res = await fetch(endpoint);
-	const compliance_assessment = await res.json();
+	const compliance_assessment = await recordToShow(res, event);
 
 	const tree = await fetch(`${endpoint}tree/`).then((res) => res.json());
 

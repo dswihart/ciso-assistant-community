@@ -1,14 +1,16 @@
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { fetchAllPages } from '#lib/utils/pagination.js';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, params }) => {
+export const load: PageServerLoad = async (event) => {
+	const { fetch, params } = event;
 	// Fetch BIA details
 	const biaResponse = await fetch(
 		`${BASE_API_URL}/resilience/business-impact-analysis/${params.id}/`
 	);
-	const bia = await biaResponse.json();
+	const bia = await recordToShow(biaResponse, event);
 
 	// Fetch timeline table data
 	const timelineResponse = await fetch(

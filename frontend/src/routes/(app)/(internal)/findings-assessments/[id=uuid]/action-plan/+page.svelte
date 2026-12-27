@@ -13,9 +13,7 @@
 
 	let { data } = $props();
 
-	const appliedControlsEndpoint = $derived(
-		`/applied-controls?findings_assessments=${page.params.id}`
-	);
+	const appliedControlsEndpoint = $derived(`/findings-assessments/${page.params.id}/action-plan`);
 
 	let activeTab = $state('applied-controls');
 

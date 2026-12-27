@@ -60,6 +60,8 @@
 	import { countMasked, isMaskedPlaceholder } from '#lib/utils/related-visibility.js';
 	import { m } from '#paraglide/messages.js';
 	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { isOnlyRead } from '#lib/fork/screens/onlyRead.js';
+	import HeadingText from '#lib/fork/results/HeadingText.svelte';
 	import { getLocale } from '#paraglide/runtime.js';
 	import type { SvelteEvent } from '#lib/utils/types.js';
 	import { DataHandler, type State } from '@vincjo/datatables/remote';
@@ -69,6 +71,7 @@
 	import type { FormDataShape } from '#lib/utils/schemas.js';
 	import { getParams, loadTableData } from './handler';
 	import Pagination from './Pagination.svelte';
+	import { pinnedEdge } from '#lib/fork/screens/pinnedEdge.js';
 	import RowCount from './RowCount.svelte';
 	import RowsPerPage from './RowsPerPage.svelte';
 	import Search from './Search.svelte';
@@ -629,7 +632,9 @@
 		['severity_changed', 'status_changed'].includes(row?.meta?.entry_type) ||
 		forcePreventDelete;
 	const preventEdit = (row: TableSource) =>
-		(row?.meta?.builtin && !BUILTIN_EDITABLE_URL_MODELS.includes(URLModel)) || forcePreventEdit;
+		(row?.meta?.builtin && !BUILTIN_EDITABLE_URL_MODELS.includes(URLModel)) ||
+		isOnlyRead(URLModel) ||
+		forcePreventEdit;
 	const tableURLModel = URLModel;
 
 	let contextMenuOpenRow: TableSource | undefined = $state(undefined);
@@ -853,6 +858,7 @@
 		contextMenuCanEditObject &&
 			URLModel &&
 			!disableEdit &&
+			!isOnlyRead(URLModel) &&
 			!['frameworks', 'risk-matrices', 'ebios-rm', ...LIBRARY_MANAGED_URL_MODELS].includes(URLModel)
 	);
 
@@ -1375,7 +1381,7 @@
 	<!-- Only the table scrolls sideways, so the pager footer below can stick to the page. -->
 	<!-- Own box for the sticky footer: it can rise over rows, never over the header and add button. -->
 	<div>
-		<div class="overflow-x-auto lg:scroll-pe-32">
+		<div class="overflow-x-auto lg:scroll-pe-32" use:pinnedEdge>
 			<table
 				aria-busy={loading || isFetching}
 				class="table caption-bottom {classesTable} max-lg:block"
@@ -1411,7 +1417,11 @@
 								{handler}
 								orderBy={isUnsortableColumn(key) ? undefined : key}
 								class="{regionHeadCell} max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:[&>button]:min-h-11 max-lg:[&>button]:px-2"
-								>{safeTranslate(tableSource.head[key])}</Th
+								><HeadingText
+									column={key}
+									text={safeTranslate(tableSource.head[key])}
+									rows={$rows}
+								/></Th
 							>
 						{/each}
 						{#if displayActions}

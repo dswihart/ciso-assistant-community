@@ -1,13 +1,15 @@
 import { fail, redirect, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { setFlash } from 'sveltekit-flash-message/server';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { m } from '#paraglide/messages.js';
 import { safeTranslate } from '#lib/utils/i18n.js';
 
-export const load: PageServerLoad = async ({ params, fetch }) => {
+export const load: PageServerLoad = async (event) => {
+	const { params, fetch } = event;
 	const objectEndpoint = `${BASE_API_URL}/users/${params.id}/object/`;
-	const object = await fetch(objectEndpoint).then((res) => res.json());
+	const object = await recordToShow(await fetch(objectEndpoint), event);
 	return { object, title: m.disableMFA() };
 };
 

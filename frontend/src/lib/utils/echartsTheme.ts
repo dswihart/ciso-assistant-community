@@ -1,6 +1,7 @@
 import { browser } from '$app/env';
-import { namesBelow } from '#lib/fork/screens/chartNames.js';
+import { namesBelow, numbersBelow, radarNames } from '#lib/fork/screens/chartNames.js';
 import { readableLabels } from '#lib/fork/screens/chartText.js';
+import { radarRoom } from '#lib/fork/screens/radarRoom.js';
 import { onMatchChange } from './viewport.js';
 
 export function isDarkTheme(): boolean {
@@ -81,6 +82,44 @@ function namesOption(option: any, width: number): any {
 	return out;
 }
 
+/** On a phone each name of a radar gets the width that is left beside the circle, in the size of the
+ *  text now: the last step, after the labels have grown. Without room for that, numbers stand around the
+ *  circle and the names below it. A chart with an own formatter keeps it. */
+function radarOption(option: any, container: HTMLElement, height: number): any {
+	const width = container.clientWidth;
+	const fit = (radar: any) => {
+		const names = (radar?.indicator ?? []).map((one: any) => one?.name);
+		if (!names.length || radar.axisName?.formatter !== wrapName) return radar;
+		const middle = parseFloat([radar.center].flat()[1]);
+		const room = radarRoom({
+			width,
+			height,
+			names,
+			size: radar.axisName.fontSize,
+			middle: Number.isNaN(middle) ? 0.5 : middle / 100
+		});
+		if (!room) numbersBelow(container, radarNames(option, radar));
+		const texts = new Map(
+			names.map((name: unknown, i: number) => [name, room?.lines[i] ?? String(i + 1)])
+		);
+		return {
+			...radar,
+			radius: room?.radius ?? '60%',
+			axisNameGap: room?.gap ?? 10,
+			axisName: {
+				...radar.axisName,
+				fontSize: room?.size ?? radar.axisName.fontSize,
+				formatter: (name: unknown) => texts.get(name) ?? wrapName(name)
+			}
+		};
+	};
+	if (!option.radar || width >= 640 || !width || !height) return option;
+	return {
+		...option,
+		radar: Array.isArray(option.radar) ? option.radar.map(fit) : fit(option.radar)
+	};
+}
+
 /** Mobile-only tweaks applied on a copy of the option; the caller's option is not mutated. */
 function compactOption(option: any): any {
 	const out = { ...option };
@@ -158,7 +197,12 @@ export function mountThemeAwareChart(
 		chart = echarts.init(container, dark ? 'dark' : null, { ...rendererOpts, ...size });
 		builtWidth = container.clientWidth;
 		if (compact && matches(TABLET_QUERY)) built = namesOption(built, builtWidth);
-		if (compact && isCompactViewport()) built = readableLabels(compactOption(built));
+		if (compact && isCompactViewport())
+			built = radarOption(
+				readableLabels(compactOption(built)),
+				container,
+				container.clientHeight || heightBefore
+			);
 		const option = { ...built, backgroundColor: 'transparent' };
 		// A theme-flip re-init must snap straight to the final frame: animating it looks
 		// janky live, and window.print() can capture the chart mid-animation (blank/partial

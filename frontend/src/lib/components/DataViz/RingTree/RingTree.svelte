@@ -2,6 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { select } from 'd3-selection';
 	import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
+	import { m } from '#paraglide/messages.js'; // fork
 	import RingGlyph from './RingGlyph.svelte';
 	import { formatPercent } from './format';
 	import { tidyLayout, type Placed } from './layout';
@@ -181,8 +182,10 @@
 						class="hidden group-focus-visible:inline"
 					/>
 					<title
-						>{n.label}: {n.own !== undefined ? `own ${fmt(n.own)}` : ''}{n.showBranch !== false
-							? `${n.own !== undefined ? ' · ' : ''}branch ${fmt(n.branch)}`
+						>{n.label}: {n.own !== undefined
+							? m.forkTreeOwnValue({ value: fmt(n.own) })
+							: ''}{n.showBranch !== false
+							? `${n.own !== undefined ? ' · ' : ''}${m.forkTreeBranchValue({ value: fmt(n.branch) })}`
 							: ''}{n.warningDetail ? `\n${n.warningDetail}` : ''}</title
 					>
 					{#if selectedId === n.id}
@@ -238,7 +241,7 @@
 								y={-R_OUT - 10}
 								font-size="11"
 								fill="currentColor"
-								fill-opacity="0.65">branch {fmt(n.branch)}</text
+								fill-opacity="0.65">{m.forkTreeBranchValue({ value: fmt(n.branch) })}</text
 							>
 						{/if}
 					{:else}
@@ -273,7 +276,7 @@
 							transform="translate({R_OUT + 12},0)"
 							role="button"
 							tabindex="0"
-							aria-label={collapsed.has(n.id) ? 'Expand' : 'Collapse'}
+							aria-label={collapsed.has(n.id) ? m.expand() : m.collapse()}
 							onclick={(e) => {
 								e.stopPropagation();
 								ontoggle?.(n.id);
@@ -299,21 +302,21 @@
 	<div class="absolute right-2 bottom-2 flex flex-col gap-1">
 		<button
 			class="btn-icon btn-icon-sm preset-tonal"
-			aria-label="Zoom in"
+			aria-label={m.forkFlowZoomIn()}
 			onclick={() => zoomBy(1.25)}><i class="fa-solid fa-plus"></i></button
 		>
 		<button
 			class="btn-icon btn-icon-sm preset-tonal"
-			aria-label="Zoom out"
+			aria-label={m.forkFlowZoomOut()}
 			onclick={() => zoomBy(0.8)}><i class="fa-solid fa-minus"></i></button
 		>
-		<button class="btn-icon btn-icon-sm preset-tonal" aria-label="Fit to view" onclick={fit}
+		<button class="btn-icon btn-icon-sm preset-tonal" aria-label={m.domainBoardFit()} onclick={fit}
 			><i class="fa-solid fa-expand"></i></button
 		>
 		{#if selectedId}
 			<button
 				class="btn-icon btn-icon-sm preset-tonal"
-				aria-label="Center on selection"
+				aria-label={m.forkTreeCentre()}
 				onclick={() => selectedId && centerOn(selectedId)}
 				><i class="fa-solid fa-crosshairs"></i></button
 			>

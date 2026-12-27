@@ -277,7 +277,7 @@
 						}
 					},
 					xAxis: {
-						type: xAxisScale,
+						type: xAxisScale === 'log' ? 'log' : 'value',
 						name: xAxisLabel,
 						nameLocation: 'middle',
 						min: calculatedXMin,

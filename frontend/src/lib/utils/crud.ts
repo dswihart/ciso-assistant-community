@@ -6,6 +6,7 @@ import CommitmentTarget from '#lib/components/ModelTable/field/CommitmentTarget.
 import ScheduleDisplay from '#lib/components/ModelTable/field/ScheduleDisplay.svelte';
 import LanguageDisplay from '#lib/components/ModelTable/field/LanguageDisplay.svelte';
 import FrameworkName from '#lib/components/ModelTable/field/FrameworkName.svelte';
+import AnnualCost from '#lib/fork/results/AnnualCost.svelte'; // fork
 import CountryName from '#lib/fork/screens/CountryName.svelte'; // fork
 import LibraryActions from '#lib/components/ModelTable/field/LibraryActions.svelte';
 import UserGroupNameDisplay from '#lib/components/ModelTable/field/UserGroupNameDisplay.svelte';
@@ -4460,6 +4461,7 @@ export const URL_MODEL_MAP: ModelMap = {
 export const CUSTOM_ACTIONS_COMPONENT = Symbol('CustomActions');
 
 const FIELD_COMPONENT_MAP = {
+	'applied-controls': { annual_cost: AnnualCost },
 	notifications: {
 		// No value in the payload; NotificationTitle computes it.
 		title: NotificationTitle

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { namesBelow, treemapNames } from './chartNames';
+import { namesBelow, numbersBelow, radarNames, treemapNames } from './chartNames';
 
 const data = [
 	{ name: 'Payment Card Information', value: 1 },
@@ -53,4 +53,24 @@ it('leaves every other chart alone', () => {
 	namesBelow(container, chart('pie'));
 	namesBelow(container, {});
 	expect(items()).toEqual([]);
+});
+
+const radar = { indicator: [{ name: 'Phishing' }, { name: 'Denial of service' }] };
+
+it('says below a radar which name each number has, once, and takes that away too', () => {
+	const { container, items } = box();
+	const names = radarNames({ series: [{ type: 'radar', data: [{ value: [2, 5] }] }] }, radar);
+	numbersBelow(container, names);
+	expect(items()).toEqual(['1. Phishing 2', '2. Denial of service 5']);
+	expect(container.nextElementSibling?.className).toBe('hidden');
+	namesBelow(container);
+	expect(items()).toEqual([]);
+});
+
+it('leaves the numbers out for a radar with several lines', () => {
+	const series = [{ type: 'radar', data: [{ value: [2, 5] }, { value: [1, 1] }] }];
+	expect(radarNames({ series }, radar)).toEqual([
+		['Phishing', undefined],
+		['Denial of service', undefined]
+	]);
 });

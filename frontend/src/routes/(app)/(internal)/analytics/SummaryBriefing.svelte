@@ -378,7 +378,7 @@
 					{/if}
 					{#if activeDelta}
 						<span
-							class="whitespace-nowrap rounded-full bg-primary-500/12 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-700-300"
+							class="rounded-xl bg-primary-500/12 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary-700-300"
 							>{activeDelta}</span
 						>
 					{/if}
@@ -458,7 +458,7 @@
 					{#if metrics.compliance?.partially_compliant_items}
 						<a
 							href="/requirement-assessments?result=partially_compliant&inactive_assessment=false"
-							class="whitespace-nowrap rounded-full bg-warning-500/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-800-200 hover:bg-warning-500/25"
+							class="rounded-xl bg-warning-500/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-800-200 hover:bg-warning-500/25"
 							>{m.briefingPartialCount({
 								count: fmt(metrics.compliance.partially_compliant_items)
 							})}</a
@@ -488,7 +488,7 @@
 					{#if metrics.risk?.high_current}
 						<a
 							href="/risk-scenarios?top_level=current&inactive_assessment=false"
-							class="rounded-full bg-error-500/10 whitespace-nowrap px-2 py-0.5 text-xs font-semibold tabular-nums text-error-700-300 hover:bg-error-500/20"
+							class="rounded-xl bg-error-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-error-700-300 hover:bg-error-500/20"
 							>{fmt(metrics.risk.high_current)} {m.briefingHighRisks()}</a
 						>
 					{/if}
@@ -818,15 +818,11 @@
 	}
 	.stat-foot {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.625rem;
 		margin-top: 0.75rem;
 		min-height: 28px;
-	}
-	@media screen and (max-width: 1023.98px) {
-		.stat-foot {
-			flex-wrap: wrap;
-		}
 	}
 	.meter-error > span {
 		background: var(--color-error-500);

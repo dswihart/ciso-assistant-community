@@ -12,6 +12,8 @@ import { superValidate } from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { setFlash } from 'sveltekit-flash-message/server';
 import { m } from '#paraglide/messages.js';
+import { freshRatings } from '#lib/fork/results/freshRatings.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 
 export const load: PageServerLoad = async (event) => {
 	const URLModel = 'operating-modes';
@@ -25,6 +27,8 @@ export const load: PageServerLoad = async (event) => {
 
 	const readOptional = (res: Response) => (res.ok ? res.json() : discardBody(res).then(() => null));
 
+	// fork: first, because without a record the lists below fail too.
+	const record = await recordToShow(await event.fetch(objectEndpoint), event);
 	const [
 		detail,
 		object,
@@ -35,13 +39,13 @@ export const load: PageServerLoad = async (event) => {
 		probabilityChoices
 	] = await Promise.all([
 		loadDetail({ event, model: model, id: event.params.id }),
-		event.fetch(objectEndpoint).then((res) => res.json()),
+		record,
 		fetchAllPages<any>(event.fetch, eaEndpoint),
 		fetchAllPages<any>(event.fetch, killChainEndpoint),
 		event.fetch(`${BASE_API_URL}/${eaModel.endpointUrl}/attack_stage/`).then(readOptional),
 		event.fetch(`${BASE_API_URL}/${eaModel.endpointUrl}/icon/`).then(readOptional),
 		event
-			.fetch(`${BASE_API_URL}/${model.endpointUrl}/${event.params.id}/likelihood/`)
+			.fetch(freshRatings(`${BASE_API_URL}/${model.endpointUrl}/${event.params.id}/likelihood/`))
 			.then(readOptional)
 	]);
 

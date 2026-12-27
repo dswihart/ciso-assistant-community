@@ -12,16 +12,20 @@ import type { ModelInfo } from '#lib/utils/types.js';
 import type { PageServerLoad } from './$types';
 import { onlyField } from '#lib/fork/work/onlyField.js';
 import { onlyChanged } from '#lib/fork/saves/server.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 
-export const load = (async ({ fetch, params }) => {
+export const load = (async (event) => {
+	const { fetch, params } = event;
 	const URLModel = 'compliance-assessments';
 	const endpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
 
-	const [compliance_assessment, tableMode, scores] = await Promise.all(
+	const [res, ...parts] = await Promise.all(
 		[endpoint, `${endpoint}requirements_list/`, `${endpoint}global_score/`].map((endpoint) =>
-			fetch(endpoint).then((res) => res.json())
+			fetch(endpoint)
 		)
 	);
+	const compliance_assessment = await recordToShow(res, event, { parts });
+	const [tableMode, scores] = await Promise.all(parts.map((res) => res.json()));
 
 	const frameworkId = compliance_assessment.framework?.id;
 	if (frameworkId) {

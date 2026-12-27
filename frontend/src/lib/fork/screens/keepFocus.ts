@@ -5,32 +5,11 @@
  * attached to <body>, so a native modal dialog would lock them out.
  */
 import { untrack } from 'svelte';
-
-const FOCUSABLE = [
-	'a[href]',
-	'button:not([disabled])',
-	'input:not([disabled]):not([type="hidden"])',
-	'select:not([disabled])',
-	'textarea:not([disabled])',
-	'summary',
-	'iframe',
-	'[contenteditable="true"]',
-	'[tabindex]'
-].join(',');
+import { stops, visible } from './focusStops';
+import { keepPlace } from './keepPlace';
 
 // A message can appear while a dialog is open. It has to stay usable.
 const NEVER_INERT = 'script, style, link, template, [data-sonner-toaster], [aria-live]';
-
-const visible = (el: Element) =>
-	typeof el.checkVisibility === 'function'
-		? el.checkVisibility({ visibilityProperty: true })
-		: true;
-
-function stops(root: Element): HTMLElement[] {
-	return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-		(el) => el.tabIndex >= 0 && !el.closest('[inert]') && visible(el)
-	);
-}
 
 /** Everything next to the dialog, up to <body>, takes no focus and no click. Returns the undo. */
 function setAside(dialog: Element): () => void {
@@ -191,14 +170,11 @@ export function keepFocus(dialog: HTMLElement): () => void {
 	document.addEventListener('focusin', onFocusin);
 	document.addEventListener('keydown', onKeydown, true);
 	// A field that disappears while the dialog changes must not take the focus with it.
-	const watcher = new MutationObserver(() => {
-		if (document.activeElement === document.body && !last?.isConnected) enter();
-	});
-	watcher.observe(dialog, { childList: true, subtree: true });
+	const letGo = keepPlace(dialog, enter);
 
 	return () => {
 		clearTimeout(again);
-		watcher.disconnect();
+		letGo();
 		document.removeEventListener('focusin', onFocusin);
 		document.removeEventListener('keydown', onKeydown, true);
 		release();

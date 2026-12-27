@@ -9,14 +9,16 @@ import { fail, redirect, type Actions } from '@sveltejs/kit';
 import { setFlash } from 'sveltekit-flash-message/server';
 import { setError, superValidate } from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
+import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, fetch }) => {
+export const load: PageServerLoad = async (event) => {
+	const { params, fetch } = event;
 	const URLModel = 'users';
 	const model = getModelInfo(URLModel);
 	const objectEndpoint = `${BASE_API_URL}/${URLModel}/${params.id}/object/`;
 
-	const object = await fetch(objectEndpoint).then((res) => res.json());
+	const object = await recordToEdit(await fetch(objectEndpoint), event);
 	const schema = UserEditSchema;
 	const form = await superValidate(object, zod(schema));
 

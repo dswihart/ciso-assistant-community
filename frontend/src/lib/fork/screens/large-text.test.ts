@@ -39,4 +39,33 @@ describe('large text', () => {
 		const form = 'src/routes/(app)/(internal)/risk-scenarios/[id=uuid]/edit/+page.svelte';
 		expect(readFileSync(form, 'utf8')).toContain('class="flex flex-col sm:flex-row gap-3"');
 	});
+
+	it('gives four wide pages the layout of a narrow window, where only the text was enlarged', () => {
+		const wide = css.slice(css.indexOf('@media screen and (width >= 64rem)'));
+		const read = (path: string) => readFileSync(`src/${path}`, 'utf8');
+		const pages = 'routes/(app)/(internal)';
+		expect(wide).toContain(
+			'main [data-paper-grid] { grid-template: none / minmax(0, 1fr) !important;'
+		);
+		expect(read('lib/components/Dashboard/DashboardGrid.svelte')).toContain('data-paper-grid');
+		const report = '.overflow-x-auto > table.table-fixed.border-collapse.w-full { min-width: 66em;';
+		expect(wide).toContain(report);
+		expect(read(`${pages}/reports/soa/results/+page.svelte`)).toContain(
+			'<table class="w-full table-fixed border-collapse">'
+		);
+		expect(wide).toContain('.max-lg\\:hidden:has(+ .max-lg\\:inline) { display: none;');
+		expect(read('lib/components/Calendar/Calendar.svelte')).toMatch(
+			/flex justify-center[^>]*>\s*<span class="max-lg:hidden">.*<\/span>\s*<span class="hidden max-lg:inline">/
+		);
+		expect(wide).toContain('main .search-page {');
+		const search = read(`${pages}/search/+page.svelte`);
+		for (const name of [
+			'search-page',
+			'search-bar',
+			'search-input',
+			'result-top-row',
+			'result-name'
+		])
+			expect(search).toMatch(new RegExp(`class="${name}[ "]`));
+	});
 });

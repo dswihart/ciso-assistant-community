@@ -40,7 +40,7 @@ describe('every declared select field is reachable', () => {
 				unreachable.push(`${urlModel}.${field} -> ${e?.status ?? e}`);
 				continue;
 			}
-			const called = String(backend.mock.calls[0]?.[0] ?? '');
+			const called = String(backend.mock.calls[0]?.[0] ?? '').split('?')[0]; // fork: freshRatings.ts
 			if (!called.startsWith(BASE_API_URL) || !called.endsWith(`/${field}/`)) {
 				unreachable.push(`${urlModel}.${field} -> built '${called}'`);
 			}

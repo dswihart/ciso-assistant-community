@@ -1,11 +1,19 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, fetch }) => {
+export const load: PageServerLoad = async (event) => {
+	const { params, fetch } = event;
 	const { id } = params;
 
 	const res = await fetch(`${BASE_API_URL}/requirement-mapping-sets/${id}/graph_data/`);
+	// fork: this is also refused when only a framework is missing, so the record itself is asked for.
+	if (!res.ok)
+		await recordToShow(await fetch(`${BASE_API_URL}/requirement-mapping-sets/${id}/`), event, {
+			list: '/requirement-mapping-sets',
+			parts: [res]
+		});
 	const data = await res.json();
 
 	// Streamed so the table payload never holds the graph back.

@@ -1,4 +1,5 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { getModelInfo } from '#lib/utils/crud.js';
 import { type TableSource } from '#lib/components/ModelTable/types.js';
 import { formatSelectFieldData } from '#lib/utils/load.js';
@@ -10,12 +11,13 @@ import { z } from 'zod';
 import type { LayoutServerLoad } from './$types';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
-export const load: LayoutServerLoad = async ({ fetch, params }) => {
+export const load: LayoutServerLoad = async (event) => {
+	const { fetch, params } = event;
 	const URLModel: urlModel = 'risk-matrices';
 	const endpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
 
 	const res = await fetch(endpoint);
-	const data = await res.json();
+	const data = await recordToShow(res, event);
 
 	const model = getModelInfo(URLModel);
 	const relatedModels: Record<string, any> = {};

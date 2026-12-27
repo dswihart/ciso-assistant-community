@@ -1,8 +1,14 @@
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { id } = event.params;
+	// fork: the answers below come later, when this can no longer lead to the list.
+	await recordToShow(
+		await event.fetch(`${BASE_API_URL}/crq/quantitative-risk-studies/${id}/`),
+		event
+	);
 
 	// Load key metrics data asynchronously
 	const getKeyMetrics = async () => {

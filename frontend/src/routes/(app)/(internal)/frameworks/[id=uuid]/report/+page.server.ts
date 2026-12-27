@@ -1,8 +1,12 @@
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load = (async ({ fetch, params, url }) => {
+export const load = (async (event) => {
+	const { fetch, params, url } = event;
+	// fork: the report below comes later, when this can no longer lead to the list.
+	await recordToShow(await fetch(`${BASE_API_URL}/frameworks/${params.id}/`), event);
 	const ig = url.searchParams.get('implementation_group');
 	const campaign = url.searchParams.get('campaign');
 	const statuses = url.searchParams.get('statuses');

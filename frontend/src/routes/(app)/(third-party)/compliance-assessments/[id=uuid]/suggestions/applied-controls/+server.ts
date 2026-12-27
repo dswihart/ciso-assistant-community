@@ -1,4 +1,7 @@
+import { isMissing } from '#lib/fork/screens/refusedPart.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { discardBody } from '#lib/utils/responses.js';
+import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
 async function proxyRequest(event: Parameters<RequestHandler>[0], init: RequestInit, query = '') {
@@ -6,7 +9,12 @@ async function proxyRequest(event: Parameters<RequestHandler>[0], init: RequestI
 	const res = await event.fetch(endpoint, init);
 
 	if (!res.ok) {
-		const response = await res.json();
+		if (await isMissing(res, `compliance-assessments/${event.params.id}`, event.fetch)) {
+			await discardBody(res);
+			error(404, 'Not found');
+		}
+		// fork: a refusal can come without a text or with a web page.
+		const response = await res.json().catch(() => null);
 		console.error(response);
 		return new Response(JSON.stringify(response), {
 			status: res.status,

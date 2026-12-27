@@ -12,6 +12,7 @@ class GuardConfig(AppConfig):
             from guard import mfa, services, upstream  # noqa: F401
             from guard.models import ProviderProof
             from guard.policy import (
+                costs,
                 locks,
                 names,
                 provider,
@@ -32,6 +33,7 @@ class GuardConfig(AppConfig):
             recurring.connect()
             risk_reduction.connect()
             provider.connect()
+            costs.connect()
             services.connect()  # around the rules above
         except Exception as error:
             # Without its rules the app does not start. Only `manage.py check` goes on,

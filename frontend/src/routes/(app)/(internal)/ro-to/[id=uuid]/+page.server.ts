@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { headData } from '#lib/utils/table.js';
 import { type TableSource } from '#lib/components/ModelTable/types.js';
 import { getModelInfo } from '#lib/utils/crud.js';
@@ -10,7 +11,7 @@ export const load: PageServerLoad = async (event) => {
 	const model = getModelInfo(URLModel);
 	const endpoint = `${BASE_API_URL}/${model.endpointUrl}/${event.params.id}/`;
 	const response = await event.fetch(endpoint);
-	const data = await response.json();
+	const data = await recordToShow(response, event);
 
 	const table: TableSource = {
 		head: headData('feared-events'),

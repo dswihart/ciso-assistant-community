@@ -10,21 +10,36 @@ const LEGEND_ROW = 24;
 export const textWidth = (text: unknown, size = 12): number =>
 	[...String(text ?? '')].reduce((sum, c) => sum + (c > '⺀' ? 1 : 0.5), 0) * size;
 
+let pen: CanvasRenderingContext2D | null | undefined;
+
+/** The width of a text in px as the browser draws it in a chart. Without a canvas: about that. */
+export function drawnWidth(text: unknown, size = 12, weight = 'normal'): number {
+	if (pen === undefined) pen = document.createElement('canvas').getContext('2d') ?? null;
+	if (!pen) return textWidth(text, size);
+	pen.font = `${weight} ${size}px sans-serif`;
+	return pen.measureText(String(text ?? '')).width || textWidth(text, size);
+}
+
 /** Breaks a text at spaces into lines of that width in px. A longer word breaks inside. ECharts does
  *  this for most texts, but it only shortens the names around a radar. */
-export function brokenLines(text: unknown, width: number, size = 12): string {
+export function brokenLines(
+	text: unknown,
+	width: number,
+	size = 12,
+	measure: (text: string, size: number) => number = textWidth
+): string {
 	const lines: string[] = [];
 	for (let word of String(text ?? '')
 		.split(/\s+/)
 		.filter(Boolean)) {
 		const last = lines.at(-1);
-		if (last !== undefined && textWidth(`${last} ${word}`, size) <= width) {
+		if (last !== undefined && measure(`${last} ${word}`, size) <= width) {
 			lines[lines.length - 1] = `${last} ${word}`;
 			continue;
 		}
-		while (textWidth(word, size) > width) {
+		while (measure(word, size) > width) {
 			let n = [...word].length;
-			while (n > 1 && textWidth([...word].slice(0, n).join(''), size) > width) n -= 1;
+			while (n > 1 && measure([...word].slice(0, n).join(''), size) > width) n -= 1;
 			lines.push([...word].slice(0, n).join(''));
 			word = [...word].slice(n).join('');
 		}

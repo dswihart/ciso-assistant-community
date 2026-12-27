@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { type TableSource } from '#lib/components/ModelTable/types.js';
 import { headData } from '#lib/utils/table.js';
 import { discardBody } from '#lib/utils/responses.js';
@@ -12,7 +13,7 @@ export const load = (async (event) => {
 	const { fetch, params } = event;
 	const URLModel = 'requirement-assessments';
 	const baseEndpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
-	const requirementAssessment = await fetch(baseEndpoint).then((res) => res.json());
+	const requirementAssessment = await recordToShow(await fetch(baseEndpoint), event);
 	const complianceAssessmentScore = await fetch(
 		`${BASE_API_URL}/compliance-assessments/${requirementAssessment.compliance_assessment.id}/global_score/`
 	).then((res) => res.json());

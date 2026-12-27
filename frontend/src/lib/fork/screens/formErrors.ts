@@ -8,7 +8,7 @@ import { tick } from 'svelte';
 import type { Readable } from 'svelte/store';
 import { m } from '#paraglide/messages.js';
 import { goToError } from './errorInSight';
-import { liftAboveBar } from './saveBar';
+import { keepInSight } from './saveBar';
 
 const MESSAGE = 'p.text-error-500';
 /** The save was refused as a whole. This notice leads the keyboard itself, see SavedVersion.svelte. */
@@ -103,7 +103,7 @@ export function formErrors(form: HTMLFormElement, superform: Superform) {
 			status.textContent = said = text;
 			// A message above the field pushes it down, maybe behind the bar with Save.
 			const now = document.activeElement;
-			if (now && form.contains(now)) liftAboveBar(now);
+			if (now && form.contains(now)) keepInSight(now);
 		}
 		watch();
 	}

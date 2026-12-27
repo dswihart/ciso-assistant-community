@@ -1,0 +1,46 @@
+/*
+  Flash mode: the box to jump to an item. It opens below its button. On a phone held sideways, and on a
+  small phone with large text, a part of it then lay outside the window. There it stands at the lower edge
+  of the window, where all of it can be seen; a box that is higher than the window scrolls inside. In a
+  low window it stands on the left, because the button that closes it is on the right.
+
+  The long selector is the one of large-text.css, which places the box in the narrow layout.
+*/
+@media screen and (height < 37.5rem) {
+	main :is(.flash-header, .justify-between):has(#jumpInput) .relative:has(#jumpInput) {
+		& > :has(#jumpInput) {
+			position: fixed;
+			inset: auto auto max(0.5rem, env(safe-area-inset-bottom))
+				max(0.5rem, env(safe-area-inset-left));
+			z-index: 40;
+			margin: 0;
+			min-width: min(16rem, calc(100vw - 1rem));
+			max-width: calc(100vw - 1rem);
+			max-height: calc(100dvh - 1rem);
+			overflow-y: auto;
+		}
+		#jumpInput {
+			min-width: 0;
+		}
+	}
+}
+@media screen and (width < 40rem) {
+	:root[data-text='large']
+		main
+		:is(.flash-header, .justify-between):has(#jumpInput)
+		.relative:has(#jumpInput) {
+		& > :has(#jumpInput) {
+			position: fixed;
+			inset: auto 0.5rem max(0.5rem, env(safe-area-inset-bottom)) auto;
+			z-index: 40;
+			margin: 0;
+			min-width: min(16rem, calc(100vw - 1rem));
+			max-width: calc(100vw - 1rem);
+			max-height: calc(100dvh - 1rem);
+			overflow-y: auto;
+		}
+		#jumpInput {
+			min-width: 0;
+		}
+	}
+}

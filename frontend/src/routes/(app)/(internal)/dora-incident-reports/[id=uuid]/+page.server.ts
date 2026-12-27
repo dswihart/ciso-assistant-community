@@ -1,5 +1,6 @@
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { getModelInfo } from '#lib/utils/crud.js';
 import { modelSchema } from '#lib/utils/schemas.js';
@@ -20,14 +21,19 @@ async function fetchChoices(fetch: typeof globalThis.fetch, endpoint: string) {
 	}));
 }
 
-export const load: PageServerLoad = async ({ params, fetch, locals }) => {
-	if (!(await locals.getFeatureFlags())?.dora) redirect(302, '/');
+export const load: PageServerLoad = async (event) => {
+	const { params, fetch, locals } = event;
+	if (!(await locals.getFeatureFlags())?.dora) {
+		// fork: without a session no module is on. Then the layouts lead to the sign-in, and it leads back here.
+		await event.parent();
+		redirect(302, '/');
+	}
 	const schema = modelSchema(URL_MODEL);
 	const model = getModelInfo(URL_MODEL);
 
 	// Fetch existing object
 	const objectEndpoint = `${BASE_API_URL}/${ENDPOINT}/${params.id}/object/`;
-	const object = await fetch(objectEndpoint).then((res) => res.json());
+	const object = await recordToShow(await fetch(objectEndpoint), event);
 	const form = await superValidate(object, zod(schema), { errors: false });
 
 	// Resolve incident name for the back link

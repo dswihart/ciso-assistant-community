@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js'; // fork
 	import RingGlyph from './RingGlyph.svelte';
 	import { formatPercent } from './format';
 	import { visibleList } from './layout';
@@ -80,7 +81,7 @@
 			{#if expandable(n)}
 				<button
 					class="w-4 shrink-0 text-xs text-surface-500"
-					aria-label={open ? 'Collapse' : 'Expand'}
+					aria-label={open ? m.collapse() : m.expand()}
 					onclick={(e) => {
 						e.stopPropagation();
 						ontoggle?.(n.id);

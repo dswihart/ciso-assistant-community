@@ -31,6 +31,9 @@
 
 	const formData = form.form;
 
+	// fork: on a phone the parts of the formula stand below each other
+	const ROW = 'max-sm:flex-col max-sm:items-start max-sm:space-x-0 max-sm:gap-2';
+
 	// const modalStore = getModalStore();
 
 	function modalMeasureCreateForm(): void {
@@ -117,7 +120,7 @@
 	</p>
 	<div class="flex flex-wrap items-center gap-4">
 		<div>
-			<span class="flex flex-row space-x-4">
+			<span class="flex flex-row space-x-4 {ROW}">
 				<AutocompleteSelect
 					{form}
 					optionsEndpoint="entities"
@@ -161,9 +164,9 @@
 			</span>
 
 			<h4 class="h4 font-semibold self-start">{m.currentAssessment()}</h4>
-			<div class="flex flex-row items-center space-x-4">
-				<div class="flex flex-col space-y-4 w-fit items-center">
-					<span class="flex flex-row items-center space-x-4">
+			<div class="flex flex-row items-center space-x-4 {ROW}">
+				<div class="flex flex-col space-y-4 w-fit items-center max-sm:w-full max-sm:items-stretch">
+					<span class="flex flex-row items-center space-x-4 {ROW}">
 						<RadioGroup
 							{form}
 							possibleOptions={[
@@ -203,7 +206,7 @@
 
 					<hr class="border-t-2! border-surface-900! self-stretch" />
 
-					<span class="flex flex-row items-center space-x-4">
+					<span class="flex flex-row items-center space-x-4 {ROW}">
 						<RadioGroup
 							{form}
 							possibleOptions={[
@@ -308,9 +311,9 @@
 		</div>
 
 		<h4 class="h4 font-semibold self-start">{m.targetAssessment()}</h4>
-		<div class="flex flex-row items-center space-x-4">
-			<div class="flex flex-col space-y-4 w-fit items-center">
-				<span class="flex flex-row items-center space-x-4">
+		<div class="flex flex-row items-center space-x-4 {ROW}">
+			<div class="flex flex-col space-y-4 w-fit items-center max-sm:w-full max-sm:items-stretch">
+				<span class="flex flex-row items-center space-x-4 {ROW}">
 					<RadioGroup
 						{form}
 						possibleOptions={[
@@ -348,7 +351,7 @@
 
 				<hr class="border-t-2! border-surface-900! self-stretch" />
 
-				<span class="flex flex-row items-center space-x-4">
+				<span class="flex flex-row items-center space-x-4 {ROW}">
 					<RadioGroup
 						{form}
 						possibleOptions={[

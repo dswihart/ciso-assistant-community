@@ -90,6 +90,8 @@ export const loadDetail = async ({ event, model, id }) => {
 	const res = await event.fetch(endpoint);
 	if (!res.ok) {
 		await discardBody(res);
+		// fork: the layouts go first, they lead to the sign-in and the second factor. A link does not load them.
+		await event.parent();
 		if (res.status === 404) {
 			// Check if focus mode is active
 			const focusFolderId = event.cookies.get('focus_folder_id');

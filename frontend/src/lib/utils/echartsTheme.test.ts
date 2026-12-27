@@ -3,7 +3,7 @@ import { TEXT_SIZE_CHANGED } from '#lib/fork/screens/textSize.js';
 import { mountThemeAwareChart } from './echartsTheme';
 
 /** The option a chart really gets on a screen of that width. */
-function drawn(option: any, screen: number, width = 300): any {
+function drawn(option: any, screen: number, width = 300, height = 0): any {
 	vi.stubGlobal('matchMedia', (query: string) => ({
 		matches: screen < 16 * Number(/width < ([\d.]+)rem/.exec(query)?.[1]),
 		addEventListener() {},
@@ -13,6 +13,7 @@ function drawn(option: any, screen: number, width = 300): any {
 	const echarts = { init: () => ({ setOption, resize() {}, dispose() {} }) };
 	const box = document.createElement('div');
 	Object.defineProperty(box, 'clientWidth', { value: width });
+	Object.defineProperty(box, 'clientHeight', { value: height });
 	mountThemeAwareChart(echarts, box, () => option)();
 	const { backgroundColor, ...rest } = setOption.mock.calls[0][0];
 	expect(backgroundColor).toBe('transparent');
@@ -62,6 +63,36 @@ it('makes the radar smaller and breaks its names at about 12 characters', () => 
 it('makes the radar smaller still in a chart narrower than on a phone', () => {
 	expect(drawn(options.radar, 1180, 246).radar.radius).toBe('40%');
 	expect(drawn(options.radar, 390, 284).radar.radius).toBe('50%');
+});
+
+it('gives each name of a radar the width beside the circle, in the size of the text', () => {
+	const names = ['Supply chain compromise', 'Cloud malfunction', 'Denial of service'];
+	const option = {
+		radar: { ...options.radar.radar, indicator: names.map((name) => ({ name })) },
+		series: [{ type: 'radar' }]
+	};
+	const { radar } = drawn(option, 390, 284, 320);
+	expect(radar.radius).toBeGreaterThan(40);
+	expect(radar.axisName.fontSize).toBe(12);
+	expect(names.map((name) => radar.axisName.formatter(name).replaceAll('\n', ' '))).toEqual(names);
+	expect(radar.axisName.formatter('Another name')).toBe('Another name');
+	// A sheet, a wide screen and a tablet held upright keep what they had.
+	expect(drawn(option, 1280, 284, 320).radar).toBe(option.radar);
+	expect(drawn(option, 820, 714, 320).radar).toBe(option.radar);
+	expect(drawn(option, 1180, 400, 320).radar.radius).toBe('50%');
+});
+
+it('puts numbers around a radar without room for its names, and the names below it', () => {
+	const names = ['Phishing', 'Kompromittierungsindikatoren in der Lieferkette', 'Flood'];
+	const indicator = names.map((name) => ({ name }));
+	const { radar } = drawn(
+		{ radar: { indicator }, series: [{ type: 'radar', data: [{ value: [1, 2, 3] }] }] },
+		390,
+		284,
+		320
+	);
+	expect(names.map(radar.axisName.formatter)).toEqual(['1', '2', '3']);
+	expect(radar.radius).toBe('60%');
 });
 
 it('leaves the radar as it is where a tablet has room for its names', () => {

@@ -44,11 +44,22 @@ it('asks for the linked controls only, whatever the address of the page says', a
 	expect(fetch).toHaveBeenCalledWith('http://backend/api/applied-controls/?limit=10&id=c1%2Cc2');
 });
 
+it('shows the yearly cost, which the list of controls leaves out', async () => {
+	const fetch = answers({
+		'applied-controls/full/': { count: 1, results: [{ id: 'c1', annual_cost: '1234.50' }] },
+		'applied-controls/?': { count: 1, results: [{ id: 'c1', name: 'Backup' }] }
+	});
+	const answer = await controlRows(fetch, ['c1'], new URLSearchParams('limit=10'));
+	expect((await answer.json()).results).toEqual([
+		{ id: 'c1', name: 'Backup', annual_cost: '1234.50' }
+	]);
+});
+
 it('keeps the address short enough for the backend, and says how many are missing', async () => {
 	const many = Array.from({ length: 200 }, () => crypto.randomUUID());
 	const fetch = answers({ 'applied-controls/': { count: 90, results: [] } });
 	await controlRows(fetch, many, new URLSearchParams());
-	expect(String(fetch.mock.calls[0][0]).length).toBeLessThan(3800);
+	for (const [address] of fetch.mock.calls) expect(String(address).length).toBeLessThan(3800);
 	expect(leftOut(many)).toBe(110);
 	expect(leftOut(many.slice(0, 90))).toBe(0);
 });

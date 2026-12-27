@@ -10,13 +10,14 @@ import { modelSchema } from '#lib/utils/schemas.js';
 import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { savedVersion } from '#lib/fork/saves/server.js';
+import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
 
 export const load: LayoutServerLoad = async (event) => {
 	const URLModel = event.params.model!;
 	const schema = modelSchema(event.params.model);
 	const objectEndpoint = `${BASE_API_URL}/${event.params.model}/${event.params.id}/object/`;
 	const saveVersion = await savedVersion(event.fetch, objectEndpoint);
-	const object = await event.fetch(objectEndpoint).then((res) => res.json());
+	const object = await recordToEdit(await event.fetch(objectEndpoint), event);
 	const form = await superValidate(object, zod(schema), { errors: false });
 	const model = getModelInfo(event.params.model!);
 	const selectFields = model.selectFields;

@@ -16,6 +16,7 @@ const TITLES: Record<string, (data: any) => string | undefined> = {
 	[`${INSIDE}/documents`]: () => m.documents(),
 	[`${INSIDE}/entities/graph`]: () => m.forkEntityGraph(),
 	[`${INSIDE}/experimental`]: () => m.experimental(),
+	[`${INSIDE}/experimental/batch-create`]: () => m.forkLabBatch(),
 	[`${INSIDE}/experimental/analytics-export`]: () => m.forkLabExport(),
 	[`${INSIDE}/experimental/domain-tree`]: () => m.forkLabTree(),
 	[`${INSIDE}/reports/soa`]: () => m.statementOfApplicability(),

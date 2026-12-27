@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { BASE_API_URL, UUID_REGEX } from '#lib/utils/constants.js';
+import { freshRatings } from '#lib/fork/results/freshRatings.js'; // fork
 import { getModelInfo } from '#lib/utils/crud.js';
 
 export const GET: RequestHandler = async ({ fetch, url }) => {
@@ -21,7 +22,7 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
 			? `${BASE_API_URL}/${selectField.endpointUrl}/${detail}/${selectField.field}/`
 			: `${BASE_API_URL}/${model.endpointUrl ?? urlModel}/${selectField.field}/`;
 
-	const res = await fetch(endpoint);
+	const res = await fetch(detail ? freshRatings(endpoint) : endpoint); // fork
 	if (!res.ok) error(res.status, await res.text());
 	return new Response(JSON.stringify(await res.json()), {
 		headers: { 'Content-Type': 'application/json' }

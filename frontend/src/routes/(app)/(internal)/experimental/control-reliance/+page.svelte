@@ -17,28 +17,32 @@
 	>({});
 
 	const scored: { key: ScoredLink; label: string; color: string }[] = [
-		{ key: 'requirement_assessments', label: 'Requirement assessments', color: 'bg-violet-500' },
-		{ key: 'risk_scenarios', label: 'Risk scenarios', color: 'bg-sky-500' },
+		{ key: 'requirement_assessments', label: m.requirementAssessments(), color: 'bg-violet-500' },
+		{ key: 'risk_scenarios', label: m.riskScenarios(), color: 'bg-sky-500' },
 		{
 			key: 'quantitative_risk_existing',
-			label: 'Quantitative risk scenarios',
+			label: m.forkRelianceQuantitative(),
 			color: 'bg-teal-500'
 		},
-		{ key: 'findings', label: 'Findings', color: 'bg-amber-500' },
-		{ key: 'open_vulnerabilities', label: 'Open vulnerabilities', color: 'bg-rose-500' },
-		{ key: 'data_breaches', label: 'Data-breach remediation', color: 'bg-indigo-500' }
+		{ key: 'findings', label: m.findings(), color: 'bg-amber-500' },
+		{
+			key: 'open_vulnerabilities',
+			label: m.forkRelianceOpenVulnerabilities(),
+			color: 'bg-rose-500'
+		},
+		{ key: 'data_breaches', label: m.forkRelianceBreaches(), color: 'bg-indigo-500' }
 	];
 	const context = [
-		{ key: 'assets', label: 'Assets' },
-		{ key: 'recurring_tasks', label: 'Enabled recurring tasks' },
-		{ key: 'threat_models', label: 'Threat models' },
-		{ key: 'incidents', label: 'Incidents' },
-		{ key: 'resolved_vulnerabilities', label: 'Resolved vulnerabilities' },
-		{ key: 'quantitative_risk_added', label: 'Quantitative scenarios considering addition' },
-		{ key: 'quantitative_risk_removed', label: 'Quantitative scenarios considering removal' },
-		{ key: 'security_exceptions', label: 'Security exceptions' },
-		{ key: 'evidences', label: 'Evidence' },
-		{ key: 'documents', label: 'Documents' }
+		{ key: 'assets', label: m.assets() },
+		{ key: 'recurring_tasks', label: m.forkRelianceTasks() },
+		{ key: 'threat_models', label: m.threatModels() },
+		{ key: 'incidents', label: m.incidents() },
+		{ key: 'resolved_vulnerabilities', label: m.forkRelianceResolved() },
+		{ key: 'quantitative_risk_added', label: m.forkRelianceAdded() },
+		{ key: 'quantitative_risk_removed', label: m.forkRelianceRemoved() },
+		{ key: 'security_exceptions', label: m.forkRelianceExceptions() },
+		{ key: 'evidences', label: m.forkRelianceEvidence() },
+		{ key: 'documents', label: m.documents() }
 	] as const;
 	const portfolio = $derived(data.portfolio);
 	const source = $derived(
@@ -59,7 +63,7 @@
 
 	function scoreLabel(item: (typeof scored)[number]) {
 		return item.key === 'requirement_assessments' && auditUnit === 'audits'
-			? 'Distinct audits'
+			? m.forkRelianceAudits()
 			: item.label;
 	}
 
@@ -103,7 +107,7 @@
 		const priority = priorities.find((value) => String(value) === select.value) ?? null;
 		if (previous === priority) return;
 		select.value = String(previous ?? '');
-		priorityEdits[row.id] = { priority: previous, saving: true, message: 'Saving…' };
+		priorityEdits[row.id] = { priority: previous, saving: true, message: m.graphSaving() };
 		try {
 			const response = await fetch(`/applied-controls/${row.id}`, {
 				method: 'PATCH',
@@ -112,12 +116,12 @@
 			});
 			if (!response.ok) throw new Error('Priority update failed');
 			const saved: { priority: Priority } = await response.json();
-			priorityEdits[row.id] = { priority: saved.priority, saving: false, message: 'Saved' };
+			priorityEdits[row.id] = { priority: saved.priority, saving: false, message: m.saved() };
 		} catch {
 			priorityEdits[row.id] = {
 				priority: previous,
 				saving: false,
-				message: 'Could not save priority'
+				message: m.forkReliancePriorityFailed()
 			};
 		}
 	}
@@ -131,22 +135,19 @@
 		>
 			<i class="fa-solid fa-flask mr-1" aria-hidden="true"></i>{m.experimental()}
 		</Anchor>
-		<h1 class="text-2xl font-semibold">Control reliance</h1>
+		<h1 class="text-2xl font-semibold">{m.forkLabReliance()}</h1>
 		<p class="max-w-3xl text-surface-600-400">
-			See which controls your audits, risk scenarios, and findings rely on. The score measures
-			linked usage, not control effectiveness.
+			{m.forkRelianceIntro()}
 		</p>
 	</header>
 
 	{#if !portfolio}
 		<p class="card border border-surface-300-700 p-6" role="status">
-			{data.denied
-				? 'You do not have access to control reliance.'
-				: 'Control reliance could not be loaded.'}
+			{data.denied ? m.forkRelianceDenied() : m.forkRelianceFailed()}
 		</p>
 	{:else}
 		<div class="grid grid-cols-3 gap-2 sm:gap-3">
-			{#each [['Visible applied controls', portfolio.applied_controls.length], ['With scored links', portfolio.applied_controls.filter((row) => row.score > 0).length], ['Reference controls in view', portfolio.reference_controls.length]] as [label, count] (label)}
+			{#each [[m.forkRelianceApplied(), portfolio.applied_controls.length], [m.forkRelianceLinked(), portfolio.applied_controls.filter((row) => row.score > 0).length], [m.forkRelianceReference(), portfolio.reference_controls.length]] as [label, count] (label)}
 				<div class="card border border-surface-200-800 p-3 sm:p-4">
 					<div class="text-xs text-surface-600-400 sm:text-sm">{label}</div>
 					<div class="text-2xl font-semibold tabular-nums">{count}</div>
@@ -156,11 +157,11 @@
 
 		<section
 			class="card flex flex-col gap-4 border border-surface-200-800 p-4"
-			aria-label="Control rankings"
+			aria-label={m.forkRelianceRanking()}
 		>
 			<div class="flex flex-wrap items-end justify-between gap-3">
-				<div class="flex flex-wrap gap-1" role="group" aria-label="Group controls by">
-					{#each [{ key: 'applied', label: 'Applied controls' }, { key: 'reference', label: 'By reference control' }] as option (option.key)}
+				<div class="flex flex-wrap gap-1" role="group" aria-label={m.forkRelianceGroup()}>
+					{#each [{ key: 'applied', label: m.appliedControls() }, { key: 'reference', label: m.forkRelianceByReference() }] as option (option.key)}
 						<button
 							type="button"
 							class="btn btn-sm {group === option.key
@@ -174,36 +175,41 @@
 				<div class="flex max-w-full flex-wrap items-center gap-2">
 					<label class="w-full sm:w-60">
 						<span class="sr-only">
-							{group === 'applied' ? 'Search controls or domains' : 'Search controls'}
+							{group === 'applied' ? m.forkRelianceFindDomain() : m.forkRelianceFind()}
 						</span>
 						<input
 							class="input w-full"
 							type="search"
-							placeholder={group === 'applied' ? 'Search controls or domains' : 'Search controls'}
+							placeholder={group === 'applied' ? m.forkRelianceFindDomain() : m.forkRelianceFind()}
 							bind:value={query}
 							oninput={() => (limit = pageSize)}
 						/>
 					</label>
 					<label class="min-w-40">
-						<span class="sr-only">Sort by</span>
+						<span class="sr-only">{m.sortBy()}</span>
 						<select class="select" bind:value={sort} onchange={() => (limit = pageSize)}>
-							<option value="score">Sort: Reliance score</option>
+							<option value="score">{m.forkRelianceSort({ name: m.forkRelianceScore() })}</option>
 							{#each scored as item (item.key)}
-								<option value={item.key}>Sort: {scoreLabel(item)}</option>
+								<option value={item.key}>{m.forkRelianceSort({ name: scoreLabel(item) })}</option>
 							{/each}
 							{#each context as item (item.key)}
-								<option value={item.key}>Sort: {item.label}</option>
+								<option value={item.key}>{m.forkRelianceSort({ name: item.label })}</option>
 							{/each}
 							{#if group === 'reference'}
-								<option value="catalog_requirements">Sort: Catalog requirements</option>
+								<option value="catalog_requirements"
+									>{m.forkRelianceSort({ name: m.forkRelianceCatalog() })}</option
+								>
 							{/if}
 						</select>
 					</label>
 					<label class="min-w-40">
-						<span class="sr-only">Count audit links by</span>
+						<span class="sr-only">{m.forkRelianceCountBy()}</span>
 						<select class="select" bind:value={auditUnit} onchange={() => (limit = pageSize)}>
-							<option value="requirement_assessments">Count: Requirement assessments</option>
-							<option value="audits">Count: Distinct audits</option>
+							<option value="requirement_assessments"
+								>{m.forkRelianceCount({ name: m.requirementAssessments() })}</option
+							>
+							<option value="audits">{m.forkRelianceCount({ name: m.forkRelianceAudits() })}</option
+							>
 						</select>
 					</label>
 				</div>
@@ -211,7 +217,7 @@
 
 			<div
 				class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-surface-600-400"
-				aria-label="Score weights"
+				aria-label={m.forkRelianceWeights()}
 			>
 				{#each scored as item (item.key)}
 					<span class="inline-flex items-center gap-1.5">
@@ -226,12 +232,12 @@
 					class="rounded border border-dashed border-surface-300-700 p-6 text-center text-surface-600-400"
 					role="status"
 				>
-					{query.trim() ? 'No controls match your search.' : 'No visible controls in this view.'}
+					{query.trim() ? m.forkRelianceNoMatch() : m.forkRelianceNone()}
 				</p>
 			{:else}
 				<ol class="grid gap-3">
 					{#each matches.slice(0, limit) as row, index (row.id)}
-						{@const name = row.name || row.ref_id || 'Unnamed control'}
+						{@const name = row.name || row.ref_id || m.forkUnnamedControl()}
 						<li class="rounded-lg border border-surface-200-800 bg-surface-50-950">
 							<div
 								class="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_auto] sm:items-start"
@@ -256,17 +262,18 @@
 													></i>{row.domain}</span
 												>{/if}
 											{#if 'implementations' in row}<span
-													>{row.implementations} applied {row.implementations === 1
-														? 'control'
-														: 'controls'}</span
+													>{row.implementations === 1
+														? m.forkRelianceOneApplied()
+														: m.forkRelianceManyApplied({ count: row.implementations })}</span
 												>{/if}
 											{#if row.counts.security_exceptions}
 												<span class="badge preset-tonal-warning"
 													><i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"
-													></i>{row.counts.security_exceptions}
-													{row.counts.security_exceptions === 1
-														? 'security exception'
-														: 'security exceptions'}</span
+													></i>{row.counts.security_exceptions === 1
+														? m.forkRelianceOneException()
+														: m.forkRelianceManyExceptions({
+																count: row.counts.security_exceptions
+															})}</span
 												>
 											{/if}
 										</div>
@@ -276,7 +283,7 @@
 									<div
 										class="flex items-baseline justify-between gap-2 text-xs text-surface-600-400"
 									>
-										<span>Reliance score</span><strong
+										<span>{m.forkRelianceScore()}</span><strong
 											class="text-base tabular-nums text-surface-950-50">{score(row)}</strong
 										>
 									</div>
@@ -298,7 +305,7 @@
 										{#if row.can_edit_priority}
 											<select
 												class="select w-auto text-sm"
-												aria-label={`Priority for ${name}`}
+												aria-label={m.forkReliancePriorityOf({ name })}
 												value={String(currentPriority(row) ?? '')}
 												disabled={priorityEdits[row.id]?.saving}
 												onchange={(event) => savePriority(row, event.currentTarget)}
@@ -319,14 +326,15 @@
 							</div>
 							<details class="border-t border-surface-200-800 px-4 py-2 text-sm">
 								<summary class="cursor-pointer text-surface-700-300"
-									>Relationship breakdown <span class="sr-only">for {name}</span></summary
+									>{m.forkRelianceDetails()}
+									<span class="sr-only">{m.forkRelianceFor({ name })}</span></summary
 								>
 								<div class="mt-3 grid gap-4 md:grid-cols-2">
 									<div>
 										<h3
 											class="mb-2 text-xs font-semibold uppercase tracking-wide text-surface-600-400"
 										>
-											Scored links
+											{m.forkRelianceScored()}
 										</h3>
 										<dl class="grid gap-1">
 											{#each scored as item (item.key)}
@@ -335,7 +343,10 @@
 														{scoreLabel(item)}
 														{#if item.key === 'risk_scenarios' && row.counts.risk_scenarios}
 															<div class="text-xs text-surface-600-400">
-																{row.counts.risk_treatment} treatment · {row.counts.risk_existing} existing
+																{m.forkRelianceTreatment({
+																	treatment: row.counts.risk_treatment,
+																	existing: row.counts.risk_existing
+																})}
 															</div>
 														{/if}
 													</dt>
@@ -350,7 +361,7 @@
 										<h3
 											class="mb-2 text-xs font-semibold uppercase tracking-wide text-surface-600-400"
 										>
-											Supporting links
+											{m.forkRelianceOther()}
 										</h3>
 										<dl class="grid gap-1">
 											{#each context.filter((item) => row.counts[item.key] > 0) as item (item.key)}
@@ -361,13 +372,13 @@
 											{/each}
 											{#if 'catalog_requirements' in row}
 												<div class="flex justify-between gap-3">
-													<dt>Catalog requirements</dt>
+													<dt>{m.forkRelianceCatalog()}</dt>
 													<dd class="tabular-nums">{row.catalog_requirements}</dd>
 												</div>
 											{/if}
 										</dl>
 										{#if !('catalog_requirements' in row) && !context.some((item) => row.counts[item.key] > 0)}
-											<p class="text-surface-600-400">No visible supporting links.</p>
+											<p class="text-surface-600-400">{m.forkRelianceNoOther()}</p>
 										{/if}
 									</div>
 								</div>
@@ -377,13 +388,16 @@
 				</ol>
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<span class="text-sm text-surface-600-400" aria-live="polite"
-						>Showing {Math.min(limit, matches.length)} of {matches.length}</span
+						>{m.forkRelianceShown({
+							shown: Math.min(limit, matches.length),
+							total: matches.length
+						})}</span
 					>
 					{#if limit < matches.length}
 						<button
 							type="button"
 							class="btn btn-sm preset-outlined-surface-500"
-							onclick={() => (limit += pageSize)}>Show more</button
+							onclick={() => (limit += pageSize)}>{m.forkShowMore()}</button
 						>
 					{/if}
 				</div>
@@ -391,14 +405,9 @@
 		</section>
 
 		<details class="card border border-surface-200-800 p-4 text-sm">
-			<summary class="cursor-pointer font-semibold">How the score works</summary>
+			<summary class="cursor-pointer font-semibold">{m.forkRelianceHow()}</summary>
 			<p class="mt-2 text-surface-600-400">
-				Only visible links count. A qualitative risk scenario linked as both treatment and existing
-				counts once. An existing control in several quantitative hypotheses counts once per
-				scenario; proposed additions and removals are context only. Switch to distinct audits to
-				give each audit one contribution regardless of how many requirements rely on the control.
-				Reference-control groups count shared objects once. Supporting links and priority changes do
-				not affect the score.
+				{m.forkRelianceHowText()}
 			</p>
 		</details>
 	{/if}

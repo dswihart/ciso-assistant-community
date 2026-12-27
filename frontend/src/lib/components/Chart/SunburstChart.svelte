@@ -2,7 +2,9 @@
 	import { escapeHtml } from '#lib/utils/helpers.js';
 	import { onMount } from 'svelte';
 
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import ControlRingsList from '#lib/fork/screens/ControlRingsList.svelte';
+	import { RINGS, withRingLabels } from '#lib/fork/screens/controlRings.js';
+	import { isCompactViewport, mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
 	import { m } from '#paraglide/messages.js';
 
 	interface SunburstData {
@@ -199,6 +201,17 @@
 					}
 				};
 
+				if (isCompactViewport()) {
+					const radius = Math.min(el.clientWidth, el.clientHeight) / 2;
+					option.series.data = withRingLabels(translatedData, radius);
+					// The first level is the root. Each part says itself how wide it has to be for its name.
+					option.series.levels = option.series.levels.map((level, i) => {
+						const { minAngle: _, ...label } = level.label as Record<string, unknown>;
+						const edges = RINGS[i - 1]?.map((share) => `${share * 100}%`);
+						return edges ? { ...level, r0: edges[0], r: edges[1], label } : level;
+					}) as typeof option.series.levels;
+				}
+
 				return option;
 			});
 		})();
@@ -210,3 +223,4 @@
 </script>
 
 <div id={chart_id} class="{width} {height} {classesContainer}"></div>
+<ControlRingsList data={translatedData} />

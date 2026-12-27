@@ -229,6 +229,10 @@ describe.skipIf(!existsSync(join(process.cwd(), '../PATCHES.md')))('PATCHES.md',
 /** Repaired screens: a label, hint or title that stands there in English is a new fault. */
 const REPAIRED = [
 	`${PAGES}/experimental/+page.svelte`,
+	`${PAGES}/experimental/batch-create/+page.svelte`,
+	`${PAGES}/experimental/control-reliance/+page.svelte`,
+	`${PAGES}/experimental/domain-tree/+page.svelte`,
+	`${PARTS}/DataViz/RingTree/RingTree.svelte`,
 	`${PAGES}/experimental/asset-map/+page.svelte`,
 	`${PAGES}/experimental/asset-map/AssetMap.svelte`,
 	`${PAGES}/experimental/asset-map/MapNode.svelte`,

@@ -6,6 +6,7 @@
 	import { m } from '#paraglide/messages.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { formErrors } from '#lib/fork/screens/formErrors.js';
+	import { placeKept } from '#lib/fork/screens/keepPlace.js';
 	import type { ValidationAdapter } from 'sveltekit-superforms/adapters';
 	import SavedVersion from '#lib/fork/saves/SavedVersion.svelte';
 
@@ -77,7 +78,7 @@
 	<SuperDebug data={$errors} />
 {/if}
 
-<form method="POST" use:enhance use:formErrors={_form} {...rest}>
+<form method="POST" use:enhance use:formErrors={_form} use:placeKept {...rest}>
 	<SavedVersion form={_form} />
 	{#if $errors._errors}
 		{#each $errors._errors as error}

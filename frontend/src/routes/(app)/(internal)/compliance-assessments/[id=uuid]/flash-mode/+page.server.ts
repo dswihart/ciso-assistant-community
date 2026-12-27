@@ -1,16 +1,18 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 import type { PageServerLoad } from './$types';
 import type { Actions } from '@sveltejs/kit';
 
-export const load = (async ({ fetch, params }) => {
+export const load = (async (event) => {
+	const { fetch, params } = event;
 	const URLModel = 'compliance-assessments';
 	const endpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
 
-	const [compliance_assessment, flashMode] = await Promise.all(
-		[endpoint, `${endpoint}requirements_list/?assessable=True`].map((endpoint) =>
-			fetch(endpoint).then((res) => res.json())
-		)
+	const [res, ...parts] = await Promise.all(
+		[endpoint, `${endpoint}requirements_list/?assessable=True`].map((endpoint) => fetch(endpoint))
 	);
+	const compliance_assessment = await recordToShow(res, event, { parts });
+	const flashMode = await parts[0].json();
 
 	const requirement_assessments = flashMode.requirement_assessments;
 	const requirements = flashMode.requirements;

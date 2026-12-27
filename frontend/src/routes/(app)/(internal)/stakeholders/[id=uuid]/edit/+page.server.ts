@@ -13,6 +13,7 @@ import { modelSchema } from '#lib/utils/schemas.js';
 import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { savedVersion } from '#lib/fork/saves/server.js';
+import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
 
 export const load: LayoutServerLoad = async (event) => {
 	const URLModel = 'stakeholders';
@@ -20,7 +21,7 @@ export const load: LayoutServerLoad = async (event) => {
 	const model = getModelInfo(URLModel);
 	const stakeholderEndpoint = `${BASE_API_URL}/ebios-rm/stakeholders/${event.params.id}/`;
 	const saveVersion = await savedVersion(event.fetch, stakeholderEndpoint);
-	const stakeholder = await event.fetch(stakeholderEndpoint).then((res) => res.json());
+	const stakeholder = await recordToEdit(await event.fetch(stakeholderEndpoint), event);
 	const object = await event.fetch(`${stakeholderEndpoint}object/`).then((res) => res.json());
 
 	const form = await superValidate(object, zod(schema), { errors: false });

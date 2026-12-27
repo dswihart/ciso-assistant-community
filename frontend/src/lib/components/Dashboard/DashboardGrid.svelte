@@ -87,54 +87,59 @@
 				data-paper-rows={band.rows}
 				style="--paper-rows: {band.rows};"
 			>
-				{#each band.widgets as widget, i (widget.id)}
-					<div
-						class="card p-4 bg-white dark:bg-surface-900 shadow-sm flex flex-col"
-						data-paper-span={widget.width || 6}
-						data-paper-height={band.places[i].rows}
-						style={getWidgetStyle(widget, band.places[i])}
-					>
-						{#if widget.display_title || widget.title}
-							{@const href = widgetHref(widget)}
-							<div class="mb-3">
-								<h4 class="font-semibold text-base">
-									{#if href}
-										<a
-											{href}
-											class="hover:text-primary-600 hover:underline inline-flex items-center gap-2"
-											title={widgetLinkTitle(widget)}
-											data-testid="widget-source-link"
-										>
-											{widget.display_title || widget.title}
-											<i
-												class="fa-solid fa-arrow-up-right-from-square text-xs text-surface-400"
-												aria-hidden="true"
-											></i>
-										</a>
-									{:else}
-										{widget.display_title || widget.title}
-									{/if}
-								</h4>
-								{#if widget.chart_type !== 'text'}
-									<p class="text-xs text-surface-500">
-										{getEffectiveChartTypeDisplay(widget)} | {timeRangeName(
-											widget.time_range,
-											widget.time_range_display
-										)}
-									</p>
+				{#each band.pairs as pair (band.widgets[pair[0]].id)}
+					<div class="contents" data-paper-pair>
+						{#each pair as i (band.widgets[i].id)}
+							{@const widget = band.widgets[i]}
+							<div
+								class="card p-4 bg-white dark:bg-surface-900 shadow-sm flex flex-col"
+								data-paper-span={widget.width || 6}
+								data-paper-height={band.places[i].rows}
+								style={getWidgetStyle(widget, band.places[i])}
+							>
+								{#if widget.display_title || widget.title}
+									{@const href = widgetHref(widget)}
+									<div class="mb-3">
+										<h4 class="font-semibold text-base">
+											{#if href}
+												<a
+													{href}
+													class="hover:text-primary-600 hover:underline inline-flex items-center gap-2"
+													title={widgetLinkTitle(widget)}
+													data-testid="widget-source-link"
+												>
+													{widget.display_title || widget.title}
+													<i
+														class="fa-solid fa-arrow-up-right-from-square text-xs text-surface-400"
+														aria-hidden="true"
+													></i>
+												</a>
+											{:else}
+												{widget.display_title || widget.title}
+											{/if}
+										</h4>
+										{#if widget.chart_type !== 'text'}
+											<p class="text-xs text-surface-500">
+												{getEffectiveChartTypeDisplay(widget)} | {timeRangeName(
+													widget.time_range,
+													widget.time_range_display
+												)}
+											</p>
+										{/if}
+									</div>
 								{/if}
-							</div>
-						{/if}
 
-						<div class="flex-1 min-h-0">
-							{#key widget.samples?.length || widget.builtinSamples?.length}
-								<DashboardWidgetChart
-									{widget}
-									samples={widget.samples || []}
-									builtinSamples={widget.builtinSamples || []}
-								/>
-							{/key}
-						</div>
+								<div class="flex-1 min-h-0">
+									{#key widget.samples?.length || widget.builtinSamples?.length}
+										<DashboardWidgetChart
+											{widget}
+											samples={widget.samples || []}
+											builtinSamples={widget.builtinSamples || []}
+										/>
+									{/key}
+								</div>
+							</div>
+						{/each}
 					</div>
 				{/each}
 			</div>

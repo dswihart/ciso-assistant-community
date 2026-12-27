@@ -5,6 +5,7 @@
 	import { findHiddenIds } from '#lib/utils/related-visibility.js';
 	import type { CacheLock } from '#lib/utils/types.js';
 	import { labelPress } from '#lib/fork/screens/labelPress.js';
+	import { listRoom } from '#lib/fork/screens/listRoom.js';
 	import { onMount, untrack } from 'svelte';
 	import { formFieldProxy, type SuperForm } from 'sveltekit-superforms';
 	import { getSearchTarget, normalizeSearchString } from '#lib/utils/helpers.js';
@@ -234,6 +235,7 @@
 	let lazyGeneration = 0;
 	let lazyShown = new Set<string>();
 	let multiSelectOpen = $state(false);
+	$effect(() => (multiSelectOpen && outerDiv ? listRoom(outerDiv) : undefined)); // fork
 	const updateMissingConstraint = getContext<Function>('updateMissingConstraint');
 
 	function autocompleteBase() {

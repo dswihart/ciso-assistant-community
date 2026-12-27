@@ -19,6 +19,8 @@
 	import { formatDate, formatDateOrDateTime } from '#lib/utils/datetime.js';
 	import { isURL } from '#lib/utils/helpers.js';
 	import { countryName, isCountryField } from '#lib/fork/screens/countryNames.js';
+	import { annualCost } from '#lib/fork/results/annualCost.js';
+	import { isOnlyRead } from '#lib/fork/screens/onlyRead.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { toCamelCase } from '#lib/utils/locales.js';
 	import { countMasked, isMaskedPlaceholder } from '#lib/utils/related-visibility.js';
@@ -453,12 +455,13 @@
 
 	let displayEditButton = $derived(function () {
 		return (
-			(canEditObject &&
+			canEditObject &&
+			((!isOnlyRead(data.urlModel) &&
 				!['Submitted', 'Accepted', 'Rejected', 'Revoked'].includes(data.data.state) &&
 				!data.data.urn &&
 				!data.data.builtin) ||
-			data?.urlModel === 'terminologies' ||
-			data?.urlModel === 'entities'
+				data?.urlModel === 'terminologies' ||
+				data?.urlModel === 'entities')
 		);
 	});
 
@@ -954,6 +957,8 @@
 												>
 											{:else if isCountryField(key) && /^[A-Z]{2}$/.test(value)}
 												{countryName(value, getLocale())}
+											{:else if key === 'annual_cost_display'}
+												{annualCost(data.data.annual_cost, data.data.currency, getLocale())}
 											{:else if ISO_8601_REGEX.test(value) && dateFieldsToFormat.includes(key)}
 												{formatDateOrDateTime(value, getLocale())}
 											{:else if markdownFieldSet.has(key)}
