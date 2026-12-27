@@ -43,13 +43,15 @@
 {#if $modalStore[0]}
 	<div class="modal-example-form {cBase}">
 		<header class={cHeader}>{$modalStore[0].title ?? '(title missing)'}</header>
-		<article class="flex flex-row space-x-8">
+		<!-- fork: below xl the two steps stand under each other, side by side they are wider than the screen. -->
+		<article class="flex flex-row space-x-8 max-xl:flex-col max-xl:space-x-0 max-xl:gap-6">
 			<div class="flex flex-col space-y-4 items-center">
 				<h4 class="h4">{m.step({ number: 1 })}</h4>
 				<p class="text-surface-900-100">{$modalStore[0].body ?? '(body missing)'}</p>
 				{#if totp?.totp_url}
 					<div class="bg-white p-3 rounded-container">
 						<QR
+							class="max-xl:w-full max-xl:h-auto max-w-[400px]"
 							data={totp.totp_url.replace(
 								/issuer=[^&]+/,
 								'issuer=' + encodeURIComponent('CISO Assistant')
@@ -77,7 +79,7 @@
 				{/if}
 			</div>
 
-			<span class="divider-vertical"></span>
+			<span class="divider-vertical max-xl:hidden"></span>
 
 			<div class="flex flex-col space-y-4 items-center self-center">
 				<h4 class="h4">{m.step({ number: 2 })}</h4>

@@ -1156,7 +1156,7 @@
 						class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border {style.bg} {style.text}"
 					>
 						<i class="fa-solid {style.icon} text-[10px]"></i>
-						{currentRevision.status_display || currentRevision.status}
+						{safeTranslate(currentRevision.status)}
 					</span>
 					<span class="text-xs text-surface-500 font-mono">
 						v{currentRevision.version_number}
@@ -1203,7 +1203,7 @@
 					onclick={() => submitForReview()}
 				>
 					<i class="fa-solid fa-paper-plane"></i>
-					<span class="ml-1 hidden lg:inline">{m.submitForReview()}</span>
+					<span class="ml-1 max-lg:sr-only">{m.submitForReview()}</span>
 				</button>
 			{/if}
 
@@ -1224,7 +1224,7 @@
 					onclick={() => requestChanges()}
 				>
 					<i class="fa-solid fa-rotate-left"></i>
-					<span class="ml-1 hidden lg:inline">{m.requestChanges()}</span>
+					<span class="ml-1 max-lg:sr-only">{m.requestChanges()}</span>
 				</button>
 			{/if}
 
@@ -1248,7 +1248,7 @@
 					onclick={() => createNewDraft()}
 				>
 					<i class="fa-solid fa-plus"></i>
-					<span class="ml-1 hidden lg:inline">{m.createNewDraft()}</span>
+					<span class="ml-1 max-lg:sr-only">{m.createNewDraft()}</span>
 				</button>
 			{/if}
 
@@ -1503,8 +1503,8 @@
 			<!-- Editor / Preview column -->
 			<div class="flex-1 flex flex-col min-w-0">
 				<!-- Tab bar + change summary -->
-				<div class="flex items-center gap-1 mb-3 max-lg:flex-wrap">
-					<div class="flex rounded-lg border border-surface-300-700 overflow-hidden">
+				<div class="flex flex-wrap items-center gap-1 mb-3">
+					<div class="flex shrink-0 rounded-lg border border-surface-300-700 overflow-hidden">
 						<button
 							class="px-3 py-1.5 text-sm font-medium transition-colors {!showPreview && !showDiff
 								? 'bg-primary-500 text-white'
@@ -1655,7 +1655,7 @@
 										{editDiffMeta.from_edit.editor?.first_name || ''}
 										{editDiffMeta.from_edit.editor?.last_name ||
 											editDiffMeta.from_edit.editor?.email ||
-											'Unknown'}
+											m.forkUnknownName()}
 									</span>
 								</div>
 								<p class="text-surface-500 mt-0.5">
@@ -1680,7 +1680,7 @@
 										{editDiffMeta.to_edit.editor?.first_name || ''}
 										{editDiffMeta.to_edit.editor?.last_name ||
 											editDiffMeta.to_edit.editor?.email ||
-											'Unknown'}
+											m.forkUnknownName()}
 									</span>
 								</div>
 								<p class="text-surface-500 mt-0.5">
@@ -1750,7 +1750,7 @@
 									<div class="flex items-center justify-between mb-1">
 										<span
 											class="text-sm font-semibold {isActive
-												? 'text-primary-700 dark:text-primary-300'
+												? 'text-primary-700 dark:text-primary-200'
 												: ''}"
 										>
 											v{revision.version_number}
@@ -1759,7 +1759,7 @@
 											class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border {style.bg} {style.text}"
 										>
 											<i class="fa-solid {style.icon} text-[8px]"></i>
-											{revision.status_display || revision.status}
+											{safeTranslate(revision.status)}
 										</span>
 									</div>
 									{#if revision.author}
@@ -1882,7 +1882,7 @@
 																	{edit.editor.first_name || ''}
 																	{edit.editor.last_name || edit.editor.email}
 																{:else}
-																	Unknown
+																	{m.forkUnknownName()}
 																{/if}
 															</span>
 															<span class="text-[10px] text-surface-500">
@@ -1927,13 +1927,21 @@
 									{m.compareDiff()}
 								</h4>
 								<div class="flex gap-1.5">
-									<select bind:value={diffRevisionA} class="select text-xs flex-1 py-1">
+									<select
+										bind:value={diffRevisionA}
+										aria-label={m.diffFrom()}
+										class="select text-xs flex-1 py-1"
+									>
 										<option value="">{m.diffFrom()}...</option>
 										{#each revisions as rev}
 											<option value={rev.id}>v{rev.version_number}</option>
 										{/each}
 									</select>
-									<select bind:value={diffRevisionB} class="select text-xs flex-1 py-1">
+									<select
+										bind:value={diffRevisionB}
+										aria-label={m.diffTo()}
+										class="select text-xs flex-1 py-1"
+									>
 										<option value="">{m.diffTo()}...</option>
 										{#each revisions as rev}
 											<option value={rev.id}>v{rev.version_number}</option>

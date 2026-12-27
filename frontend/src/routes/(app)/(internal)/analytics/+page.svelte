@@ -161,14 +161,14 @@
 				});
 				if (!res.ok) {
 					toastStore.trigger({
-						message: `Failed to update default dashboard: ${await res.text()}`,
+						message: m.forkDefaultDashboardFailed({ reason: await res.text() }),
 						preset: 'error'
 					});
 					return;
 				}
 			} catch (err) {
 				toastStore.trigger({
-					message: `Failed to update default dashboard: ${err}`,
+					message: m.forkDefaultDashboardFailed({ reason: String(err) }),
 					preset: 'error'
 				});
 				return;
@@ -192,7 +192,9 @@
 </script>
 
 <Tabs value={group} onValueChange={(e) => handleTabChange(e.value)}>
-	<Tabs.List class="max-lg:overflow-x-auto max-lg:flex-nowrap max-lg:*:shrink-0 max-lg:*:whitespace-nowrap">
+	<Tabs.List
+		class="max-lg:overflow-x-auto max-lg:flex-nowrap max-lg:*:shrink-0 max-lg:*:whitespace-nowrap"
+	>
 		<Tabs.Trigger value="summary">{m.summary()}</Tabs.Trigger>
 		<Tabs.Trigger value="governance">{m.governance()}</Tabs.Trigger>
 		<Tabs.Trigger value="risk">{m.risk()}</Tabs.Trigger>
@@ -218,12 +220,12 @@
 						/>
 					{:else}
 						<div class="col-span-3 lg:col-span-1">
-							<p class="text-red-500">Error loading metrics</p>
+							<p class="text-red-500">{m.forkLoadFailedMetrics()}</p>
 						</div>
 					{/if}
 				{:catch error}
 					<div class="col-span-3 lg:col-span-1">
-						<p class="text-red-500">Error loading metrics</p>
+						<p class="text-red-500">{m.forkLoadFailedMetrics()}</p>
 					</div>
 				{/await}
 			</Tabs.Content>
@@ -280,15 +282,15 @@
 						</section>
 					{:else}
 						<div class="col-span-3 lg:col-span-1">
-							<p class="text-red-500">Error loading counters</p>
+							<p class="text-red-500">{m.forkLoadFailedCounters()}</p>
 						</div>
 					{/if}
 				{:catch}
-					<div>Data load error</div>
+					<div>{m.forkLoadFailed()}</div>
 				{/await}
 				{#await data.stream.combinedAssessmentsStatus}
 					<div class="col-span-3 lg:col-span-1">
-						<div>Loading assessments data...</div>
+						<div>{m.forkLoadingAssessments()}</div>
 						<LoadingSpinner />
 					</div>
 				{:then combinedAssessmentsStatus}
@@ -309,7 +311,7 @@
 						</section>
 					{/if}
 				{:catch}
-					<div>Error loading assessments data</div>
+					<div>{m.forkLoadFailedAssessments()}</div>
 				{/await}
 
 				<!-- Calendar Heatmap -->
@@ -349,7 +351,7 @@
 					>
 						<h3 class="text-lg font-semibold text-surface-900-100 mb-4">{m.activityCalendar()}</h3>
 						<div class="flex items-center justify-center h-64 text-surface-600-400">
-							<p>Error loading calendar data</p>
+							<p>{m.forkLoadFailedCalendar()}</p>
 						</div>
 					</div>
 				{/await}
@@ -378,12 +380,12 @@
 									/>
 								{:else}
 									<div class="flex items-center justify-center h-full text-surface-600-400">
-										<p>No applied controls data available</p>
+										<p>{m.forkNoControlsData()}</p>
 									</div>
 								{/if}
 							{:catch}
 								<div class="flex items-center justify-center h-full text-red-500">
-									<p>Error loading data</p>
+									<p>{m.forkLoadFailedData()}</p>
 								</div>
 							{/await}
 						</div>
@@ -428,12 +430,12 @@
 									/>
 								{:else}
 									<div class="flex items-center justify-center h-full text-surface-600-400">
-										<p>No findings assessment data available</p>
+										<p>{m.forkNoFindingsData()}</p>
 									</div>
 								{/if}
 							{:catch error}
 								<div class="flex items-center justify-center h-full text-red-500">
-									<p>Error loading findings assessment data</p>
+									<p>{m.forkLoadFailedFindings()}</p>
 								</div>
 							{/await}
 						</div>
@@ -443,7 +445,7 @@
 				<!-- Security Exception Flow -->
 				{#await data.stream.operationsAnalytics}
 					<div class="col-span-3 lg:col-span-1">
-						<div>Loading exceptions data...</div>
+						<div>{m.forkLoadingExceptions()}</div>
 						<LoadingSpinner />
 					</div>
 				{:then operationsAnalytics}
@@ -469,7 +471,7 @@
 						</div>
 					{/if}
 				{:catch}
-					<div>Error loading exceptions data</div>
+					<div>{m.forkLoadFailedExceptions()}</div>
 				{/await}
 			</Tabs.Content>
 			<Tabs.Content value="risk">
@@ -493,7 +495,7 @@
 										<button
 											class="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-surface-200-800 transition-colors text-surface-400-600 hover:text-surface-600-400"
 											onclick={() => openThreatTreemap(threatsCount.results.tree)}
-											title="Expand"
+											title={m.forkEnlarge()}
 										>
 											<i class="fa-solid fa-expand text-sm"></i>
 										</button>
@@ -555,33 +557,42 @@
 						>
 							<div class="flex flex-wrap lg:flex-nowrap gap-6">
 								{#if page.data?.featureflags?.inherent_risk}
-									<div class="h-96 flex-col grow lg:flex-1">
+									<div
+										class="h-96 flex-col grow lg:flex-1 max-xl:flex max-xl:min-w-0 max-lg:basis-72"
+									>
 										<span class="text-sm font-semibold">{m.inherentRiskLevelPerScenario()}</span>
 
 										<DonutChart
 											s_label={m.inherentRisk()}
 											name="inherent_risk_level"
+											height="h-full max-xl:h-auto max-xl:flex-1 max-xl:min-h-0"
 											values={risksCountPerLevel?.inherent ?? []}
 											colors={(risksCountPerLevel?.inherent ?? []).map((object) => object.color)}
 										/>
 									</div>
 								{/if}
-								<div class="h-96 flex-col grow lg:flex-1">
+								<div
+									class="h-96 flex-col grow lg:flex-1 max-xl:flex max-xl:min-w-0 max-lg:basis-72"
+								>
 									<span class="text-sm font-semibold">{m.currentRiskLevelPerScenario()}</span>
 
 									<DonutChart
 										s_label={cur_rsk_label}
 										name="current_risk_level"
+										height="h-full max-xl:h-auto max-xl:flex-1 max-xl:min-h-0"
 										values={risksCountPerLevel?.current ?? []}
 										colors={(risksCountPerLevel?.current ?? []).map((object) => object.color)}
 									/>
 								</div>
-								<div class="h-96 flex-col grow lg:flex-1">
+								<div
+									class="h-96 flex-col grow lg:flex-1 max-xl:flex max-xl:min-w-0 max-lg:basis-72"
+								>
 									<span class="text-sm font-semibold">{m.residualRiskLevelPerScenario()}</span>
 
 									<DonutChart
 										s_label={rsd_rsk_label}
 										name="residual_risk_level"
+										height="h-full max-xl:h-auto max-xl:flex-1 max-xl:min-h-0"
 										values={risksCountPerLevel?.residual ?? []}
 										colors={(risksCountPerLevel?.residual ?? []).map((object) => object.color)}
 									/>
@@ -589,7 +600,7 @@
 							</div>
 						</div>
 					{:catch}
-						<div class="text-red-500">Error loading risk data</div>
+						<div class="text-red-500">{m.forkLoadFailedRisk()}</div>
 					{/await}
 					<!-- Vulnerability Sankey -->
 					{#await data.stream.vulnerabilitySankeyData}
@@ -656,7 +667,7 @@
 										<div
 											class="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-surface-800 dark:to-surface-900 px-6 py-4 border-b border-surface-100-900"
 										>
-											<div class="flex justify-between items-center">
+											<div class="flex justify-between items-center max-xl:flex-wrap max-xl:gap-2">
 												<div class="flex items-center gap-3">
 													<div class="w-2 h-2 bg-blue-500 rounded-full"></div>
 													<h3 class="text-lg font-semibold text-surface-900-100">
@@ -673,7 +684,7 @@
 													<div
 														class="flex items-center gap-2 px-3 py-1 bg-surface-50-950 rounded-full shadow-sm"
 													>
-														<div class="w-32 bg-surface-200-800 rounded-full h-1.5">
+														<div class="w-32 max-xl:w-20 bg-surface-200-800 rounded-full h-1.5">
 															<div
 																class="bg-gradient-to-r from-blue-500 to-indigo-500 h-1.5 rounded-full transition-all duration-500"
 																style="width: {frameworkData.framework_average}%"
@@ -718,7 +729,7 @@
 													</div>
 
 													<!-- Assessments Grid -->
-													<div class="grid gap-3">
+													<div class="grid gap-3 max-xl:grid-cols-1">
 														{#each domain.assessments as assessment}
 															<a
 																href="/compliance-assessments/{assessment.assessment_id}"
@@ -726,7 +737,9 @@
 															>
 																<div class="flex justify-between items-start gap-4">
 																	<div class="flex-1 min-w-0">
-																		<div class="font-medium text-surface-900-100 mb-1 truncate">
+																		<div
+																			class="font-medium text-surface-900-100 mb-1 truncate max-xl:whitespace-normal max-xl:break-words"
+																		>
 																			{assessment.assessment_name}
 																		</div>
 																		<div
@@ -746,9 +759,10 @@
 																								? 'bg-yellow-400'
 																								: 'bg-surface-400-600'}"
 																				></div>
-																				<span class="capitalize"
-																					>{assessment.status?.replace('_', ' ') ||
-																						'No status'}</span
+																				<span class="first-letter:uppercase"
+																					>{assessment.status
+																						? safeTranslate(assessment.status)
+																						: m.noStatus()}</span
 																				>
 																			</div>
 																		</div>
@@ -814,7 +828,7 @@
 							</div>
 						{/if}
 					{:catch}
-						<div class="text-red-500">Error loading compliance data</div>
+						<div class="text-red-500">{m.forkLoadFailedCompliance()}</div>
 					{/await}
 				</section>
 			</Tabs.Content>
@@ -845,7 +859,7 @@
 											/>
 										{:else}
 											<div class="flex items-center justify-center h-full text-surface-600-400">
-												<p>No applied controls data available</p>
+												<p>{m.forkNoControlsData()}</p>
 											</div>
 										{/if}
 									</div>
@@ -881,12 +895,12 @@
 												/>
 											{:else}
 												<div class="flex items-center justify-center h-full text-surface-600-400">
-													<p>No tasks data available</p>
+													<p>{m.forkNoTasksData()}</p>
 												</div>
 											{/if}
 										{:catch}
 											<div class="flex items-center justify-center h-full text-red-500">
-												<p>Error loading data</p>
+												<p>{m.forkLoadFailedData()}</p>
 											</div>
 										{/await}
 									</div>
@@ -1058,8 +1072,8 @@
 							<i class="fas fa-exclamation-triangle text-6xl"></i>
 						</div>
 						<div class="text-red-600">
-							<p class="text-xl font-semibold mb-2">Error loading operations data</p>
-							<p class="text-sm text-red-500">Please try refreshing the page</p>
+							<p class="text-xl font-semibold mb-2">{m.forkLoadFailedOperations()}</p>
+							<p class="text-sm text-red-500">{m.forkTryRefresh()}</p>
 						</div>
 					</div>
 				{/await}
@@ -1224,7 +1238,7 @@
 						</div>
 					{/if}
 				{:catch}
-					<div class="text-red-500 text-center py-8">Error loading dashboards</div>
+					<div class="text-red-500 text-center py-8">{m.forkLoadFailedDashboards()}</div>
 				{/await}
 			</Tabs.Content>
 		</div>

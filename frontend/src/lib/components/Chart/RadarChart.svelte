@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { brokenLines, onNewSize } from '#lib/fork/screens/chartRoom.js';
+	import { mountThemeAwareChart, isCompactViewport } from '#lib/utils/echartsTheme.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 
 	interface Props {
@@ -72,7 +73,17 @@
 			if (!active) return;
 			const el = document.getElementById(chart_id);
 			if (!el) return;
-			dispose = mountThemeAwareChart(echarts, el, () => {
+			// Long names break into lines beside the circle. On a phone echartsTheme.ts does that.
+			const room = () => {
+				if (isCompactViewport() || !el.clientWidth) return { radius: '65%' };
+				const circle = 0.29 * Math.min(el.clientWidth, el.clientHeight);
+				const width = Math.min(110, Math.max(60, Math.round(el.clientWidth / 2 - circle - 20)));
+				return {
+					radius: '58%',
+					axisName: { formatter: (text?: string) => brokenLines(text, width) }
+				};
+			};
+			const build = () => {
 				// specify chart configuration item and data
 				let option = {
 					title: {
@@ -89,8 +100,8 @@
 					radar: {
 						shape: 'circle',
 						indicator: labels,
-						radius: '65%',
-						center: ['50%', '55%']
+						center: ['50%', '55%'],
+						...room()
 					},
 					series: [
 						{
@@ -110,6 +121,12 @@
 
 				// use configuration item and data specified to show chart
 				return option;
+			};
+			dispose = mountThemeAwareChart(echarts, el, build, {
+				onChart: (chart) => {
+					if (!isCompactViewport())
+						onNewSize(chart, () => ({ radar: { axisName: room().axisName } }));
+				}
 			});
 		})();
 		return () => {

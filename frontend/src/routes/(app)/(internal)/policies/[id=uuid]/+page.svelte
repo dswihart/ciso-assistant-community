@@ -3,6 +3,7 @@
 	import DetailView from '#lib/components/DetailView/DetailView.svelte';
 	import { page } from '$app/state';
 	import { m } from '#paraglide/messages.js';
+	import { safeTranslate } from '#lib/utils/i18n.js';
 	import CreateModal from '#lib/components/Modals/CreateModal.svelte';
 	import {
 		getModalStore,
@@ -93,8 +94,8 @@
 
 		{#if page.data?.featureflags?.policy_documents && currentRevisionContent}
 			<div class="card bg-surface-50-950 shadow rounded-lg border mt-4">
-				<div class="p-4 border-b flex items-center justify-between">
-					<div class="flex items-center space-x-3">
+				<div class="p-4 border-b flex max-lg:flex-wrap max-lg:gap-2 items-center justify-between">
+					<div class="flex max-lg:flex-wrap items-center space-x-3">
 						<h3 class="font-semibold text-lg">
 							<i class="fa-solid fa-file-lines mr-2 text-blue-500"></i>
 							{m.policyDocument()}
@@ -104,7 +105,7 @@
 								currentRevisionContent.status
 							] || 'bg-surface-100-900 text-surface-600-400'}"
 						>
-							{currentRevisionContent.status_display || currentRevisionContent.status}
+							{safeTranslate(currentRevisionContent.status)}
 						</span>
 						<span class="text-sm text-surface-600-400">
 							v{currentRevisionContent.version_number}

@@ -2482,7 +2482,7 @@ export const listViewFields = {
 	},
 	frameworks: {
 		head: ['name', 'description', 'provider', 'complianceAssessments', 'domain'],
-		body: ['name', 'description', 'provider', 'compliance_assessments', 'folder'],
+		body: ['name', 'description', 'provider', 'has_compliance_assessments', 'folder'],
 		meta: ['id', 'urn'],
 		filters: {
 			folder: DOMAIN_FILTER,

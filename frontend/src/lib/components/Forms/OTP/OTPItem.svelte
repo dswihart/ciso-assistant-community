@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
+
 	interface Props {
 		input?: null | HTMLInputElement;
 		index: number;
@@ -9,6 +11,7 @@
 		num: boolean;
 		style: string;
 		placeholder: string;
+		errorId?: string;
 	}
 
 	let {
@@ -20,7 +23,8 @@
 		className,
 		num,
 		style,
-		placeholder
+		placeholder,
+		errorId
 	}: Props = $props();
 
 	let key: string;
@@ -56,6 +60,13 @@
 
 	function changeHandler(e: Event) {
 		const val = (e.target as HTMLInputElement).value;
+		// fork: a phone that offers the code puts all of it into the first box.
+		const digits = num ? val.replace(/[^0-9]/g, '') : val;
+		if (digits.length > 1) {
+			fill(digits);
+			(e.target as HTMLInputElement).value = digits[0];
+			return;
+		}
 		if (/[0-9]/.test(val) || !num || !val) {
 			codes = codes.map((c, i) => {
 				if (i < index) {
@@ -87,13 +98,18 @@
 		e.preventDefault();
 		const paste = e.clipboardData?.getData('text');
 		if (!paste) return;
-		let pasteValue = paste.replace(num ? /[^0-9]/g : '', '').slice(0, codes.length - index);
+		fill(paste.replace(num ? /[^0-9]/g : '', ''));
+	}
+
+	function fill(text: string) {
+		const pasteValue = text.slice(0, codes.length - index);
 		const newCodes = [
 			...codes.slice(0, index),
 			...pasteValue.split(''),
 			...codes.slice(index + pasteValue.length)
 		];
 		codes = newCodes;
+		inputs[Math.min(index + pasteValue.length, codes.length - 1)]?.focus();
 	}
 </script>
 
@@ -108,4 +124,9 @@
 	{style}
 	{value}
 	{placeholder}
+	aria-label={m.forkDigit({ number: index + 1, count: inputs.length })}
+	aria-describedby={errorId}
+	aria-invalid={errorId ? 'true' : undefined}
+	inputmode={num ? 'numeric' : undefined}
+	autocomplete={index === 0 ? 'one-time-code' : 'off'}
 />

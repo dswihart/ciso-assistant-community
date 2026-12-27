@@ -367,7 +367,7 @@
 						<button
 							class="counter-btn"
 							onclick={() => (showNavigation = !showNavigation)}
-							title="Click to jump to specific item (or press G)"
+							title={m.forkJumpHelp()}
 						>
 							<span class="counter-current">{currentIndex + 1}</span>
 							<span class="counter-sep">/</span>
@@ -381,7 +381,7 @@
 									<div
 										class="text-xs font-semibold uppercase tracking-wider text-surface-400-600 mb-2"
 									>
-										Jump to item
+										{m.forkJumpToShort()}
 									</div>
 									<div class="flex gap-2">
 										<input
@@ -404,7 +404,7 @@
 										</button>
 									</div>
 									<div class="text-[10px] text-surface-400-600 mt-2">
-										Enter to jump &middot; Esc to close
+										{m.forkJumpKeysShort()}
 									</div>
 								</div>
 							</div>
@@ -622,7 +622,7 @@
 		color: #334155;
 	}
 	:global(.dark) .back-link {
-		color: var(--color-surface-400);
+		color: var(--color-surface-200);
 	}
 	:global(.dark) .back-link:hover {
 		color: var(--color-surface-200);
@@ -636,7 +636,7 @@
 
 	.progress-stat {
 		font-size: 0.75rem;
-		color: #94a3b8;
+		color: var(--color-ink-surface);
 		font-weight: 500;
 		letter-spacing: 0.01em;
 	}
@@ -656,7 +656,7 @@
 	}
 	.counter-btn:hover {
 		background: #f1f5f9;
-		border-color: #cbd5e1;
+		border-color: var(--color-ink-surface);
 	}
 	:global(.dark) .counter-btn {
 		border-color: var(--color-surface-700);
@@ -674,14 +674,14 @@
 		color: var(--color-surface-100);
 	}
 	.counter-sep {
-		color: #cbd5e1;
+		color: var(--color-ink-surface);
 		margin: 0 0.0625rem;
 	}
 	:global(.dark) .counter-sep {
-		color: var(--color-surface-600);
+		color: var(--color-ink-surface);
 	}
 	.counter-total {
-		color: #94a3b8;
+		color: var(--color-ink-surface);
 	}
 	.counter-btn kbd {
 		margin-left: 0.375rem;
@@ -689,13 +689,13 @@
 		padding: 0.0625rem 0.25rem;
 		border-radius: 0.1875rem;
 		background: #e2e8f0;
-		color: #94a3b8;
+		color: var(--color-ink-surface);
 		font-family: inherit;
 		line-height: 1.4;
 	}
 	:global(.dark) .counter-btn kbd {
 		background: var(--color-surface-700);
-		color: var(--color-surface-400);
+		color: var(--color-surface-200);
 	}
 
 	/* ── Progress bar ── */
@@ -835,7 +835,7 @@
 	}
 	:global(.dark) .content-annotation {
 		background: var(--color-surface-800);
-		color: var(--color-surface-400);
+		color: var(--color-surface-200);
 	}
 	.annotation-bar {
 		position: absolute;
@@ -867,7 +867,7 @@
 		padding: 0.625rem 0.75rem;
 		font-size: 0.8125rem;
 		line-height: 1.5;
-		border: 1px solid #e2e8f0;
+		border: 1px solid var(--color-surface-500);
 		border-radius: 0.5rem;
 		field-sizing: content;
 		resize: vertical;
@@ -881,20 +881,20 @@
 		font-family: inherit;
 	}
 	.observation-textarea::placeholder {
-		color: #94a3b8;
+		color: var(--color-ink-surface);
 	}
 	:global(.dark) .observation-textarea {
-		border-color: var(--color-surface-700);
+		border-color: oklch(60% 0.046 257.4);
 		background: var(--color-surface-900);
 		color: var(--color-surface-200);
 	}
 	:global(.dark) .observation-textarea::placeholder {
-		color: var(--color-surface-500);
+		color: var(--color-ink-surface);
 	}
 	.observation-textarea:focus {
 		outline: none;
-		border-color: #93c5fd;
-		box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+		border-color: var(--color-ink-primary);
+		box-shadow: 0 0 0 1px var(--color-ink-primary);
 	}
 	.observation-textarea:disabled {
 		opacity: 0.5;
@@ -939,7 +939,7 @@
 	}
 	.nav-btn-prev kbd {
 		background: #e2e8f0;
-		color: #94a3b8;
+		color: var(--color-ink-surface);
 	}
 	:global(.dark) .nav-btn-prev {
 		background: var(--color-surface-800);
@@ -952,15 +952,15 @@
 	}
 	:global(.dark) .nav-btn-prev kbd {
 		background: var(--color-surface-700);
-		color: var(--color-surface-400);
+		color: var(--color-surface-200);
 	}
 
 	.nav-btn-next {
-		background: #3b82f6;
+		background: #2563eb;
 		color: #fff;
 	}
 	.nav-btn-next:hover {
-		background: #2563eb;
+		background: #1d4ed8;
 	}
 	.nav-btn-next kbd {
 		background: rgba(255, 255, 255, 0.2);
@@ -1041,5 +1041,13 @@
 	}
 	.jump-go-btn:hover {
 		background: #2563eb;
+	}
+
+	/* Hints for keys that a touch screen does not have. */
+	@media (hover: none) {
+		.counter-btn kbd,
+		.nav-btn kbd {
+			display: none;
+		}
 	}
 </style>

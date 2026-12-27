@@ -1,0 +1,55 @@
+/**
+ * The names of a treemap once more, as a list below it, on a phone or a small tablet. A small tile
+ * cuts its name or its number, and a drawing does not grow as far as the text of the browser does.
+ * The look of the list and the height of the drawing beside it are in large-text.css.
+ */
+
+/** The parts of ECharts that are used here. */
+interface Part {
+	type?: string;
+	name?: string;
+	value?: number | number[];
+	children?: Part[];
+	data?: Part[];
+}
+type Option = { series?: Part | Part[] };
+
+/** ECharts shows the sum of the parts when a part has no number of its own. */
+function total(node: Part): number {
+	const own = Number([node.value].flat()[0] ?? NaN);
+	if (!Number.isNaN(own)) return own;
+	return (node.children ?? []).reduce((sum, child) => sum + total(child), 0);
+}
+
+/** The first level of the treemap: what is in the drawing before somebody opens a part. */
+export function treemapNames(option?: Option): [string, number][] {
+	const series = [option?.series].flat().find((one) => one?.type === 'treemap');
+	return (series?.data ?? [])
+		.map((node): [string, number] => [node.name ?? '', total(node)])
+		.filter(([name, count]) => name && count > 0);
+}
+
+/**
+ * Puts the list after the drawing. Call it before ECharts measures the room: the height follows from
+ * the number of names. Without an option the list goes away.
+ */
+export function namesBelow(container: HTMLElement, option?: Option): void {
+	const old = container.nextElementSibling;
+	if (old?.matches('[data-chart-names]')) old.remove();
+	container.style.removeProperty('--names');
+	const names = treemapNames(option);
+	if (!names.length) return;
+	container.style.setProperty('--names', String(names.length));
+	const list = document.createElement('ul');
+	list.dataset.chartNames = '';
+	// Only large-text.css shows it, so it is never on paper.
+	list.className = 'hidden';
+	for (const [name, value] of names) {
+		const item = document.createElement('li');
+		const number = document.createElement('strong');
+		number.textContent = String(value);
+		item.append(`${name} `, number);
+		list.append(item);
+	}
+	container.after(list);
+}

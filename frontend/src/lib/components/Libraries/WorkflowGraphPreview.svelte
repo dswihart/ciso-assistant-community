@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { flowWords } from '#lib/fork/screens/flowWords.js'; // fork
 	import { SvelteFlow, Background, useSvelteFlow, type Node, type Edge } from '@xyflow/svelte';
 	import '@xyflow/svelte/dist/style.css';
 	import { setContext, onMount } from 'svelte';
@@ -166,6 +167,7 @@
 		elementsSelectable={false}
 		fitView
 		oninit={onInit}
+		ariaLabelConfig={flowWords()}
 		proOptions={{ hideAttribution: true }}
 	>
 		<Background />

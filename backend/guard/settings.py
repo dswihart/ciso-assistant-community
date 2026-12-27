@@ -22,6 +22,8 @@ if _key:
 
 from ciso_assistant.settings import *  # noqa: E402, F403
 
+from guard.policy.modes import RULES as _RULES  # noqa: E402
+
 INSTALLED_APPS = [*INSTALLED_APPS, "guard.apps.GuardConfig"]  # noqa: F405
 MIDDLEWARE = [
     "guard.middleware.ShutAddresses",
@@ -62,6 +64,11 @@ MODULES = {  # noqa: F405
 for _database in DATABASES.values():  # noqa: F405
     if "CONN_MAX_AGE" in _database:
         _database["CONN_MAX_AGE"] = int(_database["CONN_MAX_AGE"])
+
+# The mode of each rule: off, report or enforce, see guard/policy/modes.py. To change one, add a line
+# below this one and start the app again:
+#   GUARD_RULES["guard.locked_audit"] = "enforce"
+GUARD_RULES = dict.fromkeys(_RULES, "report")
 
 # True only in settings_upstream_tests: a refusal is logged as guard.would_refuse and let through.
 GUARD_REPORT_ONLY = False

@@ -26,7 +26,7 @@
 
 	// Base card styling - clean and minimal
 	const baseCardClasses = `
-		flex flex-col h-20 p-3 bg-surface-50-950 rounded-lg
+		flex flex-col min-h-20 p-3 bg-surface-50-950 rounded-lg
 		transition-all duration-200 ease-in-out
 		group cursor-pointer
 		hover:shadow-lg hover:shadow-violet-100/50 dark:hover:shadow-violet-900/30 hover:-translate-y-0.5

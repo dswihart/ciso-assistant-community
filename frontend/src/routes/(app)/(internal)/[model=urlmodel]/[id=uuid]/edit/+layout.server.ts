@@ -9,6 +9,7 @@ import { formatSelectFieldData } from '#lib/utils/load.js';
 import { modelSchema } from '#lib/utils/schemas.js';
 import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
+import { savedVersion } from '#lib/fork/saves/server.js';
 
 export const load: LayoutServerLoad = async (event) => {
 	const URLModel = event.params.model!;
@@ -17,6 +18,7 @@ export const load: LayoutServerLoad = async (event) => {
 	const objectEndpoint = model.endpointUrl
 		? `${BASE_API_URL}/${model.endpointUrl}/${event.params.id}/object/`
 		: `${BASE_API_URL}/${event.params.model}/${event.params.id}/object/`;
+	const saveVersion = await savedVersion(event.fetch, objectEndpoint);
 	const object = await event.fetch(objectEndpoint).then((res) => res.json());
 
 	// Block editing for validation flows
@@ -76,5 +78,15 @@ export const load: LayoutServerLoad = async (event) => {
 		}
 	}
 
-	return { form, model, object, selectOptions, URLModel, title: m.edit(), supportedModels };
+	return {
+		saveVersion,
+		form,
+		model,
+		object,
+		selectOptions,
+		URLModel,
+		// fork: the title says what is being edited.
+		title: object.name ? m.forkEditName({ name: object.name }) : m.edit(),
+		supportedModels
+	};
 };

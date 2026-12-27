@@ -24,12 +24,21 @@ class Name(NamedTuple):
     name: str  # can go deeper: "User.get_admin_users"
     takes: tuple[str, ...] | None = None  # parameter names, for a function
     has: tuple[str, ...] = ()  # attributes and fields that guard uses
-    wrapped: bool = False  # guard/policy puts a rule around this function
+    wrapped: int = 0  # how many rules of guard stand around this function. True is one
 
 
 NAMES = (
     Name("iam.models", "User", has=("objects", "is_active", "get_admin_users")),
-    Name("iam.models", "Folder", has=("get_sub_folders",)),
+    Name(
+        "iam.models",
+        "Folder",
+        has=(
+            "get_sub_folders",
+            "content_type",
+            "ContentType",
+            "IAMNotImplementedError",
+        ),
+    ),
     # How upstream finds out who is there: guard/policy/who.py and guard/mfa.py.
     Name("iam.authentication", "KnoxTokenAuthentication", has=("authenticate",)),
     Name(
@@ -133,7 +142,7 @@ NAMES = (
         "core.models",
         "LoadedLibrary.update",
         takes=("self", "strategy"),
-        wrapped=True,
+        wrapped=2,  # also guard/services/library_update.py
     ),
     Name(
         "core.models",
@@ -151,7 +160,17 @@ NAMES = (
     Name(
         "core.models",
         "RequirementAssessment",
-        has=("Status", "Result", "compliance_assessment", "requirement", "is_scored"),
+        has=(
+            "Status",
+            "Result",
+            "compliance_assessment",
+            "requirement",
+            "is_scored",
+            "answers",
+            "ReviewState",
+            "review_state",
+            "is_score_overridden",
+        ),
     ),
     Name(
         "core.models",
@@ -164,7 +183,7 @@ NAMES = (
         "RequirementNode",
         has=("display_short", "framework", "findings", "assessable"),
     ),
-    Name("core.models", "StoredLibrary.load", takes=("self",), wrapped=True),
+    Name("core.models", "StoredLibrary.load", takes=("self",), wrapped=2),
     Name("resilience.models", "AssetAssessment", has=("bia", "asset")),
     Name("tprm.models", "EntityAssessment", has=("entity", "folder")),
     Name(
@@ -193,6 +212,115 @@ NAMES = (
         ),
         wrapped=True,
     ),
+    # Locked records, and ratings that a sync keeps: guard/policy/locks.py.
+    Name(
+        "core.models",
+        "RiskAssessment",
+        has=("is_locked", "validationflow_set", "risk_matrix", "risk_tolerance"),
+    ),
+    Name(
+        "core.models",
+        "ComplianceAssessment",
+        has=(
+            "is_locked",
+            "validationflow_set",
+            "requirement_assessments",
+            "framework",
+            "selected_implementation_groups",
+            "min_score",
+            "max_score",
+            "scores_definition",
+            "score_scale_preset",
+        ),
+    ),
+    Name(
+        "core.models",
+        "ComplianceAssessment.sync_to_applied_controls",
+        takes=("self", "dry_run"),
+        wrapped=True,
+    ),
+    Name(
+        "core.models",
+        "RiskScenario",
+        has=(
+            "risk_assessment",
+            "treatment",
+            "current_proba",
+            "current_impact",
+            "residual_proba",
+            "residual_impact",
+            "inherent_proba",
+            "inherent_impact",
+            "inherent_level",
+            "current_level",
+            "residual_level",
+        ),
+    ),
+    Name(
+        "core.models",
+        "RiskScenario.sync_to_applied_controls",
+        takes=("self", "reset_residual", "dry_run"),
+        wrapped=True,
+    ),
+    Name(
+        "ebios_rm.helpers",
+        "_set_risk_level",
+        takes=("risk_scenario", "impact", "likelihood"),
+        wrapped=True,
+    ),
+    Name(
+        "core.models",
+        "RequirementAssignment",
+        has=("objects", "status", "compliance_assessment", "requirement_assessments"),
+    ),
+    Name(
+        "core.models",
+        "RequirementAssessment.create_applied_controls_from_suggestions",
+        takes=("self", "dry_run", "selected_reference_control_ids"),
+        wrapped=True,
+    ),
+    Name("core.models", "AnswerAttachment", has=("answer",)),
+    Name("core.models", "ValidationFlow", has=("Status", "status")),
+    Name(
+        "core.models", "RiskAcceptance.set_state", takes=("self", "state"), wrapped=True
+    ),
+    Name(
+        "tprm.views",
+        "EntityAssessmentViewSet.perform_destroy",
+        takes=("self", "instance"),
+        wrapped=True,
+    ),
+    # A save is compared with what is stored: guard/policy/saves.py.
+    Name("core.models", "Evidence"),
+    Name("core.models", "EvidenceRevision"),
+    Name("core.models", "RiskAcceptance"),
+    Name("core.models", "SecurityException"),
+    Name(
+        "core.serializers",
+        "BaseModelSerializer.update",
+        takes=("self", "instance", "validated_data"),
+        wrapped=True,
+    ),
+    Name(
+        "core.views",
+        "BaseModelViewSet",
+        has=(
+            "get_queryset",
+            "get_serializer_class",
+            "get_serializer_context",
+            "_get_fieldsrelated_map",
+            "_get_accessible_ids_map",
+            "_filter_related_fields",
+        ),
+    ),
+    Name(
+        "core.views",
+        "BaseModelViewSet.initial",
+        takes=("self", "request", "args", "kwargs"),
+        wrapped=True,
+    ),
+    Name("auditlog.models", "LogEntry", has=("objects", "changes_dict")),
+    Name("auditlog.models", "LogEntry.objects.get_for_object", takes=("instance",)),
     # Recurring tasks that go on by themselves: guard/policy/recurring.py.
     Name(
         "core.models",
@@ -234,6 +362,99 @@ NAMES = (
         "QuantitativeRiskStudyViewSet.combined_ale",
         takes=("self", "request", "pk"),
         wrapped=True,
+    ),
+    # Work in several steps, all of it or nothing: guard/services.
+    Name("huey.contrib.djhuey", "HUEY", has=("enqueue",)),
+    Name("huey.contrib.djhuey", "HUEY.enqueue", takes=("task",), wrapped=True),
+    Name(
+        "core.mailer",
+        "send",
+        takes=(
+            "subject",
+            "body",
+            "recipient",
+            "html_body",
+            "from_email",
+            "connection",
+            "mailers",
+        ),
+        wrapped=True,
+    ),
+    Name(
+        "data_wizard.views",
+        "LoadFileView.post",
+        takes=("self", "request", "args", "kwargs"),
+        wrapped=True,
+    ),
+    Name(
+        "data_wizard.mapping",
+        "MappedImportView.post",
+        takes=("self", "request"),
+        wrapped=True,
+    ),
+    *(
+        Name(module, name, takes=("self", "request", "pk"), wrapped=True)
+        for module, name in (
+            ("core.views", "RiskAssessmentViewSet.duplicate"),
+            ("core.views", "RiskAssessmentViewSet.convert_to_quantitative"),
+            ("core.views", "RiskAssessmentViewSet.sync_from_ebios_rm"),
+            ("core.views", "AppliedControlViewSet.duplicate"),
+            ("core.views", "OrganisationObjectiveViewSet.duplicate"),
+            ("ebios_rm.views", "EbiosRMStudyViewSet.duplicate"),
+            ("portals.views", "PortalViewSet.duplicate"),
+            ("library.views", "LoadedLibraryViewSet._update"),
+        )
+    ),
+    Name(
+        "core.views",
+        "BaseModelViewSet.batch_action",
+        takes=("self", "request"),
+        wrapped=True,
+    ),
+    Name(
+        "core.utils",
+        "bulk_update_with_log",
+        takes=("model", "rows", "fields", "batch_size"),
+    ),
+    # What an update of a library or of a risk matrix changes: guard/services/library_update.py.
+    *(
+        Name("core.models", f"LibraryUpdater.{name}", takes=("self",), wrapped=True)
+        for name in (
+            "update_frameworks",
+            "update_risk_matrices",
+            "update_requirement_mapping_sets",
+        )
+    ),
+    Name(
+        "automation.models",
+        "PostureAssessment",
+        has=("framework", "is_locked", "selected_implementation_groups"),
+    ),
+    Name("core.models", "RiskMatrix", has=("json_definition",)),
+    Name("core.models", "risk_scoring", takes=("probability", "impact", "risk_matrix")),
+    Name("ebios_rm.models", "FearedEvent", has=("ebios_rm_study", "gravity")),
+    Name(
+        "ebios_rm.models", "StrategicScenario", has=("ebios_rm_study", "gravity_forced")
+    ),
+    Name(
+        "ebios_rm.models",
+        "OperationalScenario",
+        has=("ebios_rm_study", "likelihood", "likelihood_forced"),
+    ),
+    Name(
+        "ebios_rm.models",
+        "OperatingMode",
+        has=("operational_scenario", "likelihood", "computed_likelihood"),
+    ),
+    Name(
+        "ebios_rm.models",
+        "KillChain",
+        has=("operating_mode", "success_probability", "technical_difficulty"),
+    ),
+    Name(
+        "resilience.models",
+        "EscalationThreshold",
+        has=("asset_assessment", "quali_impact"),
     ),
 )
 
@@ -314,20 +535,38 @@ def owner_of(entry: Name):
 
 
 def wrap(module: str, name: str, wrapper) -> None:
-    """Put a rule around an upstream function. A second call changes nothing."""
+    """Put a rule around an upstream function. A second call with the same rule changes nothing.
+    A different rule goes around the first one, so it is asked first."""
     entry = next((e for e in NAMES if e[:2] == (module, name) and e.wrapped), None)
     if entry is None:
         raise LookupError(f"guard/upstream.py lists no rule for {module}.{name}")
     owner, last = owner_of(entry)
     found = getattr(owner, last)
-    if not _has_a_rule(found):
+    if _code_of(wrapper) not in _rules_around(found):
         rule = wrapper(found)
+        rule.guard_rule = _code_of(wrapper)
         setattr(owner, last, rule)
         # A module that took the function by its name before that gets the rule as well.
         for module in list(_modules_without_the_rule(rule)):
             for key, value in list(vars(sys.modules[module]).items()):
                 if value is found:
                     setattr(sys.modules[module], key, rule)
+
+
+def _code_of(wrapper):
+    """What makes two rules the same: connect() can make a new function of the same code."""
+    wrapper = getattr(wrapper, "func", wrapper)  # of a functools.partial
+    return getattr(wrapper, "__code__", wrapper)
+
+
+def _rules_around(found) -> set:
+    """One rule can be made of several functions, and functools.wraps() copies the mark of the rule
+    below. So this counts the marks and not the functions."""
+    rules = set()
+    while _has_a_rule(found):
+        rules.add(getattr(found, "guard_rule", None))
+        found = found.__wrapped__
+    return rules - {None}
 
 
 def _has_a_rule(found) -> bool:
@@ -375,8 +614,12 @@ def _compare(entry: Name):
                 f"{label} takes ({', '.join(takes)}) and guard expects"
                 f" ({', '.join(entry.takes)})."
             )
-    if entry.wrapped and not _has_a_rule(found):
-        yield f"{label} runs without guard's rule."
+    if entry.wrapped:
+        rules = len(_rules_around(found))
+        if not rules:
+            yield f"{label} runs without guard's rule."
+        elif rules != entry.wrapped:
+            yield f"{label} runs with {rules} of guard's rules and needs {int(entry.wrapped)}."
     for module in _modules_without_the_rule(found):
         yield f"{module} still uses {label} without guard's rule."
 

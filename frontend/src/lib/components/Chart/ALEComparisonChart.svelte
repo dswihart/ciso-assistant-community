@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { onMount } from 'svelte';
 	import { escapeHtml } from '#lib/utils/helpers.js';
 
@@ -21,7 +22,7 @@
 
 	let {
 		scenarios,
-		title = 'ALE Comparison by Scenario',
+		title = m.forkAleByScenario(),
 		width = 'w-auto',
 		height = 'h-96',
 		classesContainer = ''
@@ -75,7 +76,7 @@
 						}
 					},
 					legend: {
-						data: ['Current ALE', 'Residual ALE', 'Treatment Cost'],
+						data: [m.currentAle(), m.residualAle(), m.forkTreatmentCost()],
 						bottom: 0
 					},
 					grid: {
@@ -106,7 +107,7 @@
 					},
 					series: [
 						{
-							name: 'Current ALE',
+							name: m.currentAle(),
 							type: 'bar',
 							data: currentALEData,
 							itemStyle: {
@@ -119,7 +120,7 @@
 							}
 						},
 						{
-							name: 'Residual ALE',
+							name: m.residualAle(),
 							type: 'bar',
 							data: residualALEData,
 							itemStyle: {
@@ -132,7 +133,7 @@
 							}
 						},
 						{
-							name: 'Treatment Cost',
+							name: m.forkTreatmentCost(),
 							type: 'bar',
 							data: treatmentCostData,
 							itemStyle: {

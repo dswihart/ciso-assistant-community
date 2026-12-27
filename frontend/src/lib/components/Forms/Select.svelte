@@ -91,7 +91,7 @@
 	{#if $errors && $errors.length > 0}
 		<div>
 			{#each $errors as error}
-				<p class="text-error-500 text-xs font-medium">{error}</p>
+				<p class="text-error-500 text-xs font-medium">{safeTranslate(error)}</p>
 			{/each}
 		</div>
 	{/if}

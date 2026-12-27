@@ -1,3 +1,4 @@
+import { m } from '#paraglide/messages.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -26,6 +27,6 @@ export const load = (async ({ fetch, url }) => {
 		previewData,
 		targetId,
 		sourceId,
-		title: `Mapping preview: ${previewData.target_audit.name}`
+		title: m.forkMappingPreviewTitle({ name: previewData.target_audit.name })
 	};
 }) satisfies PageServerLoad;

@@ -146,7 +146,7 @@
 									severity.key
 								]
 									? severity.preset
-									: 'text-surface-600-400 opacity-60'}"
+									: 'text-surface-600-400'}"
 								onclick={() => (activeSeverities[severity.key] = !activeSeverities[severity.key])}
 							>
 								<i
@@ -177,6 +177,7 @@
 					/>
 					<select
 						class="select bg-surface-50-950 w-auto text-sm cursor-pointer"
+						aria-label={m.sortBy()}
 						bind:value={sortBy}
 					>
 						<option value="severity">{m.xRaysSortBySeverity()}</option>
@@ -209,13 +210,16 @@
 					ontoggle={(e) => (openDomains[folder.id] = e.currentTarget.open)}
 				>
 					<summary
-						class="flex items-center gap-3 py-3 cursor-pointer list-none hover:bg-surface-100-900/40 transition-colors"
+						class="flex items-center gap-3 py-3 max-lg:flex-wrap max-lg:gap-y-1 cursor-pointer list-none hover:bg-surface-100-900/40 transition-colors"
 					>
 						<i
 							class="fa-solid fa-chevron-right text-xs text-surface-500 transition-transform group-open/domain:rotate-90"
 						></i>
 						<i class="fa-solid fa-folder-open text-secondary-500"></i>
-						<span class="font-bold truncate text-secondary-950-50">{folder.folder.name}</span>
+						<span
+							class="font-bold min-w-0 lg:truncate print:truncate max-lg:flex-1 max-lg:basis-3/4 max-lg:break-words text-secondary-950-50"
+							>{folder.folder.name}</span
+						>
 						<Anchor
 							href="/folders/{folder.folder.id}"
 							label={folder.folder.name}

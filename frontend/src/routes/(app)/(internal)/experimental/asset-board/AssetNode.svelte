@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { Handle, Position } from '@xyflow/svelte';
 	import { getContext, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -102,7 +103,7 @@
 	onmouseenter={() => (hovered = true)}
 	onmouseleave={() => (hovered = false)}
 	ondblclick={() => !editing && goto(`/experimental/asset-map?focus=${id}`)}
-	title="Double-click to open its dependency map"
+	title={m.forkBoardNodeHelp()}
 	role="button"
 	tabindex="-1"
 >
@@ -113,7 +114,7 @@
 			<div class="flex items-center gap-1.5">
 				<button
 					type="button"
-					title="Click to switch between Primary (PR) and Support (SP)"
+					title={m.forkBoardTypeHelp()}
 					disabled={togglingType}
 					onclick={handleToggleType}
 					onmousedown={(e) => e.stopPropagation()}
@@ -156,8 +157,8 @@
 				href="/assets/{id}/edit"
 				target="_blank"
 				rel="noopener"
-				aria-label="Edit asset in new tab"
-				title="Edit in new tab"
+				aria-label={m.forkEditAssetTab()}
+				title={m.forkEditTab()}
 				class="w-4 h-4 rounded-full bg-surface-200 hover:bg-surface-300 text-surface-700 text-[8px] flex items-center justify-center cursor-pointer shadow"
 				onclick={(e) => e.stopPropagation()}
 				onmousedown={(e) => e.stopPropagation()}
@@ -166,8 +167,8 @@
 			</a>
 			<button
 				type="button"
-				aria-label="Rename asset"
-				title="Rename"
+				aria-label={m.forkRenameAsset()}
+				title={m.rename()}
 				class="w-4 h-4 rounded-full bg-surface-200 hover:bg-surface-300 text-surface-700 flex items-center justify-center cursor-pointer shadow"
 				onclick={startEdit}
 				onmousedown={(e) => e.stopPropagation()}
@@ -177,8 +178,8 @@
 			</button>
 			<a
 				href="/experimental/asset-map?focus={id}"
-				aria-label="Open dependency map"
-				title="Open dependency map"
+				aria-label={m.forkOpenMap()}
+				title={m.forkOpenMap()}
 				class="w-4 h-4 rounded-full bg-secondary-500 hover:bg-secondary-600 text-white flex items-center justify-center cursor-pointer shadow"
 				onclick={(e) => e.stopPropagation()}
 				onmousedown={(e) => e.stopPropagation()}
@@ -187,8 +188,8 @@
 			</a>
 			<button
 				type="button"
-				aria-label="Delete asset"
-				title="Delete asset"
+				aria-label={m.forkDeleteThisAsset()}
+				title={m.forkDeleteThisAsset()}
 				class="w-4 h-4 rounded-full bg-error-500 hover:bg-error-600 text-white text-[8px] flex items-center justify-center cursor-pointer shadow"
 				onclick={(e) => {
 					e.stopPropagation();

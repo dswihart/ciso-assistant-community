@@ -1,0 +1,173 @@
+/*
+  A dashboard on paper: every card stays whole on one page and in its place. The reason, the bands and
+  the drawings are explained in paperDashboard.ts. Nothing here changes the screen.
+*/
+
+/* Also when a browser does not tell that the print has ended. */
+@media screen {
+	[data-paper-drawing] {
+		display: none;
+	}
+}
+
+@media print {
+	/* The height of a page: 100vh in Chromium. In WebKit 100vh is the window also on paper, so never more
+	   than the lowest page we count on, which is Letter or A4 with a margin of 20 mm. */
+	[data-paper-grid] {
+		display: block;
+		--paper-page: min(100vh, 900px);
+		/* The width of the paper is asked of the grid, because WebKit gives the window's width to @media. */
+		container-type: inline-size;
+	}
+
+	/* The first page has the title of the dashboard too (TITLE in paperDashboard.ts). */
+	[data-paper-band] {
+		--paper-room: var(--paper-page);
+
+		&:first-child {
+			--paper-room: calc(var(--paper-page) - 7rem);
+		}
+	}
+
+	/* A block for each band: WebKit does not break a grid between its rows, but it does keep a block whole. */
+	[data-paper-band] {
+		/* A row has 120 px in place of the 150 px of the screen (ROW in paperDashboard.ts), and
+		   less where the band would be higher than the page. */
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		grid-auto-rows: minmax(
+			min(120px, calc((var(--paper-room) - 1rem) / var(--paper-rows) - 1rem)),
+			auto
+		);
+		gap: 1rem;
+		break-inside: avoid;
+
+		& + & {
+			margin-top: 1rem;
+		}
+
+		/* A band that is higher than a page has to be broken: then between its cards. */
+		& > * {
+			grid-row: var(--paper-row) !important;
+			min-height: 0 !important;
+			break-inside: avoid;
+		}
+	}
+
+	/* Paper does not scroll: a table and a text are as high as they are. */
+	[data-paper-band] :is(.overflow-auto, .overflow-hidden) {
+		height: auto;
+		overflow: visible;
+	}
+	[data-paper-band] thead {
+		position: static;
+	}
+	[data-paper-band] tr {
+		break-inside: avoid;
+	}
+	[data-paper-band] :is(th, td) {
+		padding: 0.25rem 0.5rem;
+	}
+	/* A word that is longer than its card breaks, and does not run over the card beside it. In a table
+	   only the dates or names do: the number beside them stays whole. The smallest cards and large text
+	   would have one or two letters in a line. */
+	[data-paper-span]:not([data-paper-span='1']) h4,
+	:root:not([data-paper-text='large'])
+		[data-paper-span]:not([data-paper-span='1'], [data-paper-span='2'])
+		:is(th, td):has(+ .text-right) {
+		overflow-wrap: anywhere;
+	}
+	[data-paper-band] td > .rounded-full {
+		flex-shrink: 0;
+	}
+	:is([data-paper-span='1'], [data-paper-span='2'], [data-paper-span='3']) table {
+		font-size: 0.75rem;
+
+		& :is(th, td) {
+			padding: 0.25rem;
+		}
+	}
+	:is([data-paper-span='1'], [data-paper-span='2']) td > .rounded-full {
+		display: none;
+	}
+
+	/* A number, its unit and its change stand below each other where the card is too narrow for them. */
+	[data-paper-band] .items-baseline {
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+
+	/* The target below a number: together they are as high as the card, also with large text. */
+	[data-paper-span] > :has(> .h-full + .text-center) {
+		display: flex;
+		flex-direction: column;
+		min-height: auto;
+
+		& > .h-full {
+			flex: 1 0 auto;
+			height: auto;
+		}
+		& > .text-center {
+			margin-top: 0.25rem;
+		}
+	}
+	/* The arrow of a link is of no use on paper, and a narrow title needs its room. */
+	[data-paper-span] h4 i {
+		display: none;
+	}
+
+	/* Large text (textSize.ts): at most two cards beside each other, in the same order. */
+	:root[data-paper-text='large'] [data-paper-band] {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		& :is(th, td) {
+			padding: 0.25rem;
+		}
+		& td > .rounded-full {
+			display: none;
+		}
+
+		& > * {
+			grid-area: auto !important;
+		}
+		& > :is([data-paper-span='7'], [data-paper-span='8'], [data-paper-span='9']),
+		& > :is([data-paper-span='10'], [data-paper-span='11'], [data-paper-span='12']) {
+			grid-column: 1 / -1 !important;
+		}
+	}
+
+	/* One of the two drawings, scaled to its card, in place of the chart of the screen. */
+	[data-theme-managed]:has(+ [data-paper-drawing]) {
+		display: none;
+	}
+	/* A rule of its own: joined with the one above, the build gives both the higher specificity. */
+	[data-paper-drawing='sideways'] {
+		display: none;
+	}
+	[data-paper-drawing] > svg {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	/* Between Letter upright without a margin and Letter sideways with 20 mm, also with text twice as large. */
+	@container (width >= 765px) {
+		[data-paper-band] {
+			--paper-page: min(100vh, 640px);
+		}
+		[data-paper-drawing='upright'] {
+			display: none;
+		}
+		[data-paper-drawing='sideways'] {
+			display: block;
+		}
+	}
+
+	/* No room below the last card, and no page only for it. */
+	body:has(.dashboard-print) .min-h-dvh {
+		min-height: 0;
+	}
+	.dashboard-print,
+	.dashboard-print > :has(> [data-paper-grid]) {
+		padding-bottom: 0;
+	}
+}

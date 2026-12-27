@@ -253,14 +253,14 @@
 				parent.onClose();
 			} else {
 				toastStore.trigger({
-					message: data.error || 'An error occurred',
+					message: data.error || m.forkErrorOccurred(),
 					background: 'preset-filled-error-500'
 				});
 			}
 		} catch (e) {
 			console.error('Batch create failed', e);
 			toastStore.trigger({
-				message: 'An error occurred',
+				message: m.forkErrorOccurred(),
 				background: 'preset-filled-error-500'
 			});
 		} finally {

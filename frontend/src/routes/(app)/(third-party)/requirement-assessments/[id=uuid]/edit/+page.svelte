@@ -621,7 +621,7 @@
 		<a
 			class="text-pink-500 hover:text-pink-400"
 			href={complianceAssessmentURL}
-			aria-label="Go to compliance assessment"><i class="fa-solid fa-turn-up"></i></a
+			aria-label={m.forkGoToAudit()}><i class="fa-solid fa-turn-up"></i></a
 		>
 	</div>
 	{#if data.requirement?.implementation_groups?.length > 0}
@@ -1302,8 +1302,9 @@
 						</div>
 					{/if}
 				</div>
+				<!-- fork: not pinned below xl, there it lay over the fields. -->
 				<div
-					class="flex flex-row justify-between space-x-4 sticky bottom-0 backdrop-blur-sm pt-4 pb-2 border-t border-surface-200-800"
+					class="flex flex-row justify-between space-x-4 sticky bottom-0 max-xl:static max-xl:*:whitespace-normal backdrop-blur-sm pt-4 pb-2 border-t border-surface-200-800"
 				>
 					<button
 						class="btn bg-surface-400-600 text-white font-semibold w-full"

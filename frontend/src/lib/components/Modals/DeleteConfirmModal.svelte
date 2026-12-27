@@ -68,12 +68,8 @@
 </script>
 
 {#if $modalStore[0]}
-	<div
-		class="modal-example-form {cBase}"
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="modal-title"
-	>
+	<!-- fork: the dialog itself and its name come from Modal.svelte -->
+	<div class="modal-example-form {cBase}">
 		<header id="modal-title" class={cHeader} data-testid="modal-title">
 			{$modalStore[0].title ?? '(title missing)'}
 		</header>
@@ -81,7 +77,7 @@
 		<article>{$modalStore[0].body ?? '(body missing)'}</article>
 
 		{#if loading}
-			<div class="text-sm text-surface-600-400">Loading...</div>
+			<div class="text-sm text-surface-600-400">{m.loading()}</div>
 		{:else if errorMsg}
 			<div class="p-4 bg-error-50-950 text-error-900-100 text-sm">
 				{errorMsg}
@@ -153,7 +149,7 @@
 						type="submit"
 						onclick={parent.onClose}
 					>
-						{m.submit()}
+						{m.delete()}
 					</button>
 				{/if}
 			</footer>

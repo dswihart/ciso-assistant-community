@@ -14,12 +14,14 @@ import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { defaultWriteFormAction } from '#lib/utils/actions.js';
 import { safeTranslate } from '#lib/utils/i18n.js';
+import { nowLinked, savedVersion } from '#lib/fork/saves/server.js';
 
 export const load: PageServerLoad = async ({ params, fetch }) => {
 	const URLModel = 'risk-scenarios';
 	const schema = modelSchema(URLModel);
 	const baseEndpoint = `${BASE_API_URL}/${URLModel}/${params.id}/`;
 	const objectEndpoint = `${BASE_API_URL}/${URLModel}/${params.id}/object/`;
+	const saveVersion = await savedVersion(fetch, objectEndpoint);
 	const object = await fetch(objectEndpoint).then((res) => res.json());
 	const scenario = await fetch(baseEndpoint).then((res) => res.json());
 	const form = await superValidate(object, zod(schema), { errors: false });
@@ -135,6 +137,7 @@ export const load: PageServerLoad = async ({ params, fetch }) => {
 	measureModel.selectOptions = measureSelectOptions;
 
 	return {
+		saveVersion,
 		form,
 		model,
 		scenario,
@@ -202,7 +205,10 @@ export const actions: Actions = {
 			},
 			event
 		);
-		return { form, newThreatModel: threatModel.id };
+		const linked = await nowLinked(event.fetch, scenarioEndpoint, 'threat_models', [
+			threatModel.id
+		]);
+		return { form, linked, newThreatModel: threatModel.id };
 	},
 	createAppliedControl: async (event) => {
 		const URLModel = 'applied-controls';
@@ -265,6 +271,7 @@ export const actions: Actions = {
 			},
 			event
 		);
-		return { form, newControl: { field, appliedControl: measure.id } };
+		const linked = await nowLinked(event.fetch, scenarioEndpoint, field, [measure.id]);
+		return { form, linked, newControl: { field, appliedControl: measure.id } };
 	}
 };

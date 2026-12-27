@@ -47,8 +47,15 @@
 						axisTick: {
 							alignWithLabel: true
 						},
+						// A long name leaves room for the bars. The tooltip shows all of it.
 						axisLabel: {
-							interval: 0
+							interval: 0,
+							...(horizontal
+								? {
+										width: Math.min(180, Math.round((el.clientWidth || 400) * 0.45)),
+										overflow: 'truncate'
+									}
+								: {})
 						},
 						position: 'right'
 					};

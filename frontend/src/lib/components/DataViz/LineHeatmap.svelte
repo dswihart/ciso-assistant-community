@@ -15,7 +15,7 @@
 	}
 </script>
 
-<div class="flex w-full border" data-testid="line-heatmap">
+<div class="flex max-xl:flex-wrap w-full border" data-testid="line-heatmap">
 	{#if !data || data.length === 0}
 		<div class="p-4 text-center w-full text-surface-600-400">
 			{m.noDataAvailable()}

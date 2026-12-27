@@ -21,6 +21,7 @@
 	import MaturityStaircase from './MaturityStaircase.svelte';
 	import type { StaircaseResult } from './staircase';
 	import WeakestLinkSummary from './WeakestLinkSummary.svelte';
+	import { inkOn } from '#lib/fork/screens/ink.js'; // fork
 	import type { WeakestLinkResult } from './weakest-link';
 
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
@@ -52,7 +53,6 @@
 	import SuggestControlsModal from '#lib/components/Modals/SuggestControlsModal.svelte';
 	import {
 		displayScoreColor,
-		darkenColor,
 		getScoreHexColor,
 		getFieldVisibility,
 		isFieldVisible,
@@ -808,6 +808,9 @@
 	const chartRows = $derived(chartCount > 2 ? 'minmax(14rem, 1fr)' : 'minmax(18rem, auto)');
 
 	let filterPopupOpen = $state(false);
+	// fork: a filter that is off is an outline with readable text, not a faded box.
+	const filterChoice =
+		'px-2 py-1 rounded-md font-bold border-2 border-surface-400-600 text-surface-950-50';
 
 	run(() => {
 		if (tree) {
@@ -969,7 +972,7 @@
 			</div>
 			<div class="flex-1 min-w-0 flex flex-col gap-2">
 				<div
-					class="flex-1 grid gap-2"
+					class="flex-1 grid gap-2 lg:*:min-h-64"
 					style="grid-template-columns: repeat({chartColumns}, minmax(0, 1fr)); grid-auto-rows: {chartRows}; align-content: {chartCount >
 					2
 						? 'stretch'
@@ -1403,7 +1406,9 @@
 		</div>
 	</div>
 	<div class="card px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg">
-		<div class="flex flex-row items-center font-semibold justify-between max-lg:flex-wrap max-lg:gap-2">
+		<div
+			class="flex flex-row items-center font-semibold justify-between max-lg:flex-wrap max-lg:gap-2"
+		>
 			<div>
 				<span class="h4">{m.associatedRequirements()}</span>
 				<span class="badge bg-violet-400 text-white ml-1 rounded-xl">
@@ -1440,7 +1445,7 @@
 					</Popover.Trigger>
 					<Popover.Positioner>
 						<Popover.Content
-							class="card p-2 bg-surface-50-950 w-fit shadow-lg space-y-2 border border-surface-200 z-10"
+							class="card p-2 bg-surface-50-950 w-fit max-lg:max-w-[calc(100vw-1rem)] max-lg:max-h-[min(80dvh,var(--available-height,80dvh))] max-lg:overflow-y-auto shadow-lg space-y-2 border border-surface-200-800 z-10"
 						>
 							{#if showResult}
 								<div>
@@ -1452,14 +1457,11 @@
 											<button
 												type="button"
 												onclick={() => toggleResult(result)}
-												class="px-2 py-1 rounded-md font-bold"
-												style="background-color: {selectedResults.includes(result)
-													? color
-													: 'grey'}; color: {selectedResults.includes(result)
-													? result === 'not_applicable'
-														? 'white'
-														: 'black'
-													: 'black'}; opacity: {selectedResults.includes(result) ? 1 : 0.3};"
+												aria-pressed={selectedResults.includes(result)}
+												class={filterChoice}
+												style={selectedResults.includes(result)
+													? `background-color: ${color}; color: ${inkOn(color)}; border-color: ${color}`
+													: undefined}
 											>
 												{safeTranslate(result)}
 											</button>
@@ -1471,18 +1473,17 @@
 								<div>
 									<span class="text-sm font-bold">{m.status()}</span>
 									<div
-										class="flex flex-wrap w-fit gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
+										class="flex flex-wrap w-fit max-w-full gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
 									>
 										{#each Object.entries(complianceStatusColorMap) as [status, color]}
 											<button
 												type="button"
 												onclick={() => toggleStatus(status)}
-												class="px-2 py-1 rounded-md font-bold"
-												style="background-color: {selectedStatus.includes(status)
-													? color + '44'
-													: 'grey'}; color: {selectedStatus.includes(status)
-													? darkenColor(color, 0.3)
-													: 'black'}; opacity: {selectedStatus.includes(status) ? 1 : 0.3};"
+												aria-pressed={selectedStatus.includes(status)}
+												class={filterChoice}
+												style={selectedStatus.includes(status)
+													? `background-color: ${color}44; border-color: ${color}`
+													: undefined}
 											>
 												{safeTranslate(status)}
 											</button>
@@ -1494,20 +1495,17 @@
 								<div>
 									<span class="text-sm font-bold">{m.extendedResult()}</span>
 									<div
-										class="flex flex-wrap w-fit gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
+										class="flex flex-wrap w-fit max-w-full gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
 									>
 										{#each Object.entries(extendedResultColorMap) as [extendedResult, color]}
 											<button
 												type="button"
 												onclick={() => toggleExtendedResult(extendedResult)}
-												class="px-2 py-1 rounded-md font-bold"
-												style="background-color: {selectedExtendedResults.includes(extendedResult)
-													? color
-													: 'grey'}; color: white; opacity: {selectedExtendedResults.includes(
-													extendedResult
-												)
-													? 1
-													: 0.3};"
+												aria-pressed={selectedExtendedResults.includes(extendedResult)}
+												class={filterChoice}
+												style={selectedExtendedResults.includes(extendedResult)
+													? `background-color: ${color}; color: ${inkOn(color)}; border-color: ${color}`
+													: undefined}
 											>
 												{safeTranslate(extendedResult)}
 											</button>
@@ -1518,17 +1516,16 @@
 							<div>
 								<span class="text-sm font-bold">{m.appliedControls()}</span>
 								<div
-									class="flex flex-wrap w-fit gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
+									class="flex flex-wrap w-fit max-w-full gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
 								>
 									{#each ['with', 'without'] as coverage}
 										<button
 											type="button"
 											onclick={() => toggleControlCoverage(coverage)}
-											class="px-2 py-1 rounded-md font-bold {selectedControlCoverage.includes(
-												coverage
-											)
-												? 'bg-primary-500 text-white'
-												: 'bg-surface-400 text-black opacity-30'}"
+											aria-pressed={selectedControlCoverage.includes(coverage)}
+											class="{filterChoice} {selectedControlCoverage.includes(coverage)
+												? 'bg-primary-500 text-white! border-primary-500!'
+												: ''}"
 										>
 											{coverage === 'with' ? m.withAppliedControls() : m.withoutAppliedControls()}
 										</button>
@@ -1539,17 +1536,16 @@
 								<span class="text-sm font-bold">{m.evidence()}</span>
 								<span class="text-xs text-surface-600-400 ml-1">({m.evidenceCoverageHint()})</span>
 								<div
-									class="flex flex-wrap w-fit gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
+									class="flex flex-wrap w-fit max-w-full gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
 								>
 									{#each ['with', 'without'] as coverage}
 										<button
 											type="button"
 											onclick={() => toggleEvidenceCoverage(coverage)}
-											class="px-2 py-1 rounded-md font-bold {selectedEvidenceCoverage.includes(
-												coverage
-											)
-												? 'bg-primary-500 text-white'
-												: 'bg-surface-400 text-black opacity-30'}"
+											aria-pressed={selectedEvidenceCoverage.includes(coverage)}
+											class="{filterChoice} {selectedEvidenceCoverage.includes(coverage)
+												? 'bg-primary-500 text-white! border-primary-500!'
+												: ''}"
 										>
 											{coverage === 'with' ? m.withEvidence() : m.withoutEvidence()}
 										</button>
@@ -1742,7 +1738,7 @@
 			</h3>
 			<button
 				class="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-surface-200-800 transition-colors text-surface-600-400 hover:text-surface-700-300"
-				aria-label="Close"
+				aria-label={m.close()}
 				onclick={closeThreatsDialog}
 			>
 				<i class="fa-solid fa-times"></i>

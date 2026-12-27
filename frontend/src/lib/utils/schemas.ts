@@ -1,5 +1,6 @@
 // schema for the validation of forms
 import { z } from 'zod';
+import '#lib/fork/screens/fieldMessages.js'; // fork
 
 // Zod v4 removed AnyZodObject — split into two purpose-specific types:
 // FormDataShape: for SuperValidated<T> consumers (form data records)
@@ -76,11 +77,11 @@ export const loginSchema = z
 	.object({
 		username: z
 			.string({
-				error: 'Email is required'
+				error: 'forkEmailMissing'
 			})
 			.email(),
 		password: z.string({
-			error: 'Password is required'
+			error: 'forkPasswordMissing'
 		})
 	})
 	.required();
@@ -104,7 +105,7 @@ export const reauthenticateSchema = z
 export const emailSchema = z
 	.object({
 		email: z.string({
-			error: 'Email is required'
+			error: 'forkEmailMissing'
 		})
 	})
 	.required();
@@ -112,9 +113,9 @@ export const emailSchema = z
 // Utility functions for commonly used schema structures
 const nameSchema = z
 	.string({
-		error: 'Name is required'
+		error: 'forkNameMissing'
 	})
-	.min(1)
+	.min(1, { error: 'forkNameMissing' })
 	.max(200);
 
 const descriptionSchema = z.string().optional().nullable();
@@ -222,7 +223,7 @@ export const ThreatModelSchema = z.object({
 	...NameDescriptionMixin,
 	folder: z.string(),
 	ref_id: z.string().optional(),
-	catalog: z.string().uuid({ message: 'Select a TTP catalog' })
+	catalog: z.string().uuid({ message: 'forkFieldCatalog' })
 });
 
 export const TechniqueSchema = z.object({
@@ -329,7 +330,7 @@ export const AppliedControlSchema = z.object({
 	link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	effort: z.string().optional().nullable(),
@@ -486,7 +487,7 @@ export const AssetSchema = z.object({
 	reference_link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 
@@ -572,7 +573,7 @@ export const UserCreateSchema = z.object({
 				return expiryDate >= today;
 			},
 			{
-				message: 'Expiry date cannot be in the past'
+				message: 'forkFieldExpiry'
 			}
 		)
 });
@@ -694,7 +695,7 @@ export const EvidenceSchema = z.object({
 	link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	filtering_labels: z.string().optional().array().optional(),
@@ -711,7 +712,7 @@ export const EvidenceRevisionSchema = z.object({
 	link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	observation: z.string().optional().nullable()
@@ -991,7 +992,7 @@ export const EntitiesSchema = z.object({
 	reference_link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	relationship: z.string().optional().array().optional(),
@@ -1061,7 +1062,7 @@ export const EntityAssessmentSchema = z.object({
 	reference_link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	custom_fields: z.record(z.string(), z.any()).optional()
@@ -1123,7 +1124,7 @@ export const entityScoreSchema = z.object({
 	url: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	observation: z.string().optional().nullable(),
@@ -1309,7 +1310,7 @@ export const dataContractorSchema = z.object({
 	documentation_link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	processing: z.string(),
@@ -1323,7 +1324,7 @@ export const dataTransferSchema = z.object({
 	documentation_link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	transfer_mechanism: z.string().optional(),
@@ -1710,7 +1711,7 @@ export const IncidentSchema = z.object({
 	link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: "Link must be either empty or a valid URL starting with 'http'"
+			message: 'forkFieldLink'
 		})
 		.optional(),
 	threats: z.string().uuid().optional().array().optional(),
@@ -1899,7 +1900,7 @@ export const TaskTemplateSchema = z.object({
 	link: z
 		.string()
 		.refine((val) => val === '' || (val.startsWith('http') && URL.canParse(val)), {
-			message: 'Invalid URL format'
+			message: 'forkFieldUrl'
 		})
 		.optional()
 });
@@ -1952,7 +1953,7 @@ export const CustomFieldDefinitionSchema = z
 			.string()
 			.min(1)
 			.regex(/^[a-z0-9_]+$/, {
-				message: 'Use lowercase letters, digits and underscores only.'
+				message: 'forkFieldKey'
 			}),
 		label: z.string().min(1),
 		help_text: z.string().optional().default(''),
@@ -1984,7 +1985,7 @@ export const CustomFieldDefinitionSchema = z
 			ctx.addIssue({
 				code: 'custom',
 				path: ['choices'],
-				message: 'At least one choice is required for choice fields.'
+				message: 'forkFieldChoices'
 			});
 		}
 	});
@@ -2508,11 +2509,7 @@ export const auditSinkSchema = z.object({
 });
 
 export const activateTOTPSchema: ZodSchema = z.object({
-	code: z
-		.string()
-		.regex(/^\d{6}$/)
-		.min(6)
-		.max(6)
+	code: z.string().regex(/^\d{6}$/, { error: 'forkCodeSix' })
 });
 
 export const registerWebAuthnSchema: ZodSchema = z.object({

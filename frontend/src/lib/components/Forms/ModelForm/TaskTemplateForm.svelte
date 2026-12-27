@@ -111,7 +111,7 @@
 			cacheLock={cacheLocks['task_date']}
 			bind:cachedValue={formDataCache['task_date']}
 		/>
-		<div class="flex w-full items-center space-x-3">
+		<div class="flex max-lg:flex-wrap w-full items-center gap-3 max-lg:gap-y-1">
 			<span class="mt-5 font-semibold text-sm text-surface-950-50">{m.each()}</span>
 			<NumberField
 				{form}
@@ -137,7 +137,7 @@
 				label={m.frequency()}
 			/>
 		</div>
-		<div class="flex w-full items-center space-x-3">
+		<div class="flex max-lg:flex-wrap w-full items-center gap-3 max-lg:gap-y-1">
 			{#if $frequency == 'MONTHLY' || $frequency == 'YEARLY'}
 				<span class="mt-5 font-semibold text-sm text-surface-950-50">{m.the()}</span>
 				<AutocompleteSelect
@@ -185,7 +185,7 @@
 			{/if}
 		</div>
 		{#if $frequency == 'YEARLY'}
-			<div class="flex w-full items-center space-x-3">
+			<div class="flex max-lg:flex-wrap w-full items-center gap-3 max-lg:gap-y-1">
 				<span class="mt-5 font-semibold text-sm text-surface-950-50">{m.of()}</span>
 				<AutocompleteSelect
 					{form}

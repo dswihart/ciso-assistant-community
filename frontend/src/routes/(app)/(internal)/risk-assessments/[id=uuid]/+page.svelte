@@ -301,7 +301,7 @@
 	}
 </script>
 
-<main class="grow main">
+<div class="grow main">
 	<div>
 		{#if risk_assessment.is_locked}
 			<div
@@ -614,4 +614,4 @@
 			</div>
 		</div>
 	</div>
-</main>
+</div>

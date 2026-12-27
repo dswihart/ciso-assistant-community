@@ -145,7 +145,7 @@
 	options={model.selectOptions['type']}
 	disableDoubleDash={true}
 	field="type"
-	label="Type"
+	label={m.type()}
 	cacheLock={cacheLocks['type']}
 	bind:cachedValue={formDataCache['type']}
 />

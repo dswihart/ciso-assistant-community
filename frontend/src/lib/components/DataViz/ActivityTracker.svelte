@@ -33,11 +33,11 @@
 				// Spacing depends on the viewport, so build the gauge data on every rebuild.
 				const gaugeData = [];
 				const compact = isCompactViewport();
-				const spacingFactor = (compact ? 72 : 60) / entryCount; // Adjust spacing based on number of metrics
+				const spacingFactor = 72 / entryCount; // Adjust spacing based on number of metrics
 
 				progressEntries.forEach(([key, value], index) => {
-					const centerPosition = (compact ? -36 : -30) + index * spacingFactor;
-					const titlePosition = centerPosition - (compact ? 12 : 10);
+					const centerPosition = -36 + index * spacingFactor;
+					const titlePosition = centerPosition - 12;
 
 					gaugeData.push({
 						value: value,
@@ -91,7 +91,7 @@
 								show: false
 							},
 							data: gaugeData,
-							...(compact ? { title: { fontSize: 12 } } : {}),
+							title: { fontSize: compact ? 12 : 14 },
 							detail: {
 								width: 40,
 								height: 14,

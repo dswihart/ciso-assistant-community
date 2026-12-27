@@ -2,7 +2,8 @@
 	import { escapeHtml } from '#lib/utils/helpers.js';
 	import { onMount } from 'svelte';
 
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { isCompactViewport, mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { NAME, showWholeGraph } from '#lib/fork/screens/graphRoom.js';
 	import type * as echarts from 'echarts';
 	import { getFlash } from 'sveltekit-flash-message';
 	import { page } from '$app/state';
@@ -60,6 +61,7 @@
 	let errorMessage = $state('');
 	let searchQuery = $state('');
 	let chart: echarts.ECharts;
+	let format: typeof echarts.format;
 	let currentEmphasisNodeIds: number[] = []; // Track multiple emphasized nodes
 	const chart_id = `${name}_div`;
 	let resizeTimeout: ReturnType<typeof setTimeout>;
@@ -104,7 +106,8 @@
 			} else if (params.dataType === 'node') {
 				// For nodes, truncate the name
 				const nodeName = params.name || params.data.name || 'unnamed';
-				const truncatedName = escapeHtml(truncate(nodeName));
+				// fork: beside the node the name can be shortened, so here it is whole.
+				const truncatedName = escapeHtml(showNodeLabels ? nodeName : truncate(nodeName));
 
 				// You can add additional node properties here if needed
 				return `<b>${truncatedName}</b>`;
@@ -204,11 +207,43 @@
 		return { legendSpace, titleSpace };
 	};
 
+	// fork: below lg the legend stands under the graph and there is no room for names.
+	const FONT = '12px sans-serif';
+	const chartWidth = () => document.getElementById(chart_id)?.clientWidth ?? 0;
+	const shortName = (text: string) =>
+		format.truncateText(text, Math.min(NAME, chartWidth() / 4), FONT, '…');
+	/** Symbol, gap and longest name of the legend at the side. */
+	const legendWidth = () =>
+		30 +
+		Math.max(0, ...categories.map((c: { name: string }) => format.getTextRect(c.name, FONT).width));
+	/** A legend that would take a third of the drawing stands below it, in one row that scrolls. */
+	const legendBelow = () =>
+		isCompactViewport() ||
+		(isStill && legendPosition === 'left' && legendWidth() > chartWidth() / 3);
+	const nameWidth = (text: string) =>
+		isCompactViewport() ? 0 : format.getTextRect(shortName(text), FONT).width;
+	// Names that lie over each other are left out where the nodes stand at that moment. So with names
+	// a graph is placed first. A large one still moves into place.
+	const isStill = $derived(showNodeLabels && data.nodes.length <= 150);
+
 	const getChartOptions = () => {
 		const { legendSpace, titleSpace } = calculateSpacing();
+		const compact = isCompactViewport();
+		const below = legendBelow();
+		const side = isStill ? Math.max(legendSpace, legendWidth()) : legendSpace;
 
 		return {
-			legend: getLegendConfig(),
+			legend: below
+				? {
+						...getLegendConfig(),
+						type: 'scroll',
+						orient: 'horizontal',
+						left: 'center',
+						top: 'auto',
+						height: 'auto',
+						bottom: 0
+					}
+				: getLegendConfig(),
 			tooltip: {
 				formatter: getCustomEdgeFormatter(),
 				label: {
@@ -220,14 +255,16 @@
 				backgroundColor: 'rgba(255, 255, 255, 0.95)',
 				borderColor: '#ccc',
 				borderWidth: 1,
-				extraCssText: 'box-shadow: 0 0 3px rgba(0, 0, 0, 0.3);',
+				confine: true,
+				extraCssText:
+					'box-shadow: 0 0 3px rgba(0, 0, 0, 0.3); white-space: normal; box-sizing: border-box; max-width: min(24rem, 100% - 1rem);',
 				textStyle: {
 					color: '#333'
 				}
 			},
 			title: {
 				text: title,
-				subtext: 'Force layout',
+				subtext: m.forkGraphForce(),
 				top: legendPosition === 'top' ? legendSpace + 10 : 10,
 				left: 'right'
 			},
@@ -244,16 +281,16 @@
 					edgeSymbol: ['circle', 'arrow'],
 					label: {
 						position: 'right',
-						formatter: '{b}',
-						show: showNodeLabels
+						formatter: (params: { name: string }) => shortName(params.name),
+						show: showNodeLabels && !compact
 					},
 					draggable: true,
 					roam: true,
 					// Add explicit positioning for the graph
 					top: legendPosition === 'top' ? legendSpace + titleSpace : titleSpace,
-					bottom: legendPosition === 'bottom' ? legendSpace + 20 : 20,
-					left: legendPosition === 'left' ? legendSpace + 20 : 20,
-					right: legendPosition === 'right' ? legendSpace + 20 : 20,
+					bottom: below ? 50 : legendPosition === 'bottom' ? legendSpace + 20 : 20,
+					left: legendPosition === 'left' && !below ? side + 20 : 20,
+					right: legendPosition === 'right' && !below ? side + 20 : 20,
 					data: data.nodes.map(function (node, idx) {
 						node.id = idx;
 						return node;
@@ -280,7 +317,7 @@
 						edgeLength,
 						repulsion: 200,
 						gravity: 0.05,
-						layoutAnimation: true,
+						layoutAnimation: !isStill,
 						friction: 0.1,
 						initLayout
 					},
@@ -373,6 +410,7 @@
 		(async () => {
 			const echarts = await import('echarts');
 			if (!active) return;
+			format = echarts.format;
 			const element = document.getElementById(chart_id);
 
 			if (!element) {
@@ -393,6 +431,7 @@
 						}
 					});
 					c.on('dblclick', onNodeDoubleClick);
+					if (isStill) showWholeGraph(c, nameWidth);
 				}
 			});
 
@@ -400,6 +439,9 @@
 				clearTimeout(resizeTimeout);
 				resizeTimeout = setTimeout(() => {
 					chart?.resize();
+					if (!chart || !isStill) return;
+					if (!isCompactViewport()) chart.setOption(getChartOptions() as any);
+					showWholeGraph(chart, nameWidth);
 				}, 250);
 			};
 
@@ -424,13 +466,13 @@
 	};
 </script>
 
-<div class="flex flex-col h-screen bg-surface-50-950 shadow-sm">
+<div class="flex flex-col h-full bg-surface-50-950 shadow-sm">
 	<div class="relative p-2">
-		<label for="graph-search" class="sr-only">Search</label>
+		<label for="graph-search" class="sr-only">{m.search()}</label>
 		<input
 			id="graph-search"
 			type="text"
-			class="w-full rounded-md border-surface-200-800 bg-surface-50-950 text-surface-900-100 py-2.5 pe-10 shadow-xs"
+			class="w-full rounded-md placeholder:text-surface-600-400 border-surface-200-800 bg-surface-50-950 text-surface-900-100 py-2.5 pe-10 shadow-xs"
 			bind:value={searchQuery}
 			onkeydown={handleKeyDown}
 			placeholder={m.findANode()}
@@ -440,7 +482,7 @@
 				type="button"
 				class="text-surface-600-400 hover:text-surface-700-300"
 				onclick={() => searchNodes(searchQuery)}
-				aria-label="Search"
+				aria-label={m.search()}
 			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"

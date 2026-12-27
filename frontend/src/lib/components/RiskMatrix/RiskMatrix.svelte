@@ -103,7 +103,7 @@
 			<Tooltip openDelay={0} closeDelay={100}>
 				<Tooltip.Trigger>
 					<span
-						class="font-semibold p-1 break-all max-lg:p-0 max-lg:text-[10px] max-lg:[overflow-wrap:anywhere] max-lg:[word-break:normal] {xAxisHeaders.length >
+						class="font-semibold p-1 lg:text-sm [overflow-wrap:anywhere] lg:hyphens-auto max-lg:p-0 max-lg:text-[10px] {xAxisHeaders.length >
 						3
 							? 'max-lg:max-sm:inline-block max-lg:max-sm:max-h-24 max-lg:max-sm:rotate-180 max-lg:max-sm:[writing-mode:vertical-rl] max-lg:max-sm:[text-orientation:sideways]'
 							: ''}"

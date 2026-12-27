@@ -35,17 +35,19 @@
 			</a>
 		{/if}
 	</div>
-	<div class="w-full h-screen">
+	<!-- fork: from lg up the graph ends inside the window, below the app header. -->
+	<div class="w-full h-screen lg:h-[max(24rem,calc(100dvh-14rem))]">
 		<GraphExplorer
 			title={m.assetsExplorer()}
 			data={data.data}
 			edgeLength={100}
 			maxLegendItems={15}
+			showNodeLabels
 			onNodeDoubleClick={(params) => {
 				if (params.dataType === 'node' && params.data?.value !== 'Domain') {
 					goto(`/assets/${params.data?.pk}`, {
 						breadcrumbAction: 'push',
-						label: params.data?.name || 'Asset Detail'
+						label: params.data?.name || m.forkGraphAsset()
 					});
 				}
 			}}

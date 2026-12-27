@@ -71,7 +71,7 @@
 								const errorData = result.data.message;
 								toastStore.trigger({
 									message: m.simulationFailed({
-										errorMessage: errorData.details || errorData.error || 'Unknown error occurred'
+										errorMessage: errorData.details || errorData.error || m.forkUnknownError()
 									}),
 									background: 'bg-red-400 text-white',
 									timeout: 5000,
@@ -86,7 +86,7 @@
 									// Backend reported failure
 									toastStore.trigger({
 										message: m.simulationFailed({
-											errorMessage: backendResults.message || 'Unknown error occurred'
+											errorMessage: backendResults.message || m.forkUnknownError()
 										}),
 										background: 'bg-red-400 text-white',
 										timeout: 5000,
@@ -121,7 +121,7 @@
 								}
 							} else {
 								toastStore.trigger({
-									message: 'Unexpected response format from server',
+									message: m.forkUnexpectedResponse(),
 									background: 'bg-yellow-500 text-white',
 									timeout: 3000,
 									autohide: true
@@ -130,7 +130,7 @@
 						} else {
 							// Handle other result types (error, failure, etc.)
 							toastStore.trigger({
-								message: `Request failed: ${result.type}`,
+								message: m.forkRequestFailed({ reason: result.type }),
 								background: 'bg-red-400 text-white',
 								timeout: 3000,
 								autohide: true
@@ -143,7 +143,7 @@
 					type="submit"
 					class="btn btn-quiet h-fit disabled:opacity-50 disabled:cursor-not-allowed"
 					disabled={retriggerIsLoading}
-					title="Retrigger all simulations for this study including hypotheses, portfolio data, and risk tolerance curve"
+					title={m.retriggerAllSimulationsTitle()}
 				>
 					<span class="mr-2">
 						{#if retriggerIsLoading}

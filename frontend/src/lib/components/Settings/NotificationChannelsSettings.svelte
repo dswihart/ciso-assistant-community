@@ -160,14 +160,20 @@
 
 				<div class="divide-y divide-surface-200-800">
 					{#each group as row (row.type)}
-						<div class="flex items-center justify-between gap-4 py-3">
+						<div
+							class="flex max-lg:flex-wrap items-center justify-between gap-4 max-lg:gap-y-2 py-3"
+						>
 							<div class="min-w-0">
-								<p class="font-medium text-surface-950-50 truncate">{label(row.type)}</p>
+								<p class="font-medium text-surface-950-50 lg:truncate print:truncate">
+									{label(row.type)}
+								</p>
 								{#if description(row.type)}
 									<p class="text-sm text-surface-600-400">{description(row.type)}</p>
 								{/if}
 							</div>
-							<div class="flex items-center gap-6 shrink-0">
+							<div
+								class="flex max-lg:flex-wrap max-lg:w-full items-center gap-6 lg:shrink-0 print:shrink-0"
+							>
 								{#each CHANNELS as channel (channel.key)}
 									{@const supports = row[`supports_${channel.key}`]}
 									<div
@@ -187,6 +193,9 @@
 											<Switch.Control>
 												<Switch.Thumb />
 											</Switch.Control>
+											<Switch.Label class="sr-only"
+												>{label(row.type)}: {channel.label()}</Switch.Label
+											>
 											<Switch.HiddenInput />
 										</Switch>
 									</div>

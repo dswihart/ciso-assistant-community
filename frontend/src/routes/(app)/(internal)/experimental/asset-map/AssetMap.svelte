@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { flowWords } from '#lib/fork/screens/flowWords.js'; // fork
 	import { setContext, tick, untrack } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import {
@@ -223,7 +224,7 @@
 			Array.from(new Set([...parents, source]))
 		);
 		if (ok) {
-			toastStore.trigger({ message: 'Link saved', background: 'preset-tonal-success' });
+			toastStore.trigger({ message: m.forkLinkSaved(), background: 'preset-tonal-success' });
 			onReveal(source, c.target);
 		} else {
 			edges = edges.filter((e) => !(e.source === c.source && e.target === c.target));
@@ -234,7 +235,7 @@
 		const ok = await updateParents(target, (parents) => parents.filter((p) => p !== source));
 		if (ok) {
 			edges = edges.filter((e) => !(e.source === source && e.target === target));
-			toastStore.trigger({ message: 'Link removed', background: 'preset-tonal-success' });
+			toastStore.trigger({ message: m.forkLinkRemoved(), background: 'preset-tonal-success' });
 			void refreshAll();
 		}
 	}
@@ -268,7 +269,7 @@
 				ref: CreateModal,
 				props: { form, model: assetModel, debug: false, invalidateAll: true }
 			},
-			title: asParent ? 'Create a parent asset' : 'Create a supporting asset',
+			title: asParent ? m.forkCreateParentAsset() : m.forkCreateSupportingAsset(),
 			response: (created: boolean) => {
 				if (created) onReveal(from.id);
 			}
@@ -346,6 +347,7 @@
 		fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
 		zoomOnDoubleClick={false}
 		minZoom={0.2}
+		ariaLabelConfig={flowWords()}
 		proOptions={{ hideAttribution: true }}
 		defaultEdgeOptions={{ type: 'asset', markerEnd: marker }}
 	>
@@ -363,7 +365,7 @@
 					class="btn preset-tonal-warning text-sm shadow"
 					onclick={() => (searchOpen = !searchOpen)}
 				>
-					<i class="fa-solid fa-link mr-1"></i>Link existing asset
+					<i class="fa-solid fa-link mr-1"></i>{m.forkLinkExistingAsset()}
 				</button>
 				{#if searchOpen}
 					<div
@@ -378,7 +380,7 @@
 							optionsExtraFields={[['folder', 'str']]}
 							lazy
 							portalDropdown
-							placeholder="Search assets in any domain…"
+							placeholder={m.forkSearchAnyDomain()}
 							onChange={pickExisting}
 						/>
 					</div>
@@ -395,28 +397,32 @@
 					aria-expanded={helpOpen}
 					onclick={() => (helpOpen = !helpOpen)}
 				>
-					<span><i class="fa-solid fa-info-circle mr-1"></i>Instructions</span>
+					<span><i class="fa-solid fa-info-circle mr-1"></i>{m.domainBoardHelp()}</span>
 					<i class="fa-solid {helpOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]"></i>
 				</button>
 				{#if helpOpen}
 					<ul class="list-disc list-inside space-y-0.5 px-3 pb-2">
-						<li>Arrow <span class="font-mono">A → B</span>: A depends on B</li>
-						<li>Dashed nodes live in another domain than the focus</li>
 						<li>
-							Double-click a node, or use its crosshairs, to make it the focus; the header keeps the
-							trail
+							{m.forkMapHelpArrow()} <span class="font-mono">A → B</span>{m.forkMapHelpArrowMeans()}
 						</li>
-						<li>Click <span class="font-semibold">+N</span> to draw links not shown yet</li>
+						<li>{m.forkMapHelpDashed()}</li>
 						<li>
-							A grey <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> count marks links
-							outside the chain, such as another parent of a supporting asset; click it to draw them
+							{m.forkMapHelpFocus()}
 						</li>
-						<li>Drag between handles to link; select a link and click × to unlink</li>
 						<li>
-							Drag a bottom handle to empty space to create a supporting asset, a top one for a
-							parent
+							{m.forkMapHelpClick()} <span class="font-semibold">+N</span>
+							{m.forkMapHelpMore()}
 						</li>
-						<li>Positions last for this session; the wand re-arranges everything</li>
+						<li>
+							{m.forkMapHelpGrey()}
+							<i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+							{m.forkMapHelpOutside()}
+						</li>
+						<li>{m.forkMapHelpLink()}</li>
+						<li>
+							{m.forkMapHelpCreate()}
+						</li>
+						<li>{m.forkMapHelpPositions()}</li>
 					</ul>
 				{/if}
 			</div>
@@ -426,7 +432,7 @@
 				<div
 					class="text-xs px-3 py-1.5 rounded-base border border-warning-300 bg-warning-50-950 text-warning-800 shadow-sm"
 				>
-					Large graph: only the closest assets are drawn. Use +N to go further.
+					{m.forkMapLarge()}
 				</div>
 			</Panel>
 		{/if}

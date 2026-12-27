@@ -119,7 +119,7 @@
 											></i>
 										</span>
 										{#if step.preliminary}
-											<h3 class="font-medium leading-tight">Preliminary step</h3>
+											<h3 class="font-medium leading-tight">{m.forkPreliminaryStep()}</h3>
 											<p class="text-sm">{step.title}</p>
 										{:else}
 											<h3 class="font-medium leading-tight">{m.activity()} {getStepNumber(i)}</h3>
@@ -136,7 +136,9 @@
 													<i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
 												</span>
 												{#if step.preliminary}
-													<h3 class="font-medium leading-tight text-start">Preliminary step</h3>
+													<h3 class="font-medium leading-tight text-start">
+														{m.forkPreliminaryStep()}
+													</h3>
 													<p class="text-sm text-start">{step.title}</p>
 												{:else}
 													<h3 class="font-medium leading-tight text-start">
@@ -168,7 +170,7 @@
 									<Popover open={actionsOpen[i]} onOpenChange={(e) => (actionsOpen[i] = e.open)}>
 										<Popover.Trigger
 											class="btn bg-initial"
-											aria-label="More options"
+											aria-label={m.forkMoreOptions()}
 											data-testid="sidebar-more-btn"
 										>
 											<i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>

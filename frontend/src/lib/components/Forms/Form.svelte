@@ -4,7 +4,10 @@
 	import SuperDebug from 'sveltekit-superforms';
 	import type { FormDataShape } from '#lib/utils/schemas.js';
 	import { m } from '#paraglide/messages.js';
+	import { safeTranslate } from '#lib/utils/i18n.js';
+	import { formErrors } from '#lib/fork/screens/formErrors.js';
 	import type { ValidationAdapter } from 'sveltekit-superforms/adapters';
+	import SavedVersion from '#lib/fork/saves/SavedVersion.svelte';
 
 	function handleFormUpdated({ form, closeModal }: { form: any; closeModal: boolean }) {
 		if (form.valid) {
@@ -74,10 +77,11 @@
 	<SuperDebug data={$errors} />
 {/if}
 
-<form method="POST" use:enhance {...rest}>
+<form method="POST" use:enhance use:formErrors={_form} {...rest}>
+	<SavedVersion form={_form} />
 	{#if $errors._errors}
 		{#each $errors._errors as error}
-			<p class="text-error-500 text-sm font-medium">{error}</p>
+			<p class="text-error-500 text-sm font-medium">{safeTranslate(error)}</p>
 		{/each}
 	{/if}
 	{#if $errors.non_field_errors}

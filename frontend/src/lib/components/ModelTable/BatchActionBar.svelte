@@ -248,7 +248,7 @@
 	}
 </script>
 
-<div class="flex justify-between items-center w-full h-full max-lg:flex-wrap max-lg:gap-2">
+<div class="flex justify-between items-center w-full h-full flex-wrap gap-2">
 	<div class="flex items-center gap-3">
 		<span class="text-sm font-medium text-surface-700-300">
 			{m.itemsSelected({ count: selectedIds.size })}
@@ -261,7 +261,7 @@
 			{m.clearSelection()}
 		</button>
 	</div>
-	<div class="flex gap-2 items-center max-lg:flex-wrap">
+	<div class="flex gap-2 items-center flex-wrap">
 		{#each actions as action, index}
 			{#if action.type === 'group' && action.children}
 				<div class="relative">
@@ -294,7 +294,8 @@
 			{:else}
 				<button
 					type="button"
-					class="btn text-sm max-lg:min-h-11 {action.type === 'delete' || action.type === 'parent_action'
+					class="btn text-sm max-lg:min-h-11 {action.type === 'delete' ||
+					action.type === 'parent_action'
 						? 'preset-tonal-error hover:ring-2 hover:ring-error-500'
 						: 'preset-tonal-primary hover:ring-2 hover:ring-primary-500'}"
 					onclick={() => triggerAction(action)}

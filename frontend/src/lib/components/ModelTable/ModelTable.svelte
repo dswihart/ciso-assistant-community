@@ -199,7 +199,7 @@
 		regionHead = '',
 		regionHeadCell = 'bg-surface-50-950 text-surface-700-300',
 		regionBody = 'bg-surface-50-950',
-		regionCell = 'max-w-[65ch] max-h-[8em] overflow-hidden hover:overflow-y-auto max-lg:overflow-y-auto',
+		regionCell = 'max-w-[65ch] max-h-[6lh] overflow-hidden hover:overflow-y-auto max-lg:overflow-y-auto [@media(hover:none)]:overflow-y-auto',
 		regionFoot = '',
 		regionFootCell = '',
 		displayActions = true,
@@ -474,6 +474,7 @@
 	);
 
 	const rows = handler.getRows();
+	const rowTotals = handler.getRowCount();
 	const relatedFieldNames = $derived(
 		new Set(model?.foreignKeyFields?.map((field) => field.field) ?? [])
 	);
@@ -1252,7 +1253,7 @@
 
 <div class="card w-full {classesBase}" bind:this={tableWrapEl}>
 	<header
-		class="flex items-center justify-between gap-2 px-2 h-16 max-lg:h-auto max-lg:flex-wrap max-lg:py-2"
+		class="flex items-center justify-between gap-2 px-2 py-1 max-lg:py-2 min-h-16 flex-wrap print:h-16 print:py-0 print:flex-nowrap"
 	>
 		{#if hasBatchActions && selectedIds.size > 0}
 			<BatchActionBar
@@ -1374,8 +1375,9 @@
 	<!-- Only the table scrolls sideways, so the pager footer below can stick to the page. -->
 	<!-- Own box for the sticky footer: it can rise over rows, never over the header and add button. -->
 	<div>
-		<div class="overflow-x-auto">
+		<div class="overflow-x-auto lg:scroll-pe-32">
 			<table
+				aria-busy={loading || isFetching}
 				class="table caption-bottom {classesTable} max-lg:block"
 				class:table-interactive={interactive}
 			>
@@ -1400,7 +1402,6 @@
 										class="checkbox pointer-events-none"
 										aria-label={m.selectAll()}
 										checked={selectAllChecked}
-										tabindex={-1}
 									/>
 								</span>
 							</th>
@@ -1414,7 +1415,7 @@
 							>
 						{/each}
 						{#if displayActions}
-							<th class="{regionHeadCell} select-none text-end max-lg:hidden"></th>
+							<th class="{regionHeadCell} pinned-end select-none text-end max-lg:hidden"></th>
 						{/if}
 					</tr>
 					{#if thFilter}
@@ -1446,7 +1447,7 @@
 									<tr
 										onclick={(e) => onRowClick(e, rowIndex)}
 										oncontextmenu={() => (contextMenuOpenRow = row)}
-										class="hover:bg-surface-200-800 even:bg-surface-100-900 cursor-pointer max-lg:relative max-lg:block max-lg:px-3 max-lg:py-2 max-lg:border-b max-lg:border-surface-200-800 {hasBatchActions
+										class="bg-surface-50-950 hover:bg-surface-200-800 even:bg-surface-100-900 cursor-pointer max-lg:relative max-lg:block max-lg:px-3 max-lg:py-2 max-lg:border-b max-lg:border-surface-200-800 {hasBatchActions
 											? 'max-lg:pl-12'
 											: ''} {rowEmphasisClass(row)}"
 									>
@@ -1469,10 +1470,11 @@
 													<input
 														type="checkbox"
 														class="checkbox pointer-events-none"
-														aria-label={m.selectRow()}
+														aria-label={m.forkSelectRow({
+															name: meta?.str ?? meta?.name ?? rowIndex + 1
+														})}
 														checked={selectedIds.has(meta?.id)}
 														disabled={!selectable}
-														tabindex={-1}
 													/>
 												</span>
 											</td>
@@ -1489,7 +1491,7 @@
 													? 'max-lg:hidden'
 													: ''}"
 											>
-												<div class="{regionCell} max-lg:w-full max-lg:min-w-0">
+												<div class="{regionCell} long-cell max-lg:w-full max-lg:min-w-0">
 													{#if component && browser}
 														{@const CellComponent = component}
 														{#if CellComponent === LecChartPreview}
@@ -1597,7 +1599,9 @@
 																	{:else}
 																		<!-- Clamp a wrapper, not the link: a block-level link would fill the
 																     cell and steal clicks meant for the row. -->
-																		<span class="line-clamp-2" title={safeTranslate(value.str)}
+																		<span
+																			class="line-clamp-2 max-lg:line-clamp-none"
+																			title={safeTranslate(value.str)}
 																			><Anchor
 																				breadcrumbAction="push"
 																				href={itemHref}
@@ -1619,16 +1623,21 @@
 																{formatDateOrDateTime(value, getLocale())}
 															{:else if [true, false].includes(value)}
 																{@const bd = booleanDisplay(value, key, URLModel)}
-																<span class="ml-4"
+																<span class="relative ml-4"
 																	><i
+																		aria-hidden="true"
 																		class="{bd.icon} {isBooleanIneffective(key, URLModel, row.meta)
 																			? 'text-gray-400 opacity-40'
 																			: bd.colorClass}"
-																	></i></span
+																	></i><span class="sr-only">{value ? m.yes() : m.no()}</span></span
 																>
 															{:else if (value === 'YES' || value === 'NO') && !key.startsWith('cf__')}
 																{@const bd = booleanDisplay(value === 'YES', key, URLModel)}
-																<span class="ml-4"><i class="{bd.icon} {bd.colorClass}"></i></span>
+																<span class="relative ml-4"
+																	><i aria-hidden="true" class="{bd.icon} {bd.colorClass}"></i><span
+																		class="sr-only">{value === 'YES' ? m.yes() : m.no()}</span
+																	></span
+																>
 															{:else if key === 'status' && typeof value === 'string' && !(URLModel == 'document-containers' && row.meta?.pending_revision)}
 																<span
 																	class="badge text-xs {STATUS_PRESETS[
@@ -1770,7 +1779,7 @@
 										{/if}
 										{#if displayActions}
 											<td
-												class="text-end {regionCell} max-lg:flex max-lg:items-center max-lg:justify-end max-lg:overflow-visible max-lg:border-0 max-lg:px-0 max-lg:py-1"
+												class="pinned-end text-end {regionCell} max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:justify-end max-lg:overflow-visible max-lg:border-0 max-lg:px-0 max-lg:py-1"
 											>
 												{#if actions}{@render actions({
 														meta: row.meta
@@ -1861,7 +1870,7 @@
 					</ContextMenu.Trigger>
 					{#if contextMenuDisplayEdit || contextMenuDisplayView || contextMenuDisplayDelete || Object.hasOwn(contextMenuActions, URLModel)}
 						<ContextMenu.Content
-							class="z-50 min-w-[180px] outline-hidden bg-surface-50-950 px-1 py-1.5 shadow-md border border-surface-200-800 rounded-md"
+							class="z-50 min-w-[180px] max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto outline-hidden bg-surface-50-950 px-1 py-1.5 shadow-md border border-surface-200-800 rounded-md"
 						>
 							{#if Object.hasOwn(contextMenuActions, URLModel)}
 								{#each contextMenuActions[URLModel] as action}
@@ -1931,6 +1940,15 @@
 				{/if}
 			</table>
 		</div>
+		<p class="sr-only" role="status">
+			{#if !loading && !isFetching && inFlight === 0}
+				{#if $rows.length === 0}
+					{loadFailed ? m.errorLoadingData() : m.noEntriesFound()}
+				{:else if $rowTotals?.total}
+					{m.rowCount({ start: $rowTotals.start, end: $rowTotals.end, total: $rowTotals.total })}
+				{/if}
+			{/if}
+		</p>
 		<!-- Outside the table: an empty tbody stays empty (tests count rows) and no context menu targets it. -->
 		{#if !loading && !isFetching && inFlight === 0 && $rows.length === 0}
 			<p data-testid="table-empty" class="py-8 text-center text-sm text-surface-500">

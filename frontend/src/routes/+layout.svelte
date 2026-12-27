@@ -7,9 +7,15 @@
 	import '@fortawesome/fontawesome-free/css/all.min.css';
 
 	import { browser } from '$app/env';
+	import { m } from '#paraglide/messages.js';
+	import { watchHeadings } from '#lib/fork/screens/headingOrder.js';
+	import { watchSaveBar } from '#lib/fork/screens/saveBar.js';
+	import { watchTextSize } from '#lib/fork/screens/textSize.js';
 
 	onMount(() => {
 		document.body.dataset.hydrated = 'true';
+		const stops = [watchTextSize(), watchHeadings(), watchSaveBar()];
+		return () => stops.forEach((stop) => stop());
 	});
 
 	import { Toaster } from 'svelte-sonner';
@@ -30,6 +36,7 @@
 	import { getFlash } from 'sveltekit-flash-message';
 	import { page } from '$app/state';
 	import { clientSideToast } from '#lib/utils/stores.js';
+	import { isToastOnTop } from '#lib/utils/viewport.js';
 
 	initializeModalStore();
 	initializeToastStore();
@@ -123,7 +130,14 @@
 </svelte:head>
 <Dialog components={modalRegistry} />
 <!-- offset clears the ChatWidget button (fixed bottom-6 right-6, 56px) -->
-<Toaster position="bottom-right" offset={{ bottom: 96, right: 24 }} visibleToasts={3} gap={10} />
+<Toaster
+	containerAriaLabel={m.notifications()}
+	position={$isToastOnTop ? 'top-center' : 'bottom-right'}
+	offset={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)', bottom: 96, right: 24 }}
+	mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
+	visibleToasts={3}
+	gap={10}
+/>
 {@render children?.()}
 
 {#if $flash}

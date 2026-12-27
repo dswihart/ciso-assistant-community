@@ -8,6 +8,7 @@
 	import { formFieldProxy } from 'sveltekit-superforms';
 	import type { SuperValidated } from 'sveltekit-superforms';
 	import type { ModelInfo, CacheLock } from '#lib/utils/types.js';
+	import { chartTypeName, timeRangeName } from '#lib/fork/screens/widgetWords.js';
 	import { m } from '#paraglide/messages.js';
 
 	interface Props {
@@ -145,7 +146,11 @@
 <div class="grid grid-cols-2 max-lg:grid-cols-1 gap-4">
 	<Select
 		{form}
-		options={model.selectOptions['chart_type']}
+		options={model.selectOptions?.['chart_type']?.map((o: any) => ({
+			...o,
+			label: chartTypeName(o.value, o.label)
+		}))}
+		translateOptions={false}
 		field="chart_type"
 		cacheLock={cacheLocks['chart_type']}
 		bind:cachedValue={formDataCache['chart_type']}
@@ -154,7 +159,11 @@
 	/>
 	<Select
 		{form}
-		options={model.selectOptions['time_range']}
+		options={model.selectOptions?.['time_range']?.map((o: any) => ({
+			...o,
+			label: timeRangeName(o.value, o.label)
+		}))}
+		translateOptions={false}
 		field="time_range"
 		cacheLock={cacheLocks['time_range']}
 		bind:cachedValue={formDataCache['time_range']}

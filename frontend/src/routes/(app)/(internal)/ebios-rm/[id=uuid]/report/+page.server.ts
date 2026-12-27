@@ -1,4 +1,5 @@
 import { BASE_API_URL } from '#lib/utils/constants.js';
+import { withOwnMatrix } from '#lib/fork/results/reportMatrix.js';
 import { isMaskedPlaceholder } from '#lib/utils/related-visibility.js';
 import type { PageServerLoad } from './$types';
 
@@ -24,6 +25,7 @@ export const load: PageServerLoad = async ({ params, fetch, parent }) => {
 		return value;
 	};
 	const data = withoutMasked(await res.json()) as Record<string, any>;
+	data.risk_matrix_data = await withOwnMatrix(fetch, data.risk_matrix_data);
 
 	const interface_settings = await fetch(`${BASE_API_URL}/settings/general/object/`).then((res) =>
 		res.json()

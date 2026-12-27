@@ -93,7 +93,7 @@
 	field="quantitative_risk_study"
 	cacheLock={cacheLocks['quantitative_risk_study']}
 	bind:cachedValue={formDataCache['quantitative_risk_study']}
-	label="Quantitative Risk Study"
+	label={m.quantitativeRiskStudyLabel()}
 	helpText={m.quantitativeRiskStudyHelpText()}
 	hidden={initialData.quantitative_risk_study}
 />

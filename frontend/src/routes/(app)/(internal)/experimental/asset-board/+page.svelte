@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import FolderTreeSelect from '#lib/components/Forms/FolderTreeSelect.svelte';
@@ -30,15 +31,15 @@
 		class="flex items-center gap-3 mb-3 bg-surface-50-950 shadow-sm rounded-base p-3 max-lg:flex-wrap"
 	>
 		<h4 class="font-bold text-surface-800-200">
-			<i class="fa-solid fa-diagram-project mr-2"></i>Asset whiteboard
+			<i class="fa-solid fa-diagram-project mr-2"></i>{m.forkAssetBoard()}
 		</h4>
 		<span
 			class="text-xs text-surface-500 px-2 py-0.5 rounded bg-surface-100-900 border border-surface-200-800"
 		>
-			experimental
+			{m.forkExperimentalBadge()}
 		</span>
 		<div class="flex-1"></div>
-		<span class="text-sm font-medium text-surface-700-300">Domain:</span>
+		<span class="text-sm font-medium text-surface-700-300">{m.domainSemiColon()}</span>
 		<div class="w-80 max-lg:w-full">
 			<FolderTreeSelect
 				form={folderPicker.form}
@@ -68,7 +69,7 @@
 			>
 				<div class="text-center">
 					<i class="fa-solid fa-diagram-project text-4xl mb-3 text-surface-300"></i>
-					<p class="text-sm">Select a domain to start mapping its assets.</p>
+					<p class="text-sm">{m.forkBoardStart()}</p>
 				</div>
 			</div>
 		{/if}

@@ -4,6 +4,7 @@
 	import OTPItem from './OTPItem.svelte';
 	import { formFieldProxy, type SuperForm } from 'sveltekit-superforms';
 	import { safeTranslate } from '#lib/utils/i18n.js';
+	import { m } from '#paraglide/messages.js';
 
 	interface Props {
 		field?: string;
@@ -20,6 +21,7 @@
 		placeholder?: string;
 		onlyShowMiddleSeparator?: boolean;
 		clearOnError?: boolean;
+		label?: string;
 	}
 
 	let {
@@ -36,8 +38,11 @@
 		numberOnly = true,
 		placeholder = '',
 		onlyShowMiddleSeparator = false,
-		clearOnError = true
+		clearOnError = true,
+		label = m.forkMfaCodeLabel()
 	}: Props = $props();
+
+	const errorId = $props.id();
 
 	const { value, errors } = formFieldProxy(form, field);
 
@@ -110,14 +115,20 @@
 </script>
 
 {#if $errors}
-	<div>
+	<div id={errorId} role="alert">
 		{#each $errors as error}
 			<p class="text-error-500 text-xs font-medium">{safeTranslate(error)}</p>
 		{/each}
 	</div>
 {/if}
 <input type="hidden" name={field} value={$value ?? ''} />
-<div class={`wrapper ${wrapperClass}`} style={wrapperStyle} onkeyup={keyUpHandler}>
+<div
+	role="group"
+	aria-label={label}
+	class={`wrapper ${wrapperClass}`}
+	style={wrapperStyle}
+	onkeyup={keyUpHandler}
+>
 	{#each codes as value, i (i)}
 		<OTPItem
 			num={numberOnly}
@@ -129,6 +140,7 @@
 			className={inputClass}
 			style={inputStyle}
 			placeholder={placeholders[i]}
+			errorId={$errors ? errorId : undefined}
 		/>
 		{#if separator && i !== codes.length - 1 && (!onlyShowMiddleSeparator || (onlyShowMiddleSeparator && i === codes.length / 2 - 1 && numOfInputs % 2 === 0))}
 			<span class={separatorClass} style={separatorStyle}>{separator}</span>

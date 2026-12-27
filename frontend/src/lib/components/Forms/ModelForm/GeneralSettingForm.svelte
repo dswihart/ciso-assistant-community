@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { getLocale } from '#paraglide/runtime.js';
+	import { currencyLabel } from '#lib/fork/screens/currencyNames.js'; // fork
 	import Select from '../Select.svelte';
 	import FolderTreeSelect from '../FolderTreeSelect.svelte';
 	import NumberField from '../NumberField.svelte';
@@ -241,7 +243,7 @@
 			const modal: ModalSettings = {
 				type: 'prompt',
 				title: m.currencyConversionRate?.() || 'Currency Conversion Rate',
-				body: `Converting from ${originalCurrency} to ${newCurrency}. Enter conversion rate (default: 1.0):`,
+				body: m.forkCurrencyConvert({ from: originalCurrency, to: newCurrency }),
 				value: '1.0',
 				valueAttr: {
 					type: 'text',
@@ -791,7 +793,7 @@
 						{ label: 'Malaysian Ringgit (MYR)', value: 'MYR' },
 						{ label: 'Ukrainian Hryvnia (₴)', value: '₴' },
 						{ label: 'CFP Franc (XPF)', value: 'XPF' }
-					]}
+					].map((currency) => ({ ...currency, label: currencyLabel(currency, getLocale()) }))}
 					label={m.currency()}
 					helpText={m.currencyHelpText()}
 					onchange={(e) => handleCurrencyChange(e.target.value)}
@@ -992,16 +994,14 @@
 								{form}
 								field="ollama_model"
 								label={m.ollamaModel()}
-								helpText={ollamaModelsLoading
-									? 'Loading models from Ollama...'
-									: m.ollamaModelHelpText()}
+								helpText={ollamaModelsLoading ? m.forkOllamaLoading() : m.ollamaModelHelpText()}
 							/>
 							<TextField
 								{form}
 								field="ollama_embed_model"
 								label={m.ollamaEmbedModel()}
 								helpText={ollamaModelsLoading
-									? 'Loading models from Ollama...'
+									? m.forkOllamaLoading()
 									: m.ollamaEmbedModelHelpText()}
 							/>
 						{/if}

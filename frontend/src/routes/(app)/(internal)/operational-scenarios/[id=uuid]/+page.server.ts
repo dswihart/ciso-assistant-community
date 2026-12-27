@@ -26,6 +26,9 @@ export const load: PageServerLoad = async (event) => {
 		meta: []
 	};
 
+	// Without the EBIOS RM module, loadDetail leaves the operating modes out.
+	if (!detail.relatedModels['operating-modes']) return { ...detail, table };
+
 	const likelihoodChoicesEndpoint = `${BASE_API_URL}/ebios-rm/studies/${detail.data.ebios_rm_study.id}/likelihood/`;
 	const likelihoodChoicesResponse = await event.fetch(likelihoodChoicesEndpoint);
 

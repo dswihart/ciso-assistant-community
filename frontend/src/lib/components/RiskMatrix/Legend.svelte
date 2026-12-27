@@ -18,19 +18,21 @@
 <div class="w-full flex flex-col justify-start mt-4">
 	<h3 class="flex font-semibold m-2 text-md">{m.riskLevels()}</h3>
 	<div class="flex justify-start mx-2">
-		<table class="w-auto border-separate" style="border-spacing: 0 6px;">
-			<tbody>
+		<!-- svelte-ignore a11y_no_redundant_roles -->
+		<table role="table" class="w-auto border-separate" style="border-spacing: 0 6px;">
+			<tbody role="rowgroup">
 				{#each parsedRiskMatrix.risk as riskItem}
-					<tr>
+					<tr role="row">
 						<td
-							class="text-center px-3 py-1.5 font-semibold whitespace-nowrap rounded-md {classesCellText(
+							role="cell"
+							class="text-center px-3 py-1.5 font-semibold lg:whitespace-nowrap print:whitespace-nowrap rounded-md {classesCellText(
 								riskItem.hexcolor
 							)}"
 							style="background-color: {riskItem.hexcolor}"
 						>
 							{riskItem.name}
 						</td>
-						<td class="italic pl-3 text-surface-700-300">
+						<td role="cell" class="italic pl-3 text-surface-700-300">
 							{riskItem.description}
 						</td>
 					</tr>

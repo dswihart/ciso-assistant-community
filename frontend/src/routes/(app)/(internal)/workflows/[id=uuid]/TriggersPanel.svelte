@@ -174,7 +174,7 @@
 							</span>
 							<button
 								type="button"
-								aria-label="Copy webhook URL"
+								aria-label={m.forkCopyWebhook()}
 								class="btn-icon preset-tonal w-6 h-6 text-[10px] shrink-0"
 								onclick={() => copyHookUrl(registration)}
 							>

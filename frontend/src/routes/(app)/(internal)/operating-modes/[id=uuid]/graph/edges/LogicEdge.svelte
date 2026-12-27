@@ -86,7 +86,7 @@
 		{:else}
 			<button
 				type="button"
-				aria-label="Toggle logic operator"
+				aria-label={m.forkToggleLogic()}
 				class="nopan nodrag px-3 py-1 rounded-full text-[10px] font-bold border cursor-pointer select-none hover:brightness-90 transition-colors {cls.bg} {cls.border} {cls.text}"
 				onclick={(e) => {
 					e.stopPropagation();

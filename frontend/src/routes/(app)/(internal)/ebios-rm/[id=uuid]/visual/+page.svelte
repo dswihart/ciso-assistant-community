@@ -12,7 +12,7 @@
 	}
 
 	let { data }: Props = $props();
-	pageTitle.set('Visual Analysis');
+	pageTitle.set(m.visualAnalysis());
 	const color = [
 		'#91cc75',
 		'#fac858',
@@ -55,7 +55,7 @@
 <div class="bg-surface-50-950 shadow-sm flex overflow-x-auto">
 	<div class="w-full h-screen">
 		<GraphExplorer
-			title="Visual Analysis (beta)"
+			title={m.forkGraphVisual()}
 			data={translatedGraphData}
 			edgeLength={150}
 			{color}

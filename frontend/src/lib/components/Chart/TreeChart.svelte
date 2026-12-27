@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { escapeHtml } from '#lib/utils/helpers.js';
 	import { onMount } from 'svelte';
 
@@ -145,9 +146,7 @@
 
 {#if tree.length === 0}
 	<div class="flex flex-col justify-center items-center h-full">
-		<span class="text-center text-surface-600-400"
-			>Not enough data yet. Refresh when more content is available.</span
-		>
+		<span class="text-center text-surface-600-400">{m.forkTreeEmpty()}</span>
 	</div>
 {:else}
 	<div id={chart_id} class="{height} {width} {classesContainer}"></div>

@@ -6,6 +6,7 @@ import CommitmentTarget from '#lib/components/ModelTable/field/CommitmentTarget.
 import ScheduleDisplay from '#lib/components/ModelTable/field/ScheduleDisplay.svelte';
 import LanguageDisplay from '#lib/components/ModelTable/field/LanguageDisplay.svelte';
 import FrameworkName from '#lib/components/ModelTable/field/FrameworkName.svelte';
+import CountryName from '#lib/fork/screens/CountryName.svelte'; // fork
 import LibraryActions from '#lib/components/ModelTable/field/LibraryActions.svelte';
 import UserGroupNameDisplay from '#lib/components/ModelTable/field/UserGroupNameDisplay.svelte';
 import LecChartPreview from '#lib/components/ModelTable/field/LecChartPreview.svelte';
@@ -4494,6 +4495,8 @@ const FIELD_COMPONENT_MAP = {
 	frameworks: {
 		name: FrameworkName
 	},
+	'data-contractors': { country: CountryName },
+	'data-transfers': { country: CountryName },
 	workflows: {
 		trigger_types: TriggerTypesDisplay
 	},

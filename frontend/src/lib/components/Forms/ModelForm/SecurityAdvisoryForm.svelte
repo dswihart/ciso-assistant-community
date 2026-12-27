@@ -31,7 +31,7 @@
 		{ label: 'CVE', value: 'CVE' },
 		{ label: 'EUVD', value: 'EUVD' },
 		{ label: 'GHSA', value: 'GHSA' },
-		{ label: 'Other', value: 'other' }
+		{ label: m.other(), value: 'other' }
 	]}
 	field="source"
 	disableDoubleDash

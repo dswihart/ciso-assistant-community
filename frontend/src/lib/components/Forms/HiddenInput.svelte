@@ -12,7 +12,8 @@
 	const { value, constraints } = formFieldProxy(form, field);
 </script>
 
-<div>
+<!-- fork: not displayed, or the spacing of the form leaves a gap for it. -->
+<div class="hidden">
 	<div class="control">
 		<input hidden name={field} placeholder="" bind:value={$value} {...$constraints} {...rest} />
 	</div>

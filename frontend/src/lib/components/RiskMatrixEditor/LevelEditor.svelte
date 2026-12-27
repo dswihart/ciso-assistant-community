@@ -155,7 +155,7 @@
 							: 'border-surface-300-700'}"
 						onclick={() => applyPalette(name)}
 						title={name}
-						aria-label="{name} color palette"
+						aria-label={m.forkPalette({ name })}
 					>
 						{#each colors.slice(0, 4) as color}
 							<span class="w-3 h-3 rounded-sm inline-block" style="background-color: {color}"

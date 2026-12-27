@@ -1,5 +1,5 @@
-"""The first two middlewares: shut addresses and the mark for imports (AD-5, AD-11), and the public
-address of the app for single sign-on (AD-4)."""
+"""The first two middlewares: shut addresses and what guard remembers about the request (AD-5,
+AD-11), and the public address of the app for single sign-on (AD-4)."""
 
 from urllib.parse import urlsplit
 
@@ -25,10 +25,14 @@ class ShutAddresses:
             door = doors.door_at(path).address
             logger.warning("guard.would_refuse", rule="guard.shut", door=door)
         mark = context.import_door.set(doors.is_import_door(path))
+        reported = context.reported.set(set())
+        running = context.running.set(request)
         try:
             return self.get_response(request)
         finally:
             context.import_door.reset(mark)
+            context.reported.reset(reported)
+            context.running.reset(running)
 
 
 class PublicAddress:

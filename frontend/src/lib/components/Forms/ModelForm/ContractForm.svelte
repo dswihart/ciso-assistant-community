@@ -8,6 +8,8 @@
 	import type { ModelInfo, CacheLock } from '#lib/utils/types.js';
 	import { page } from '$app/state';
 	import { m } from '#paraglide/messages.js';
+	import { countryOptions } from '#lib/fork/screens/countryNames.js';
+	import { getLocale } from '#paraglide/runtime.js';
 
 	interface Props {
 		form: SuperValidated<any>;
@@ -172,7 +174,7 @@
 	<AutocompleteSelect
 		{form}
 		field="governing_law_country"
-		options={model.selectOptions?.governing_law_country}
+		options={countryOptions(model.selectOptions?.governing_law_country, getLocale())}
 		label={m.governingLawCountry()}
 		cacheLock={cacheLocks['governing_law_country']}
 		bind:cachedValue={formDataCache['governing_law_country']}

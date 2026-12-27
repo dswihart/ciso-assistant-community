@@ -55,7 +55,7 @@
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
 	import SaveState from '#lib/fork/work/SaveState.svelte';
 	import { watchPinnedHeader } from '#lib/fork/screens/pinnedHeader.js';
-	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { isBelowXl } from '#lib/utils/viewport.js';
 	import { Saver } from '#lib/fork/work/saver.svelte.js';
 	import { storedLinks } from '#lib/fork/work/onlyField.js';
 
@@ -502,7 +502,7 @@
 	const hasSections = $derived(sectionInfo.rows.some((r) => r.isHeading));
 	// Space a scrolled-to element must clear (AppBar + header + section bar)
 	// Below lg the page header scrolls away, only the section bar stays.
-	const pinnedPageHeader = $derived($isBelowLg ? 0 : headerHeight);
+	const pinnedPageHeader = $derived($isBelowXl ? 0 : headerHeight);
 	const scrollOffset = $derived(
 		stickyTop + pinnedPageHeader + (hasSections ? stickySectionHeight || 52 : 0) + 4
 	);
@@ -896,13 +896,13 @@
 	<div class="card px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg w-full h-full space-y-3">
 		{#if !questionnaireOnly}
 			<div
-				class="sticky max-lg:static z-20 -mx-6 max-lg:-mx-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 max-lg:px-3 py-2.5 lg:backdrop-blur"
+				class="sticky max-xl:static z-20 -mx-6 max-lg:-mx-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 max-lg:px-3 py-2.5 lg:backdrop-blur"
 				style="top: {stickyTop}px"
 				bind:clientHeight={headerHeight}
 			>
 				<!-- Row 1: navigation + global controls -->
 				<div
-					class="flex flex-row items-center justify-between gap-4 max-lg:flex-col max-lg:items-stretch"
+					class="flex flex-row lg:max-xl:flex-wrap items-center justify-between gap-4 gap-y-2 max-lg:flex-col max-lg:items-stretch"
 				>
 					<a
 						href="/compliance-assessments/{complianceAssessment.id}"
@@ -912,7 +912,9 @@
 						<i class="fa-solid fa-arrow-left"></i>
 						<p class="truncate">{m.goBackToAudit()} {complianceAssessment.name}</p>
 					</a>
-					<div class="flex items-center gap-4 shrink-0 max-lg:shrink max-lg:flex-wrap max-lg:gap-2">
+					<div
+						class="flex items-center gap-4 flex-wrap xl:flex-nowrap xl:shrink-0 print:flex-nowrap print:shrink-0 max-lg:gap-2"
+					>
 						{#if !shallow}
 							<div class="flex items-center gap-1 max-lg:flex-wrap">
 								<Anchor
@@ -1092,7 +1094,7 @@
 				<nav
 					class="hidden lg:block w-64 shrink-0 self-start sticky overflow-y-auto border-r border-surface-200-800 pr-2"
 					style="top: {stickyTop + pinnedPageHeader}px; max-height: calc(100vh - {stickyTop +
-						headerHeight}px - 1rem)"
+						pinnedPageHeader}px - 1rem)"
 				>
 					{#if showResult}
 						<div class="flex flex-wrap gap-1 pb-2 mb-1 border-b border-surface-200-800">
@@ -1413,6 +1415,9 @@
 														</span>
 														<button
 															type="button"
+															class="inline-flex min-h-6 min-w-6 max-lg:min-h-11 max-lg:min-w-11 items-center justify-center"
+															aria-label={m.forkAdditionalToggle()}
+															aria-expanded={!hideSuggestionHashmap[requirementAssessment.id]}
 															onclick={() => toggleSuggestion(requirementAssessment.id)}
 														>
 															{#if !hideSuggestionHashmap[requirementAssessment.id]}

@@ -43,6 +43,7 @@
 	}: Props = $props();
 
 	label = label ?? field;
+	const inputId = $derived(`form-input-${field.replaceAll('_', '-')}`);
 	const { value, errors, constraints } = formFieldProxy(form, valuePath);
 
 	interface TimeUnit {
@@ -101,30 +102,35 @@
 	<div class={classesDisabled(disabled)}>
 		{#if label !== undefined && !hidden}
 			{#if $constraints?.required || required}
-				<label class="text-sm font-semibold" for={field}
-					>{label} <span class="text-red-500">*</span></label
+				<span class="text-sm font-semibold" id="{inputId}-label"
+					>{label} <span class="text-red-500">*</span></span
 				>
 			{:else}
-				<label class="text-sm font-semibold" for={field}>{label}</label>
+				<span class="text-sm font-semibold" id="{inputId}-label">{label}</span>
 			{/if}
 		{/if}
 		{#if $errors}
 			<div>
 				{#each $errors as error}
-					<p class="text-error-500 text-xs font-medium">{error}</p>
+					<p class="text-error-500 text-xs font-medium">{safeTranslate(error)}</p>
 				{/each}
 			</div>
 		{/if}
 	</div>
 	<div
+		role="group"
+		aria-labelledby={label !== undefined && !hidden ? `${inputId}-label` : undefined}
 		class="control flex flex-row space-x-2"
 		data-testid="form-input-{field.replaceAll('_', '-')}"
 	>
 		{#each timeUnits as timeUnit}
 			{#if timeUnit.enabled}
 				<div>
-					<label class="text-sm" for={field}>{safeTranslate(timeUnit.unit)}</label>
+					<label class="text-sm" for="{inputId}-{timeUnit.unit}"
+						>{safeTranslate(timeUnit.unit)}</label
+					>
 					<input
+						id="{inputId}-{timeUnit.unit}"
 						type="number"
 						min="0"
 						class="{'input ' + _class} {classesTextField($errors)}"

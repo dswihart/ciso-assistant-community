@@ -317,7 +317,7 @@
 						{#if collapsibleGroups && !isSearching}
 							<button
 								type="button"
-								aria-label="Toggle Group"
+								aria-label={m.forkToggleGroup()}
 								class="text-surface-600-400 hover:text-surface-700-300 transition-transform duration-200"
 								class:rotate-90={!isCollapsed}
 								onclick={() => toggleGroup(currentPath)}

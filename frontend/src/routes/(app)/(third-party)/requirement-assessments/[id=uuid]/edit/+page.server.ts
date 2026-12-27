@@ -16,6 +16,7 @@ import { superValidate } from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import type { PageServerLoad } from './$types';
 import { z } from 'zod';
+import { madeOrRefused, nowLinked, onlyChanged, savedVersion } from '#lib/fork/saves/server.js';
 
 export const load = (async ({ fetch, params, locals }) => {
 	const URLModel = 'requirement-assessments';
@@ -31,6 +32,7 @@ export const load = (async ({ fetch, params, locals }) => {
 		return res.json();
 	}
 
+	const saveVersion = await savedVersion(fetch, endpoint);
 	const requirementAssessment = await fetchJson(endpoint);
 	const requirement = requirementAssessment.requirement;
 	const compliance_assessment_score = await fetchJson(
@@ -226,6 +228,7 @@ export const load = (async ({ fetch, params, locals }) => {
 	securityExceptionModel.selectOptions = securityExceptionSelectOptions;
 
 	return {
+		saveVersion,
 		URLModel,
 		title: requirementAssessment.name,
 		requirementAssessment,
@@ -250,6 +253,7 @@ export const load = (async ({ fetch, params, locals }) => {
 
 export const actions: Actions = {
 	updateRequirementAssessment: async (event) => {
+		event = await onlyChanged(event);
 		const URLModel = 'requirement-assessments';
 		const schema = modelSchema(URLModel);
 		const endpoint = `${BASE_API_URL}/${URLModel}/${event.params.id}/`;
@@ -390,23 +394,26 @@ export const actions: Actions = {
 			},
 			event
 		);
-		return { form, newControls: [measure.id] };
+		const linked = await nowLinked(event.fetch, requirementAssessmentEndpoint, 'applied_controls', [
+			measure.id
+		]);
+		return { form, linked, newControls: [measure.id] };
 	},
 	createEvidence: async (event) => {
 		const result = await nestedWriteFormAction({ event, action: 'create' });
-		return { form: result.form, newEvidence: result.form.message.object.id };
+		return madeOrRefused(event, result, 'newEvidence', 'evidences');
 	},
 	createTaskTemplate: async (event) => {
 		const result = await nestedWriteFormAction({ event, action: 'create' });
-		return { form: result.form, newTaskTemplate: result.form.message.object.id };
+		return madeOrRefused(event, result, 'newTaskTemplate', 'task_templates');
 	},
 	createSecurityException: async (event) => {
 		const result = await nestedWriteFormAction({ event, action: 'create' });
-		return { form: result.form, newSecurityException: result.form.message.object.id };
+		return madeOrRefused(event, result, 'newSecurityException', 'security_exceptions');
 	},
 	createFinding: async (event) => {
 		const result = await nestedWriteFormAction({ event, action: 'create' });
-		return { form: result.form, newFinding: result.form.message.object.id };
+		return madeOrRefused(event, result, 'newFinding', 'findings');
 	},
 	createSuggestedControls: async (event) => {
 		const formData = await event.request.formData();

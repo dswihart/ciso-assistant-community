@@ -195,7 +195,7 @@
 					bind:value={selectedValue}
 				/>
 			{:else if loading}
-				<div class="text-sm text-surface-600-400">Loading...</div>
+				<div class="text-sm text-surface-600-400">{m.loading()}...</div>
 			{:else if multiSelect}
 				<div class="space-y-2">
 					<input

@@ -210,7 +210,7 @@
 						{/if}
 						<a
 							href={readHref(doc, doc.languages[0])}
-							class="line-clamp-3 text-base font-semibold leading-snug tracking-tight transition-colors duration-150 group-hover:text-primary-600 focus:outline-none focus-visible:underline"
+							class="lg:line-clamp-3 print:line-clamp-3 text-base font-semibold leading-snug tracking-tight transition-colors duration-150 group-hover:text-primary-600 focus:outline-none focus-visible:underline"
 						>
 							{doc.name || m.untitled()}
 							<span class="absolute inset-0" aria-hidden="true"></span>
@@ -239,7 +239,7 @@
 									title={`${localeName(lang.locale)} · v${lang.version_number}`}
 								>
 									<span class="uppercase">{lang.locale}</span>
-									<span class="opacity-60">v{lang.version_number}</span>
+									<span>v{lang.version_number}</span>
 								</a>
 							{/each}
 						</div>

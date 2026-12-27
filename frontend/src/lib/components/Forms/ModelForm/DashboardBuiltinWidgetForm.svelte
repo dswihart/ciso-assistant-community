@@ -5,6 +5,8 @@
 	import ThresholdsEditor from './ThresholdsEditor.svelte';
 	import { formFieldProxy, type SuperValidated } from 'sveltekit-superforms';
 	import type { ModelInfo, CacheLock } from '#lib/utils/types.js';
+	import { chartTypeName, timeRangeName } from '#lib/fork/screens/widgetWords.js';
+	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { m } from '#paraglide/messages.js';
 
 	interface Props {
@@ -59,20 +61,6 @@
 		}
 	});
 
-	// Chart type labels for display
-	const chartTypeLabels: Record<string, string> = {
-		kpi_card: 'KPI Card',
-		gauge: 'Gauge',
-		sparkline: 'Sparkline',
-		line: 'Line',
-		area: 'Area',
-		bar: 'Bar',
-		donut: 'Donut',
-		pie: 'Pie',
-		small_multiples: 'Small Multiples',
-		table: 'Table'
-	};
-
 	// Get available chart types based on selected metric
 	const availableChartTypes = $derived.by(() => {
 		if (!selectedMetricKey || availableMetrics.length === 0) {
@@ -82,7 +70,7 @@
 		if (!metric) return [];
 		return metric.chart_types.map((ct) => ({
 			value: ct,
-			label: chartTypeLabels[ct] || ct
+			label: chartTypeName(ct)
 		}));
 	});
 
@@ -92,7 +80,7 @@
 			const metrics = Object.entries(supportedModels[selectedModel]).map(
 				([key, meta]: [string, any]) => ({
 					value: key,
-					label: meta.label,
+					label: safeTranslate(meta.label),
 					chart_types: meta.chart_types || []
 				})
 			);
@@ -175,7 +163,7 @@
 	const modelOptions = $derived(
 		Object.keys(supportedModels).map((name) => ({
 			value: name,
-			label: modelTranslationKeys[name]?.() || name
+			label: modelTranslationKeys[name]?.() || safeTranslate(name)
 		}))
 	);
 
@@ -317,7 +305,7 @@
 			<label class="text-sm font-semibold" for="time_range">{m.timeRange()}</label>
 			<select id="time_range" name="time_range" class="select" bind:value={selectedTimeRange}>
 				{#each model.selectOptions['time_range'] as option}
-					<option value={option.value}>{option.label}</option>
+					<option value={option.value}>{timeRangeName(option.value, option.label)}</option>
 				{/each}
 			</select>
 		</div>

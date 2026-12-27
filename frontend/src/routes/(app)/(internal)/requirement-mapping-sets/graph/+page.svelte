@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import LargeScreenHint from '#lib/components/LargeScreenHint/LargeScreenHint.svelte';
 	import type { PageData } from './$types';
 	import GraphExplorer from '#lib/components/DataViz/GraphExplorer.svelte';
@@ -14,7 +15,7 @@
 <div class="bg-surface-50-950 shadow-sm flex overflow-x-auto">
 	<div class="w-full h-screen">
 		<GraphExplorer
-			title="Mapping Explorer"
+			title={m.forkGraphMappings()}
 			data={data.data}
 			color={['#5470c6', '#9ca3af']}
 			onNodeDoubleClick={(params) => {
@@ -22,7 +23,7 @@
 					console.log(params.data);
 					goto(`/stored-libraries/${params.data?.pk}`, {
 						breadcrumbAction: 'push',
-						label: params.data?.name || 'Detail'
+						label: params.data?.name || m.detail()
 					});
 				}
 			}}

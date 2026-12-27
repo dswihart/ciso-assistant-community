@@ -127,7 +127,9 @@
 									show: true,
 									fontSize: 12,
 									fontWeight: 'bold',
-									color: '#333',
+									color: '#0a0a0a',
+									textBorderColor: '#fff',
+									textBorderWidth: 2,
 									rotate: 'radial',
 									align: 'center',
 									minAngle: 10 // Only show labels if segment is large enough
@@ -146,7 +148,9 @@
 								label: {
 									show: true,
 									fontSize: 10,
-									color: '#555',
+									color: '#0a0a0a',
+									textBorderColor: '#fff',
+									textBorderWidth: 2,
 									rotate: 'tangential',
 									minAngle: 15 // Only show labels if segment is large enough
 								}
@@ -164,7 +168,9 @@
 								label: {
 									show: true,
 									fontSize: 9,
-									color: '#666',
+									color: '#0a0a0a',
+									textBorderColor: '#fff',
+									textBorderWidth: 2,
 									rotate: 'tangential',
 									minAngle: 20 // Only show labels if segment is large enough
 								}
@@ -182,7 +188,9 @@
 								label: {
 									show: true,
 									fontSize: 8,
-									color: '#777',
+									color: '#0a0a0a',
+									textBorderColor: '#fff',
+									textBorderWidth: 2,
 									rotate: 'tangential',
 									minAngle: 25 // Only show labels if segment is large enough
 								}

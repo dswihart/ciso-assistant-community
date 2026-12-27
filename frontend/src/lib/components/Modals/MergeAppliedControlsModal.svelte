@@ -367,7 +367,7 @@
 					{#if previewLoading}
 						<i
 							class="fa-solid fa-spinner animate-spin text-surface-500 text-xs"
-							aria-label="refreshing"
+							aria-label={m.forkRefreshing()}
 						></i>
 					{/if}
 				</div>

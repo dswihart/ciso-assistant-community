@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { legendHeight, onNewSize } from '#lib/fork/screens/chartRoom.js';
+	import { mountThemeAwareChart, isCompactViewport } from '#lib/utils/echartsTheme.js';
 	import { m } from '#paraglide/messages.js';
 
 	interface Props {
@@ -87,6 +88,17 @@
 	// Use provided xMin or calculate from data, fallback to calculatedXMax/100000
 	const calculatedXMin = xMin ?? (calculatedXMax ? calculatedXMax / 100000 : undefined);
 
+	// On which side of its line the threshold tag stands, so that it stays inside the chart.
+	function tagSide(): 'left' | 'center' | 'right' {
+		if (!lossThreshold || !calculatedXMax) return 'center';
+		const low = calculatedXMin ?? 0;
+		const share =
+			xAxisScale === 'log' && low > 0
+				? Math.log(lossThreshold / low) / Math.log(calculatedXMax / low)
+				: (lossThreshold - low) / (calculatedXMax - low);
+		return share > 0.7 ? 'right' : share < 0.3 ? 'left' : 'center';
+	}
+
 	onMount(() => {
 		let dispose: (() => void) | undefined;
 		let active = true;
@@ -95,7 +107,25 @@
 			if (!active) return;
 			const el = document.getElementById(chart_id);
 			if (!el) return;
-			dispose = mountThemeAwareChart(echarts, el, () => {
+			const curves = [
+				...(inherentData?.length ? [m.inherentRisk()] : []),
+				m.currentRisk(),
+				...(residualData?.length ? [m.residualRisk()] : []),
+				...(toleranceData?.length ? [m.riskTolerance()] : [])
+			];
+			// Below the rows of the legend, with room for the threshold tag. On a phone the legend
+			// stands below the chart.
+			const room = () => {
+				if (isCompactViewport() || !el.clientWidth) return { left: '10%', top: '15%' };
+				const height = el.clientHeight;
+				const legend = curves.length > 1 ? legendHeight(curves, el.clientWidth * 0.9) : 0;
+				const tag = lossThreshold ? 32 : 8;
+				return {
+					left: Math.max(72, Math.round(el.clientWidth * 0.1)),
+					top: Math.round(Math.max(height * 0.15, legend && height * 0.05 + legend + tag))
+				};
+			};
+			const build = () => {
 				const option = {
 					title: showTitle
 						? {
@@ -187,9 +217,8 @@
 					},
 					grid: {
 						show: false,
-						left: '10%',
+						...room(),
 						right: '10%',
-						top: '15%',
 						bottom: enableZoom ? '20%' : '15%'
 					},
 					tooltip: {
@@ -363,6 +392,7 @@
 											label: {
 												show: true,
 												position: 'end',
+												align: tagSide(),
 												formatter: `${m.lossThresholdLabel()}: ${currency}${lossThreshold.toLocaleString()}`,
 												fontSize: 12,
 												color: '#7c3aed',
@@ -441,6 +471,11 @@
 				};
 
 				return option;
+			};
+			dispose = mountThemeAwareChart(echarts, el, build, {
+				onChart: (chart) => {
+					if (!isCompactViewport()) onNewSize(chart, () => ({ grid: room() }));
+				}
 			});
 		})();
 		return () => {
@@ -452,6 +487,6 @@
 
 <div
 	id={chart_id}
-	class="{height} {width} {classesContainer} min-w-[600px]! max-lg:min-w-[min(600px,100%)]!"
+	class="{height} {width} {classesContainer} min-w-[min(600px,100%)]!"
 	style="height: 400px;"
 ></div>

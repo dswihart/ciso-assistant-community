@@ -10,7 +10,10 @@
 </script>
 
 <div class="flex items-center gap-1.5">
-	<i class="fa-solid fa-sun text-xs {isDark ? 'text-surface-500' : 'text-warning-500'}"></i>
+	<i
+		class="fa-solid fa-sun text-xs {isDark ? 'text-surface-500' : 'text-warning-500'}"
+		aria-hidden="true"
+	></i>
 	<Switch
 		name="theme-toggle"
 		checked={isDark}
@@ -20,7 +23,11 @@
 		<Switch.Control>
 			<Switch.Thumb />
 		</Switch.Control>
+		<Switch.Label class="sr-only">{m.forkDarkMode()}</Switch.Label>
 		<Switch.HiddenInput />
 	</Switch>
-	<i class="fa-solid fa-moon text-xs {isDark ? 'text-primary-400' : 'text-surface-500'}"></i>
+	<i
+		class="fa-solid fa-moon text-xs {isDark ? 'text-primary-400' : 'text-surface-500'}"
+		aria-hidden="true"
+	></i>
 </div>

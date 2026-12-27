@@ -11,6 +11,7 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import type { ModelInfo } from '#lib/utils/types.js';
 import type { PageServerLoad } from './$types';
 import { onlyField } from '#lib/fork/work/onlyField.js';
+import { onlyChanged } from '#lib/fork/saves/server.js';
 
 export const load = (async ({ fetch, params }) => {
 	const URLModel = 'compliance-assessments';
@@ -126,6 +127,7 @@ export const actions: Actions = {
 		return nestedWriteFormAction({ event, action: 'create' });
 	},
 	update: async (event) => {
+		event = await onlyChanged(event);
 		// Custom update for requirement-assessments. When a select field is hidden
 		// by field_visibility the viewer never sets it, so zod defaults it to "",
 		// which DRF rejects (e.g. `status: ""` is not a valid enum choice). The

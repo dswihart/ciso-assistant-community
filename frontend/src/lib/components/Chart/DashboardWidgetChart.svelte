@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unitWord } from '#lib/fork/screens/widgetWords.js'; // fork
 	import { sampleMoment } from '#lib/utils/derived-metrics.js';
 	import { escapeHtml, roundScore } from '#lib/utils/helpers.js';
 	import { onMount } from 'svelte';
@@ -100,7 +101,7 @@
 	function formatValueWithUnit(value: number | string): string {
 		const shown = isBuiltinMetric ? String(value) : formatMetricNumber(value, metricDefinition);
 		if (unitName === 'percentage') return `${shown}%`;
-		if (unitSymbol) return `${shown} ${unitSymbol}`;
+		if (unitSymbol) return `${shown} ${unitWord(unitSymbol)}`;
 		return shown;
 	}
 
@@ -330,7 +331,7 @@
 
 		const baseYAxis = {
 			type: 'value',
-			name: isQualitative ? '' : unitSymbol,
+			name: isQualitative ? '' : unitWord(unitSymbol),
 			nameLocation: 'middle',
 			nameGap: 40,
 			...(isQualitative && choiceNames.length > 0
@@ -788,7 +789,7 @@
 					<span
 						class="text-2xl font-medium lowercase {thresholdColor ? '' : 'text-primary-500'}"
 						style={thresholdColor ? `color: ${thresholdColor}; opacity: 0.85` : ''}
-						>{safeTranslate(unitSymbol)}</span
+						>{unitWord(unitSymbol)}</span
 					>
 				{/if}
 			</div>

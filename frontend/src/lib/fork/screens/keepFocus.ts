@@ -4,6 +4,7 @@
  * The dialogs of the modal store are plain elements, not <dialog>. Lists that open from a field are
  * attached to <body>, so a native modal dialog would lock them out.
  */
+import { untrack } from 'svelte';
 
 const FOCUSABLE = [
 	'a[href]',
@@ -56,7 +57,7 @@ function placeOf(el: HTMLElement) {
 		node = node.parentElement;
 	}
 	return (): HTMLElement | null => {
-		if (el.isConnected && visible(el)) return el;
+		if (el.isConnected && visible(el) && !el.matches(':disabled')) return el;
 		// The button that opens the menu in which this element was.
 		for (const { parent } of steps) {
 			const opener =
@@ -67,10 +68,32 @@ function placeOf(el: HTMLElement) {
 		for (const { parent, index } of steps) {
 			if (!parent.isConnected || !visible(parent)) continue;
 			const now = parent.children[Math.min(index, parent.children.length - 1)] ?? parent;
-			return now instanceof HTMLElement ? now : null;
+			// The button is still there, but there is nothing left to do for it: its surroundings.
+			const spot = now.matches(':disabled') ? parent : now;
+			return spot instanceof HTMLElement ? spot : null;
 		}
 		return null;
 	};
+}
+
+/**
+ * The last place on the page that had the focus. At the start of a dialog it can be gone from there:
+ * the menu with the button has closed, the button is disabled while the dialog loads, or the content
+ * of the dialog has already taken the focus.
+ */
+let onPage: { el: HTMLElement; find: () => HTMLElement | null } | null = null;
+if (typeof document !== 'undefined') {
+	const note = ({ target }: Event) => {
+		if (target instanceof HTMLElement && !target.closest('.modal-backdrop'))
+			onPage = { el: target, find: placeOf(target) };
+	};
+	document.addEventListener('focusin', note, true);
+	// A click starts anew. Safari gives a clicked button no focus: then no place is known, and an
+	// older one would be wrong.
+	const forget = ({ target }: Event) => {
+		if (!(target instanceof Node && onPage?.el.contains(target))) onPage = null;
+	};
+	document.addEventListener('pointerdown', forget, true);
 }
 
 function focusOn(el: HTMLElement | null) {
@@ -110,7 +133,9 @@ function giveBack(find: () => HTMLElement | null) {
  */
 export function keepFocus(dialog: HTMLElement): () => void {
 	const before = document.activeElement;
-	const find = before instanceof HTMLElement && before !== document.body ? placeOf(before) : null;
+	const there =
+		before instanceof HTMLElement && before !== document.body && !dialog.contains(before);
+	const find = there ? placeOf(before) : onPage && !dialog.contains(onPage.el) ? onPage.find : null;
 	const release = setAside(dialog);
 
 	// The outer element of some dialogs has no box of its own (display: contents).
@@ -127,7 +152,12 @@ export function keepFocus(dialog: HTMLElement): () => void {
 		);
 		focusOn(field ?? box());
 	};
-	enter();
+	// The select field has a focus() of its own, which reads whether its list is open and opens it.
+	// An effect that calls this must not depend on that: it would enter again each time the list closes.
+	untrack(enter);
+	// The click that opened the dialog has not reached the window yet. There it is a click outside of the
+	// select field, which then closes its list and drops the focus.
+	const again = setTimeout(enter);
 
 	// Some fields drop the focus while their list closes. Then the place in the dialog is the last
 	// element that had it, not the start.
@@ -167,6 +197,7 @@ export function keepFocus(dialog: HTMLElement): () => void {
 	watcher.observe(dialog, { childList: true, subtree: true });
 
 	return () => {
+		clearTimeout(again);
 		watcher.disconnect();
 		document.removeEventListener('focusin', onFocusin);
 		document.removeEventListener('keydown', onKeydown, true);

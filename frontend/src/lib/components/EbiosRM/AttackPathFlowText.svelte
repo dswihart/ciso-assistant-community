@@ -51,14 +51,14 @@
 				<span
 					class="px-2 py-1 bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300 rounded font-semibold"
 				>
-					{safeTranslate(path.risk_origin) || 'Unknown RO'}
+					{safeTranslate(path.risk_origin) || m.forkUnknownOrigin()}
 				</span>
 				<i class="fa-solid fa-arrow-right text-surface-400-600"></i>
 
 				<span
 					class="px-2 py-1 bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300 rounded font-semibold"
 				>
-					{path.target_objective || 'Unknown TO'}
+					{path.target_objective || m.forkUnknownObjective()}
 				</span>
 				<i class="fa-solid fa-arrow-right text-surface-400-600"></i>
 

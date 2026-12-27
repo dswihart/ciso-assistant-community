@@ -133,8 +133,10 @@
 </script>
 
 <div class="card space-y-2 p-4 bg-surface-50-950 shadow-sm">
-	<div class="flex flex-row max-lg:flex-wrap space-x-2 items-center max-lg:gap-y-2">
-		<code class="max-lg:whitespace-normal max-lg:break-all">{data.requirement.urn}</code>
+	<div class="flex flex-row flex-wrap space-x-2 items-center gap-y-2">
+		<code class="min-w-0 whitespace-normal! break-all" title={data.requirement.urn}
+			>{data.requirement.ref_id || data.requirement.urn}</code
+		>
 		{#if showStatus}
 			<span
 				class="badge h-fit"

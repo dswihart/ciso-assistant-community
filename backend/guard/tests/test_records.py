@@ -858,11 +858,22 @@ def results_of(answer):
     return answer.json()["results"]
 
 
+@pytest.fixture(params=["report", "enforce"])
+def one_stops_all(request, settings):
+    """On enforce one refused row keeps the whole file out: guard/services/imports.py."""
+    settings.GUARD_RULES = {**settings.GUARD_RULES, "import_whole": request.param}
+    return request.param == "enforce"
+
+
+def reasons(results):
+    return " ".join(error["error"] for error in results["errors"])
+
+
 def assessment_of_findings(folder):
     return m.FindingsAssessment.objects.create(name=f"Test {uuid4()}", folder=folder)
 
 
-def test_an_import_does_not_move_a_record(client, domain, other):
+def test_an_import_does_not_move_a_record(client, domain, other, one_stops_all):
     first = m.Asset.objects.create(name="First", folder=domain)
     second = m.Asset.objects.create(name="Second", folder=other)
     rows = [
@@ -873,14 +884,19 @@ def test_an_import_does_not_move_a_record(client, domain, other):
 
     results = results_of(load_file(client, other, "Asset", rows))
 
-    # The refused row says why, and the others are saved.
-    assert (results["failed"], results["updated"], results["created"]) == (1, 1, 1)
-    (error,) = results["errors"]
-    assert "guard.import_move" in error["error"] and "another domain" in error["error"]
+    # The refused row says why. The others are saved, or the whole file stays out.
+    saved = 0 if one_stops_all else 1
+    assert (results["failed"], results["updated"]) == (1, saved)
+    assert results["created"] == saved
+    assert "guard.import_move" in reasons(results)
+    assert "another domain" in reasons(results)
+    assert ("Nothing was imported" in reasons(results)) is one_stops_all
     first.refresh_from_db()
     second.refresh_from_db()
     assert (first.folder, first.description or "") == (domain, "")
-    assert (second.folder, second.description) == (other, "New text")
+    assert second.folder == other
+    assert (second.description == "New text") is not one_stops_all
+    assert m.Asset.objects.filter(name="Third").count() == saved
 
 
 def test_an_export_of_findings_can_be_imported_again_without_a_move(client, domain):
@@ -899,7 +915,9 @@ def test_an_export_of_findings_can_be_imported_again_without_a_move(client, doma
 
 
 @pytest.mark.parametrize("dry_run", [True, False])
-def test_the_mapped_import_does_not_move_a_record(client, domain, other, dry_run):
+def test_the_mapped_import_does_not_move_a_record(
+    client, domain, other, dry_run, one_stops_all
+):
     """It takes its mode from the body, and it shows the refusal in a trial run too."""
     vendor = Entity.objects.create(name="Vendor", ref_id="V1", folder=domain)
     rival = Entity.objects.create(name="Rival", ref_id="V2", folder=other)
@@ -913,15 +931,16 @@ def test_the_mapped_import_does_not_move_a_record(client, domain, other, dry_run
     assert answer.status_code == 200, answer.content
     (step,) = answer.json()["steps"]
     results = step["results"]["entities"]
-    assert (results["failed"], results["updated"]) == (1, 1), results
-    assert "guard.import_move" in results["errors"][0]["error"]
+    undone = one_stops_all and not dry_run  # a trial shows what upstream would do
+    assert (results["failed"], results["updated"]) == (1, 0 if undone else 1), results
+    assert "guard.import_move" in reasons(results)
     vendor.refresh_from_db()
     rival.refresh_from_db()
     assert vendor.folder == domain
-    assert (rival.description == "New text") is not dry_run
+    assert (rival.description == "New text") is not (dry_run or one_stops_all)
 
 
-def test_the_vendor_import_does_not_move_a_record(client, domain, other):
+def test_the_vendor_import_does_not_move_a_record(client, domain, other, one_stops_all):
     """It finds its records by reference in every domain."""
     vendor = Entity.objects.create(name="Vendor", ref_id="V1", folder=domain)
     rival = Entity.objects.create(name="Rival", ref_id="V2", folder=other)
@@ -956,18 +975,18 @@ def test_the_vendor_import_does_not_move_a_record(client, domain, other):
 
     results = results_of(answer)
     for name in "entities", "contracts":
-        assert "guard.import_move" in results[name]["errors"][0]["error"], results[name]
+        assert "guard.import_move" in reasons(results[name]), results[name]
     for name in "solutions", "representatives":  # here upstream has a rule of its own
-        assert "immutable" in results[name]["errors"][0]["error"], results[name]
-    assert results["entities"]["updated"] == 1
+        assert "immutable" in reasons(results[name]), results[name]
+    assert results["entities"]["updated"] == (0 if one_stops_all else 1)
     for record in vendor, rival, solution, person, contract:
         record.refresh_from_db()
     assert (vendor.folder, rival.folder, contract.folder) == (domain, other, domain)
     assert (solution.provider_entity, person.entity) == (vendor, vendor)
-    assert rival.description == "New text"
+    assert (rival.description == "New text") is not one_stops_all
 
 
-def test_the_vendor_import_does_not_take_an_audit_along(client, domain):
+def test_the_vendor_import_does_not_take_an_audit_along(client, domain, one_stops_all):
     """A row can name an audit that exists. Upstream would move it into an area of its own."""
     load(1, requirement("A.1"))
     audit = audit_in(domain)
@@ -990,10 +1009,11 @@ def test_the_vendor_import_does_not_take_an_audit_along(client, domain):
     )
 
     results = results_of(answer)["entity_assessments"]
-    assert "guard.import_move" in results["errors"][0]["error"]
+    assert "guard.import_move" in reasons(results)
     audit.refresh_from_db()
     assert audit.folder == domain
     assert not EntityAssessment.objects.exists()
+    assert Entity.objects.filter(ref_id="V1").exists() is not one_stops_all
 
 
 @pytest.fixture

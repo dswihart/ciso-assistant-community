@@ -199,7 +199,9 @@
 </script>
 
 <div class="card w-full bg-surface-50-950" data-testid="domain-tree">
-	<header class="flex items-center justify-between gap-2 px-2 h-16">
+	<header
+		class="flex items-center justify-between gap-2 px-2 h-16 max-xl:h-auto max-xl:flex-wrap max-xl:py-2"
+	>
 		<div class="flex items-center gap-1 shrink-0">
 			<button
 				type="button"
@@ -300,7 +302,11 @@
 							class="group hover:bg-surface-200-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
 						>
 							<!-- max-w-0 with a width: the cell keeps its share and truncates the name. -->
-							<td class="py-0! w-1/3 min-w-56 max-w-0" role="gridcell">
+							<!-- fork: below xl the name wraps, a title is not shown on touch. Below lg it is as wide as the screen. -->
+							<td
+								class="py-0! w-1/3 min-w-56 max-w-0 max-xl:min-w-96 max-lg:min-w-[calc(100vw-4rem)]"
+								role="gridcell"
+							>
 								<div class="flex items-stretch min-h-9 min-w-0">
 									{#each { length: node.depth } as _}
 										<span class="w-6 shrink-0 flex justify-center" aria-hidden="true">
@@ -346,15 +352,16 @@
 												breadcrumbAction="push"
 												href="/folders/{node.id}"
 												label={node.name}
-												class="truncate text-surface-900-100 hover:text-primary-600 hover:underline {hasChildren
+												class="truncate max-xl:whitespace-normal max-xl:break-words text-surface-900-100 hover:text-primary-600 hover:underline {hasChildren
 													? 'font-semibold'
 													: ''}"
 												title={node.name}
 												tabindex={-1}>{node.name}</Anchor
 											>
 										{:else}
-											<span class="italic text-surface-500 truncate" title={m.domainTreeNoAccess()}
-												>{node.name}</span
+											<span
+												class="italic text-surface-500 truncate max-xl:whitespace-normal max-xl:break-words"
+												title={m.domainTreeNoAccess()}>{node.name}</span
 											>
 										{/if}
 										{#if hasChildren}

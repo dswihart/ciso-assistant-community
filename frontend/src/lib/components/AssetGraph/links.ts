@@ -1,3 +1,4 @@
+import { m } from '#paraglide/messages.js';
 export const idOf = (ref: any): string => (typeof ref === 'object' && ref !== null ? ref.id : ref);
 
 export function createLinkWriter(notifyError: (message: string) => void) {
@@ -13,13 +14,14 @@ export function createLinkWriter(notifyError: (message: string) => void) {
 			if (!res.ok) {
 				const err = await res.json().catch(() => ({}));
 				const msg =
-					(err && (err.parent_assets || err.detail || err.non_field_errors)) ?? 'Update failed';
+					(err && (err.parent_assets || err.detail || err.non_field_errors)) ??
+					m.forkAssetLinkFailed();
 				notifyError(typeof msg === 'string' ? msg : JSON.stringify(msg));
 				return false;
 			}
 			return true;
 		} catch {
-			notifyError('Network error updating asset relationship');
+			notifyError(m.forkAssetLinkNetwork());
 			return false;
 		}
 	}
@@ -38,7 +40,7 @@ export function createLinkWriter(notifyError: (message: string) => void) {
 				if (!Array.isArray(row?.parent_assets)) throw new Error('parents unavailable');
 				current = row.parent_assets.map(String);
 			} catch {
-				notifyError('Network error updating asset relationship');
+				notifyError(m.forkAssetLinkNetwork());
 				return false;
 			}
 			return patchParentAssets(childId, change(current));

@@ -7,6 +7,6 @@ export const load: PageServerLoad = async ({ fetch }) => {
 	return {
 		portfolio: response?.ok ? ((await response.json()) as Portfolio) : null,
 		denied: response?.status === 401 || response?.status === 403,
-		title: 'Control reliance'
+		title: 'forkLabReliance'
 	};
 };

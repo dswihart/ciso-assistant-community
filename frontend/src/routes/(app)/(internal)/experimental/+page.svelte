@@ -4,7 +4,7 @@
 	import { m } from '#paraglide/messages.js';
 	import { experimentalExtras } from '#lib/utils/experimental-extras.js';
 
-	$pageTitle = 'Experimental';
+	$pageTitle = m.experimental();
 </script>
 
 <div class="bg-surface-50-950 grid grid-cols-2 max-lg:grid-cols-1 p-4 gap-4 card">
@@ -15,56 +15,56 @@
 		tags={['analysis', 'audit']}
 	/>
 	<Article
-		title="Batch Creation"
-		desc="Create multiple assets, entities, or feared events at once from a simple text list"
+		title={m.forkLabBatch()}
+		desc={m.forkLabBatchText()}
 		link="/experimental/batch-create"
 		tags={['assets', 'entities', 'ebios-rm', 'bulk']}
 	/>
 	<Article
-		title="Bulk evidence upload"
-		desc="Upload multiple files or a whole directory as evidences, with conflict-resolution strategies (skip, add revision, replace, rename) and SHA-256 duplicate detection."
+		title={m.bulkEvidenceUpload()}
+		desc={m.forkLabEvidenceText()}
 		link="/experimental/evidence-bulk-upload"
 		tags={['evidences', 'bulk', 'upload']}
 	/>
 	<Article
-		title="Data import"
-		desc="Drop any spreadsheet: header rows, target objects, column and value mappings are suggested per tab, then reviewed. Dry run before import."
+		title={m.dataImportTitle()}
+		desc={m.forkLabImportText()}
 		link="/experimental/data-import"
 		tags={['import', 'xlsx', 'mapping', 'prototype']}
 	/>
 	<Article
-		title="Questionnaire Autopilot"
-		desc="Upload a customer security questionnaire (.xlsx), scope it to a folder, then map its columns. LLM prefill comes next."
+		title={m.forkLabAutopilot()}
+		desc={m.forkLabAutopilotText()}
 		link="/experimental/questionnaire-autopilot"
 		tags={['agentic', 'questionnaire', 'vendor-due-diligence']}
 	/>
 	<Article
-		title="Asset Whiteboard"
-		desc="Place and link assets on a freeform canvas, per domain. Drawn edges update parent_assets in real time; positions saved in your browser."
+		title={m.forkLabBoard()}
+		desc={m.forkLabBoardText()}
 		link="/experimental/asset-board"
 		tags={['assets', 'graph', 'canvas', 'prototype']}
 	/>
 	<Article
-		title="Asset Dependency Map"
-		desc="Focus on one asset and see everything it depends on and everything depending on it, across domains. Link, unlink and create assets in place."
+		title={m.forkLabMap()}
+		desc={m.forkLabMapText()}
 		link="/experimental/asset-map"
 		tags={['assets', 'graph', 'dependencies', 'prototype']}
 	/>
 	<Article
-		title="Analytics Export"
-		desc="Export all analytics dashboard data as a multi-sheet Excel file (Summary, Risk Levels, Compliance, Controls, Incidents) — ready to use in Power BI or any reporting tool."
+		title={m.forkLabExport()}
+		desc={m.forkLabExportText()}
 		link="/experimental/analytics-export"
 		tags={['analytics', 'export', 'xlsx', 'reporting']}
 	/>
 	<Article
-		title="Control reliance"
-		desc="See which applied controls your audits, risk scenarios, and findings rely on. Compare individual controls or group them by reference control."
+		title={m.forkLabReliance()}
+		desc={m.forkLabRelianceText()}
 		link="/experimental/control-reliance"
 		tags={['controls', 'analytics', 'prototype']}
 	/>
 	<Article
-		title="Domain compliance tree"
-		desc="One framework tracked across the domain tree: each domain shows its own audit and its branch average, filterable by implementation group and section. Pick a framework, or explore with generated data."
+		title={m.forkLabTree()}
+		desc={m.forkLabTreeText()}
 		link="/experimental/domain-tree"
 		tags={['PRO', 'audit', 'domains', 'analytics', 'prototype']}
 	/>

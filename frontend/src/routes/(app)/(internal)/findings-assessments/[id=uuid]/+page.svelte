@@ -159,9 +159,9 @@
 				</div>
 
 				<div
-					class="card p-2 bg-surface-50-950 shadow-xs shrink-0 h-80 flex flex-row gap-2 max-lg:h-auto max-lg:flex-col"
+					class="card p-2 bg-surface-50-950 shadow-xs shrink-0 h-80 flex flex-row gap-2 max-xl:h-auto max-xl:flex-col"
 				>
-					<div class="flex-1 min-h-0 min-w-0 max-lg:flex-none max-lg:h-72">
+					<div class="flex-1 min-h-0 min-w-0 max-xl:flex-none max-xl:h-72">
 						<HalfDonutChart
 							name="current_h"
 							title={m.severity()}
@@ -170,7 +170,7 @@
 							colors={data.findings_metrics.severity_chart_data.map((object) => object.color)}
 						/>
 					</div>
-					<div class="flex-1 min-h-0 min-w-0 max-lg:flex-none max-lg:h-72">
+					<div class="flex-1 min-h-0 min-w-0 max-xl:flex-none max-xl:h-72">
 						<DonutChart
 							classesContainer="card p-2 bg-surface-50-950 h-full"
 							name="f_treatment_progress"

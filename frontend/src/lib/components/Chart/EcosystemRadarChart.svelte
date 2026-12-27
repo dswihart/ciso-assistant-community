@@ -332,6 +332,6 @@
 <div id={chart_id} class="{width} {height} {classesContainer}"></div>
 {#if data.not_displayed > 0}
 	<div class="text-center">
-		⚠️ {data.not_displayed} items are not displayed as they are lacking data.
+		⚠️ {m.forkRadarNotShown({ count: data.not_displayed })}
 	</div>
 {/if}

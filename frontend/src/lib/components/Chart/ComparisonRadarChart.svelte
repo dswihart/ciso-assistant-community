@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { onNewSize } from '#lib/fork/screens/chartRoom.js';
+	import { mountThemeAwareChart, isCompactViewport } from '#lib/utils/echartsTheme.js';
 	import { escapeHtml } from '#lib/utils/helpers.js';
 
 	interface Props {
@@ -42,7 +43,19 @@
 			if (!active) return;
 			const el = document.getElementById(chart_id);
 			if (!el) return;
-			dispose = mountThemeAwareChart(echarts, el, () => {
+			// Both whole names below each other. A phone keeps the scrolling row.
+			const legend = () => ({
+				data: [baseName, compareName],
+				...(isCompactViewport()
+					? { bottom: 10, type: 'scroll' }
+					: {
+							bottom: 0,
+							orient: 'vertical',
+							left: 'center',
+							textStyle: { width: Math.max(120, el.clientWidth - 60), overflow: 'break' }
+						})
+			});
+			const build = () => {
 				// Prepare indicators with configurable max value and min -1 to avoid distortions with 0-values
 				const indicators = labels.map((label) => ({
 					name: label,
@@ -66,16 +79,12 @@
 							return `${escapeHtml(params.name)}<br/>${escapeHtml(dimensionName)}: ${params.value[params.dataIndex]}${suffix}`;
 						}
 					},
-					legend: {
-						data: [baseName, compareName],
-						bottom: 10,
-						type: 'scroll'
-					},
+					legend: legend(),
 					radar: {
 						shape: 'polygon',
 						indicator: indicators,
-						radius: '60%',
-						center: ['50%', '50%'],
+						radius: isCompactViewport() ? '60%' : '55%',
+						center: ['50%', isCompactViewport() ? '50%' : '47%'],
 						splitNumber: 5,
 						axisName: {
 							color: '#666',
@@ -165,6 +174,11 @@
 				};
 
 				return option;
+			};
+			dispose = mountThemeAwareChart(echarts, el, build, {
+				onChart: (chart) => {
+					if (!isCompactViewport()) onNewSize(chart, () => ({ legend: legend() }));
+				}
 			});
 		})();
 		return () => {

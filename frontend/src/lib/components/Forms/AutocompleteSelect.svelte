@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { selectWords } from '#lib/fork/screens/selectWords.js'; // fork
 	import { safeTranslate, translateChoiceLabel } from '#lib/utils/i18n.js';
 	import { fetchAllByIds, fetchAllPages } from '#lib/utils/pagination.js';
 	import { findHiddenIds } from '#lib/utils/related-visibility.js';
 	import type { CacheLock } from '#lib/utils/types.js';
+	import { labelPress } from '#lib/fork/screens/labelPress.js';
 	import { onMount, untrack } from 'svelte';
 	import { formFieldProxy, type SuperForm } from 'sveltekit-superforms';
 	import { getSearchTarget, normalizeSearchString } from '#lib/utils/helpers.js';
@@ -745,6 +747,16 @@
 		}
 	});
 
+	// fork: on Tab the list component takes the focus away itself, and Safari then starts again at the
+	// top of the page. Here the list closes and the browser moves the focus.
+	function onTab(event: KeyboardEvent) {
+		if (event.key !== 'Tab' || event.isComposing) return;
+		event.stopPropagation();
+		multiSelectOpen = false;
+		listSearch = '';
+	}
+	let listSearch = $state('');
+
 	const searchTargetMap = $derived(new Map(options.map((opt) => [opt, getSearchTarget(opt)])));
 
 	// Chip overflow: hide chips beyond max when dropdown is closed (multi-select only)
@@ -794,11 +806,11 @@
 <div class={baseClass} hidden={hidden || undefined}>
 	{#if label !== undefined}
 		{#if $constraints?.required || mandatory}
-			<label class="text-sm font-semibold" for={inputId}
+			<label class="text-sm font-semibold" for={inputId} use:labelPress
 				>{label} <span class="text-red-500">*</span></label
 			>
 		{:else}
-			<label class="text-sm font-semibold" for={inputId}>{label}</label>
+			<label class="text-sm font-semibold" for={inputId} use:labelPress>{label}</label>
 		{/if}
 	{/if}
 	{#if $errors && $errors._errors}
@@ -817,6 +829,8 @@
 	<div
 		class="control overflow-x-clip flex items-center space-x-2"
 		data-testid="{fieldContext}-{field.replaceAll('_', '-')}"
+		onkeydowncapture={onTab}
+		role="presentation"
 	>
 		{#if Array.isArray($value)}
 			{#each $value as val}
@@ -836,6 +850,7 @@
 		<MultiSelect
 			bind:selected
 			bind:open={multiSelectOpen}
+			bind:searchText={listSearch}
 			bind:outerDiv
 			id={inputId}
 			options={new Proxy(options, {
@@ -853,6 +868,7 @@
 					return Reflect.get(target, prop, receiver);
 				}
 			})}
+			{...selectWords()}
 			{...multiSelectOptions}
 			outerDivClass="!input !bg-surface-100-900 !px-2 !flex {overflowCssClass}"
 			disabled={_disabled}
@@ -862,7 +878,7 @@
 			key={JSON.stringify}
 			filterFunc={fastFilter}
 			loadOptions={effectiveLazy ? lazyLoadOptions : undefined}
-			noMatchingOptionsMsg={effectiveLazy ? m.noResultFound() : undefined}
+			noMatchingOptionsMsg={effectiveLazy ? m.noResultFound() : m.forkSelectNoMatch()}
 			placeholder={placeholder || (effectiveLazy ? m.typeToSearch() : '')}
 		>
 			{#snippet option({ option })}
@@ -919,30 +935,34 @@
 						: translateOptions
 							? (option.translatedLabel ?? option.label ?? option)
 							: (option.label ?? option)}
-					{#if option.infoString?.position === 'prefix'}
-						<span class="text-xs text-surface-600-400">{option.infoString.string}&nbsp;</span>
-					{/if}
-					{#if option.path}
-						<span>
-							{#each option.path as item, idx}
-								<span class="text-xs font-light">
-									{item}
-									{#if idx < option.path.length - 1}
-										&nbsp;/
-									{/if}&nbsp;
-								</span>
-							{/each}
-						</span>
-					{/if}
-					<span class="inline-block max-w-[30ch] truncate align-bottom" title={displayLabel}>
-						{displayLabel}
+					<!-- fork: one piece of text, so that a long name goes on in the next line of the chip. -->
+					<span class="min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]">
+						{#if option.infoString?.position === 'prefix'}
+							<span class="text-xs text-surface-600-400">{option.infoString.string}&nbsp;</span>
+						{/if}
+						{#if option.path}
+							<span>
+								{#each option.path as item, idx}
+									<span class="text-xs font-light">
+										{item}
+										{#if idx < option.path.length - 1}
+											&nbsp;/
+										{/if}&nbsp;
+									</span>
+								{/each}
+							</span>
+						{/if}
+						<span title={displayLabel}
+							>{#each String(displayLabel).split('/') as part, i}{#if i}/<wbr
+									/>{/if}{part}{/each}</span
+						>
+						{#if option.infoString?.position === 'suffix'}
+							<span class="text-xs text-surface-600-400">&nbsp;{option.infoString.string}</span>
+						{/if}
+						{#if option.suggested}
+							<span class="text-sm text-surface-600-400"> {m.suggestedParentheses()}</span>
+						{/if}
 					</span>
-					{#if option.infoString?.position === 'suffix'}
-						<span class="text-xs text-surface-600-400">&nbsp;{option.infoString.string}</span>
-					{/if}
-					{#if option.suggested}
-						<span class="text-sm text-surface-600-400"> {m.suggestedParentheses()}</span>
-					{/if}
 				{/if}
 			{/snippet}
 		</MultiSelect>

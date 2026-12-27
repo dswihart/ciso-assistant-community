@@ -20,12 +20,14 @@ be merged by one person.
 edited upstream file is missing here, and when a file in the list is the same as upstream again.
 
 The number before a file is its count of upstream commits from 21 September 2026 to v4.5.0.
-173 upstream files are edited today.
+327 upstream files are edited today.
 
 ## 1. Phone layout
 
-- State: made in commits 3c14f81d9, 6c4861304 and c3ba686bf, 141 files. It breaks the first two rules
-  and has to shrink.
+- State: made in commits 3c14f81d9, 6c4861304 and c3ba686bf, 141 files, and in 5 files after that:
+  the set-up window for the authenticator app, the tree of the domains, the world map, the impact
+  strip and the form of a requirement, where two classes unpin the save bar and let its buttons
+  wrap. It breaks the first two rules and has to shrink.
 - Reason: the pages can be used on a phone, and the app can be put on its home screen. With a header
   that has no menu button, as in the Enterprise Edition, the sidebar shows the button itself.
 - Upstream link: none yet.
@@ -45,6 +47,7 @@ The number before a file is its count of upstream commits from 21 September 2026
  26  frontend/src/lib/components/ModelTable/ModelTable.svelte
  13  frontend/src/lib/components/DetailView/DetailView.svelte
  13  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/+page.svelte
+ 11  frontend/src/routes/(app)/(third-party)/requirement-assessments/[id=uuid]/edit/+page.svelte
  10  frontend/src/lib/components/Forms/ModelForm.svelte
   9  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/Inspector.svelte
   9  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/table-mode/+page.svelte
@@ -130,6 +133,8 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/lib/components/Chart/LossExceedanceCurve.svelte
   1  frontend/src/lib/components/DataViz/ActivityTracker.svelte
   1  frontend/src/lib/components/DataViz/Article.svelte
+  1  frontend/src/lib/components/DataViz/LineHeatmap.svelte
+  1  frontend/src/lib/components/DomainTree/DomainTreeTable.svelte
   1  frontend/src/lib/components/EbiosRM/AttackPathGraph.svelte
   1  frontend/src/lib/components/FocusMode/FocusModeSelector.svelte
   1  frontend/src/lib/components/Forms/ModelForm/DashboardBuiltinWidgetForm.svelte
@@ -175,8 +180,10 @@ The number before a file is its count of upstream commits from 21 September 2026
   1  frontend/src/routes/(app)/(internal)/x-rays/inspect/+page.svelte
   1  frontend/src/routes/(app)/(third-party)/evidence-revisions/[id=uuid]/+page.svelte
   1  frontend/src/routes/(app)/(third-party)/my-profile/change-password/+page.svelte
+  1  frontend/src/routes/(app)/(third-party)/my-profile/settings/mfa/components/ActivateTOTPModal.svelte
   1  frontend/src/routes/(app)/(third-party)/my-tasks/+page.svelte
   0  frontend/src/app.html
+  0  frontend/src/lib/components/DataViz/WorldMap.svelte
   0  frontend/src/lib/components/Forms/TreeSelect/TreeSelectNode.svelte
   0  frontend/src/lib/components/SideBar/SideBarToggle.svelte
   0  frontend/src/lib/components/TreeView/TreeView.svelte
@@ -205,17 +212,19 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 3. Hooks
 
-- State: four files of this patch are made. `project.inlang/settings.json` names exact versions of the
+- State: five files of this patch are made. `project.inlang/settings.json` names exact versions of the
   two text plugins. A named exception, because it changes two lines instead of adding some.
   `hooks.client.ts` calls `lib/utils/sign-out.ts`, and so does the sign-in page (patch 6).
   The two exports that guard can shut call `lib/fork/screens/shutExport.ts`. The hooks for text size, start page and own words
-  are planned.
+  are planned. `crud.ts` gets one import and two lines: the tables of transfers and contractors name the country
+  (`CountryName.svelte`).
 - Reason: two builds of the same commit use the same plugins. A sign-out, or a session that ends,
   clears the filters and the chosen domain in the browser. A shut export says why it is shut.
 - Upstream link: none yet.
 - Ends when: upstream does the same.
 
 ```text
+ 30  frontend/src/lib/utils/crud.ts
   1  frontend/project.inlang/settings.json
   1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/export/+server.ts
   1  frontend/src/routes/(app)/(internal)/processings/[id=uuid]/export/xlsx/+server.ts
@@ -224,19 +233,25 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 4. Right results
 
-- State: made, 4 files here. Four files of patch 1 have a part of it: `CalendarHeatmap.svelte`, the hunk
-  around the activity calendar in `analytics/+page.svelte`, and the two `action-plan/+page.svelte` of an
-  impact analysis and of an asset in it. Texts: `forkCalendar...`, `forkRiskReductionBasis` and
-  `forkPlanLeftOut`.
+- State: made, 6 files here. Five files of patch 1 have a part of it: `CalendarHeatmap.svelte`, the hunk
+  around the activity calendar in `analytics/+page.svelte`, the two `action-plan/+page.svelte` of an
+  impact analysis and of an asset in it, and one line in the report of an EBIOS RM study. Texts:
+  `forkCalendar...`, `forkRiskReductionBasis` and `forkPlanLeftOut`.
 - Reason: the activity calendar shows only what is planned. Without data it says whether nothing is
   planned or the server gave no answer. The page of a quantitative study says how many scenarios its
   risk reduction is based on. The amount itself comes from `backend/guard/policy/risk_reduction.py`.
   The two action plans list the controls of the impact analysis: `frontend/src/lib/fork/results`.
+  The report of an EBIOS RM study shows its scenarios on the matrix of their risk assessment
+  (`reportMatrix.ts`). With a smaller matrix in the study it gave error 500.
+  An operational scenario opens when the EBIOS RM module is off, without the table of its operating modes.
+  It gave error 500 too.
 - Upstream link: none yet.
 - Ends when: upstream does the same.
 
 ```text
   2  frontend/src/routes/(app)/(internal)/analytics/+page.server.ts
+  2  frontend/src/routes/(app)/(internal)/ebios-rm/[id=uuid]/report/+page.server.ts
+  2  frontend/src/routes/(app)/(internal)/operational-scenarios/[id=uuid]/+page.server.ts
   2  frontend/src/routes/(app)/(internal)/quantitative-risk-studies/[id=uuid]/+page.svelte
   1  frontend/src/routes/(app)/(internal)/asset-assessments/[id=uuid]/action-plan/+page.server.ts
   1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/action-plan/+page.server.ts
@@ -244,37 +259,187 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 5. Screens: keyboard, dialogs and text that can be read
 
-- State: made, 12 files here. Smaller hunks for it are in ten files of patch 1: `app.css` (one import),
+- State: made, 77 files here. Smaller hunks for it are in many files of patch 1, among them `app.css` (one import),
   `Breadcrumbs.svelte`, `DocumentEditor.svelte`, `AssetDependencyGraph.svelte`,
   `(app)/+layout.svelte`, `DetailView.svelte`, `TableRowActions.svelte`, the table mode page, the
-  page of a requirement and the page of an evidence revision. The work itself stands in `frontend/src/lib/fork/screens`. Text: `forkExportShut`.
-  It breaks the first two rules: the questionnaire page has 12 upstream commits, and `helpers.ts`,
-  `actions.ts`, `Question.svelte`, `ReportView.svelte` and `BatchActionModal.svelte` have 4 to 9.
+  page of a requirement and the page of an evidence revision. Two files of patch 8 have one as well:
+  `Form.svelte` and the edit page of all models (`[model=urlmodel]`). The work itself stands in `frontend/src/lib/fork/screens`. Text: `forkExportShut`.
+  More texts: `forkDigit`, `forkCodeSix`, `fork...Missing`, `forkFormCheck`, `forkSelectRow`,
+  `forkDarkMode`, `forkMoreOptions`, `forkToggleSidebar`, `forkDismiss`, `forkEditName`,
+  `forkAdditionalToggle`, `forkResults`, `fork...Library`, `forkMoveToExpected`, `forkRemoveNamed`
+  and `forkEntityGraph`.
+  It breaks the first two rules: the questionnaire page has 12 upstream commits, and 22 files have 3
+  to 9. `schemas.ts` has 55. Only five of its messages are changed, because an English sentence in
+  a rule cannot be translated anywhere else.
+  `constants.ts` has 12: three field names more in one list, which no other file can add.
+  Eight names of columns and fields that upstream has no text for stand after the last `fork...` text:
+  `targetType` to `assetRefId`. After them stand `editingLanguages`, `branches`, `noDpiaRequired` and the
+  names of a widget and its chart types. Its periods are `forkRange...`, the request queue has `forkRequest...`.
+  Eleven texts of upstream itself are corrected: `notes` in both languages, `metricInstances` in English, and
+  in French `addCustomMetricSample`, `detectedBy`, `intrusionDetectionChoice3`, `intrusionDetectionChoice4`,
+  `addRiskAssessment`, `composerTitle`, `duplicateRiskAssessment` and `assessedCount`.
 - Reason: texts and field borders can be read in the light and the dark theme. A delete or submit
   button opens its dialog with Enter or Space only. Dialogs hold the keyboard focus and give it back.
   High contrast shows which answer is chosen. In a short window the header scrolls away, and on a phone
   a questionnaire shows its questions first. A delete that the server refuses says so. Every page
-  shows its own title.
+  shows its own title. The path line names a report once, below Reports (`reportPath.ts`).
+  A commitment shows its name as the title, and dates are shown as dates.
+  Two empty pages say why they are empty: `forkAssignmentEmpty` and `forkRiskTimelineEmpty`.
+  On a phone messages come at the top, away from the buttons at the bottom.
+- Charts from 1024 px on: rings, legends, labels and titles each get room of their own, and the figure in a ring
+  fits its hole (`chartRoom.ts`). Long names break or are shortened. A phone keeps the rules of patch 1.
+  Below 1280 px `echartsTheme.ts` moves only a ring that has no such room of its own.
+- A dashboard on paper: no card is cut in two and no chart stands over another. `paperDashboard.css` prints
+  the widgets in bands that are not broken, and `paperDashboard.ts` draws each chart for the paper while the
+  browser prints. On the screen the grid is as before. With large text at most two cards stand beside each
+  other. `textSize.ts` has a mark of its own for that, `data-paper-text`, because a sheet is narrow in every window.
+  On a sheet held sideways a chart with axes then gets as much more height as its letters.
+- Codes of the server have words: countries (`countryNames.ts`) in tables, records and forms, chart types and periods
+  (`widgetWords.ts`), states of a document, effort and function on the board of controls, and the fields of a
+  risk matrix. A long menu entry wraps, and the buttons above a dashboard wrap.
+- Large text: rows wrap, grids become one column, and nothing is cut, from 1.3 times the
+  normal size. `large-text.css` and `textSize.ts` do this for all pages. `textUnits.ts` turns sizes in
+  `px` into `rem` when the app is built (`vite.config.ts`), or this text would not grow at all.
+  It does the same with the width of the window in `@media`, and `viewport.ts` and `echartsTheme.ts` ask in `rem`
+  too. So with a larger font size in the browser the whole phone layout starts earlier: below 1536 px at
+  150 % and below 2048 px at 200 %. Before, only the classes of Tailwind did this, and the menu button did nothing.
+  Chromium sends no `change` for these queries when the font size changes while the app is open. So `textSize.ts`
+  sends a sign, and `onMatchChange` in `viewport.ts` reads them again. A print makes a chart anew when the window was
+  below such a width; `echartsTheme.ts` keeps its height where the box on paper is only as high as its chart.
+  When something else enlarges the text, media queries do not follow. Then the wide layout stays, and the
+  last part of `large-text.css` makes room in it.
+  In a window with 64 rem or more these rules do nothing. At normal size they do one thing: charts of an audit
+  stand below each other under 640 px. The control plan becomes a card for each task, with its periods
+  below the name; its cells carry their names in `data-label`. This table and the one of the risk levels
+  say in `role` what their parts are. `pageMarks.test.ts` says when upstream
+  renames a mark that a rule looks for.
+  From 1024 px on, the questionnaire page asks its own row for room (`beside.ts`): with large text on a
+  tablet held sideways the contents open above the questions, as on a phone.
+- Charts on a phone: labels have 12 px or more and grow with the text, up to 1.5 times
+  (`chartText.ts`, called by `echartsTheme.ts`). In a treemap they stay at 12 px, and all names stand
+  as text below it (`chartNames.ts`).
+- Wide windows, from 1024 px on: a table that is wider than its box keeps the buttons of a row in sight,
+  a long cell ends at a whole line and fades out, with formatted text too, and the names of the columns stay on the board of the
+  controls. The graph of the assets shows names and ends inside the window. In a dialog the save bar
+  reaches down to the edge. The description of a dashboard has a row of its own above the buttons.
+- A graph with names is made smaller until all nodes and names lie inside the drawing (`graphRoom.ts`). A
+  name longer than 240 px is shortened, and the tooltip shows it whole. A wide legend stands below the graph.
+  Below 1024 px there are no names.
+- A chosen value in a field is one piece of text that goes on in the next line, also with large text.
+  `table.ts` has 47 upstream commits. Only one word of it is changed, a column that the server never sent, and
+  the same word in `param-keys.ts`, which repeats the columns.
+- An edit page that was opened without `next` goes to its record after "Save" and "Cancel"
+  (`recordPage.ts`), and that of an evidence says what is edited too. On the page of an audit the forms to clone it
+  and to map it have an id each, so the framework of one does not get into the other.
+- `helpers.ts`: when an audit does not say whether the documentation score is shown, it is not shown, as on the
+  server, and the ring of a score that was not sent is empty.
+- Screen reader: a field, a switch, a box for one digit and a button with only an icon have a name. A
+  failed save says which fields are wrong (`formErrors.ts`) and goes to the first message: focus and
+  scrolling are one movement (`errorInSight.ts`), and the form library does not scroll by itself. A notice
+  of patch 8 comes first, and a text about custom fields that could not be loaded is no wrong field. The search
+  palette is a dialog with a list. A yes or no in a table is also a word. The headings of a page have
+  levels without a gap (`headingOrder.ts`, `aria-level` only).
 - "Create user" in the form of a supplier contact is off until somebody ticks it. An
   account for a second person shuts two exports, so it has to be a decision.
 - Colours: `access.css` changes the shades of text, not the backgrounds of levels and states. A new
-  colour name from upstream that is missing there keeps upstream's shade.
-- Upstream link: none yet. The removed key handlers and the focus of `Modal.svelte` can go upstream.
+  colour name from upstream that is missing there keeps upstream's shade. A few edges and one counter
+  change in dark mode only.
+- A pop-up closes on a press beside it only when the finger came down there. A list that closes at the
+  touch makes the pop-up shorter, and the tap would end beside it.
+- The label of a select field closes its list when the list is open (`labelPress.ts`). Before, it closed and
+  was open again at once, over the buttons of a pop-up. A field without entries shows no list and keeps
+  the focus when its label is pressed.
+- The bar with "Save" does not lie over what has the focus, nor over the first error of a form
+  (`saveBar.ts`, one more call in `src/routes/+layout.svelte`). It finds the bars by their classes, and
+  `saveBar.test.ts` says when upstream changes them.
+- The report of an EBIOS RM study leaves room at the right for its fixed buttons where the window has none
+  (`workshopButtons.css`, two names of classes in the page). They stand below the header, whose height the page
+  measures (`pinnedHeader.ts`), because a title can take three lines with large text. On paper the pages and the text are the same. The graphs of the kill chains
+  are printed in the size they have on the screen, so from a window where that room is taken they come out
+  smaller: about 10 % at 1280 px, 14 % at 1024 px, the same at 1920 px.
+- Two audits that are compared: on a phone the button "View" stands below the name of its audit, and
+  both names have the same height, so what is compared starts in one line (`mobile.css`).
+- Upstream link: none yet. The removed key handlers, the focus and the press of `Modal.svelte` can go upstream.
 - Ends when: upstream does the same.
 
 ```text
+ 55  frontend/src/lib/utils/schemas.ts
+ 47  frontend/src/lib/utils/table.ts
+ 14  frontend/src/lib/utils/param-keys.ts
+ 12  frontend/src/lib/utils/constants.ts
  12  frontend/src/routes/(app)/(third-party)/auditee-assessments/[id=uuid]/+page.svelte
   9  frontend/src/lib/utils/helpers.ts
   8  frontend/src/lib/components/Forms/Question.svelte
   7  frontend/src/lib/utils/actions.ts
+  6  frontend/src/routes/(app)/(internal)/incidents/[id=uuid]/+page.svelte
+  5  frontend/src/lib/utils/load.ts
+  5  frontend/src/lib/components/Forms/AutocompleteSelect.svelte
+  5  frontend/src/lib/components/Forms/ModelForm/TaskTemplateForm.svelte
   5  frontend/src/routes/(app)/(internal)/frameworks/[id=uuid]/report/ReportView.svelte
+  5  frontend/src/routes/(app)/(internal)/risk-assessments/[id=uuid]/+page.svelte
+  5  frontend/src/routes/(app)/(internal)/tasks-review/+page.svelte
+  4  frontend/src/lib/components/Chart/DonutChart.svelte
+  4  frontend/src/lib/components/DataViz/RingProgress.svelte
   4  frontend/src/lib/components/Modals/BatchActionModal.svelte
+  4  frontend/src/routes/(app)/(internal)/entities/tiers/+page.svelte
+  4  frontend/src/routes/(app)/(internal)/recap/+page.svelte
+  3  frontend/src/lib/components/CommandPalette/CommandPalette.svelte
+  3  frontend/src/lib/components/DocumentEditor/LinkedDocumentView.svelte
+  3  frontend/src/lib/components/DocumentEditor/UploadedDocumentView.svelte
+  3  frontend/src/lib/components/NotificationBell/NotificationBell.svelte
+  3  frontend/src/routes/(app)/(internal)/search/+page.svelte
+  3  frontend/src/routes/(app)/(internal)/x-rays/+page.svelte
+  3  frontend/vite.config.ts
+  2  frontend/src/lib/components/Chart/BarChart.svelte
+  2  frontend/src/lib/components/Chart/ComparisonRadarChart.svelte
+  2  frontend/src/lib/components/Chart/SunburstChart.svelte
+  2  frontend/src/lib/components/Dashboard/DashboardGrid.svelte
+  2  frontend/src/lib/components/DataViz/GraphExplorer.svelte
+  2  frontend/src/lib/components/Forms/BackgroundCheckbox.svelte
+  2  frontend/src/lib/components/Forms/ModelForm/ContractForm.svelte
+  2  frontend/src/lib/components/Forms/ModelForm/EntityForm.svelte
   2  frontend/src/lib/components/Forms/ModelForm/RepresentativeForm.svelte
+  2  frontend/src/lib/components/Modals/DeleteConfirmModal.svelte
+  2  frontend/src/lib/components/Settings/NotificationChannelsSettings.svelte
   2  frontend/src/lib/components/SideBar/QuickStart/QuickStartModal.svelte
+  2  frontend/src/lib/components/Toast/ToastCard.svelte
+  2  frontend/src/routes/(app)/(internal)/documents/+page.svelte
+  2  frontend/src/routes/(app)/(internal)/policies/[id=uuid]/+page.svelte
+  2  frontend/src/routes/(app)/(internal)/dpias/+page.svelte
+  2  frontend/src/routes/(app)/(internal)/service-accounts/[id=uuid]/edit/+page.server.ts
+  2  frontend/src/routes/(app)/(internal)/risk-matrices/[id=uuid]/+page.svelte
+  1  frontend/src/lib/components/Chart/RadarChart.svelte
+  1  frontend/src/lib/components/DataViz/SimpleCard.svelte
+  1  frontend/src/lib/components/Forms/Duration.svelte
+  1  frontend/src/lib/components/Forms/ModelForm/DataContractorForm.svelte
+  1  frontend/src/lib/components/Forms/ModelForm/DataTransferForm.svelte
+  1  frontend/src/lib/components/Forms/NumberField.svelte
+  1  frontend/src/lib/components/Forms/OTP/OTPItem.svelte
   1  frontend/src/lib/components/Forms/SegmentedControl.svelte
+  1  frontend/src/lib/components/Forms/Select.svelte
+  1  frontend/src/lib/components/Forms/TextArea.svelte
   1  frontend/src/lib/components/Modals/Modal.svelte
+  1  frontend/src/lib/components/Modals/PromptConfirmModal.svelte
+  1  frontend/src/lib/components/ModelTable/RowCount.svelte
+  1  frontend/src/lib/components/ModelTable/field/LibraryActions.svelte
   1  frontend/src/lib/components/RespondentShell/RespondentShell.svelte
+  1  frontend/src/lib/components/RiskMatrix/Legend.svelte
   1  frontend/src/lib/components/SideBar/SideBarItem.svelte
+  1  frontend/src/lib/components/ThemeToggle/ThemeToggle.svelte
+  1  frontend/src/lib/utils/theme.ts
+  1  frontend/src/routes/(app)/(internal)/reports/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/reports/soa/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/risk-assessments/[id=uuid]/analytics/+page.svelte
+  1  frontend/src/routes/(authentication)/first-connexion/+page.svelte
+  1  frontend/src/routes/(authentication)/login/mfa/utils/schemas.ts
+  1  frontend/src/routes/(authentication)/password-reset/+page.svelte
+  1  frontend/src/routes/(authentication)/password-reset/confirm/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/identity-providers/[id=integer]/edit/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/users/[id=uuid]/edit/+page.server.ts
+  1  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/+page.server.ts
+  0  frontend/src/lib/components/Forms/Checkbox.svelte
+  0  frontend/src/lib/components/Forms/HiddenInput.svelte
+  0  frontend/src/lib/components/utils/LoadingSpinner.svelte
 ```
 
 ## 6. No lost work
@@ -305,21 +470,159 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 7. Single sign-on
 
-- State: made, 1 file. It is a hook: the import of `lib/fork/SsoServer.svelte` and two calls to it.
+- State: made, 2 files. The settings form is a hook: the import of `lib/fork/SsoServer.svelte` and two
+  calls to it. `login/Greetings.svelte` shows its text at once.
   Three more places belong to it. `(app)/+layout.server.ts` of patch 2 asks whether the identity
   provider has confirmed a second factor, and keeps the whole address of the page first asked for.
   One line in `login/FormCard.svelte` of patch 6 loads the sign-in page anew only when it does not go
-  on to the provider by itself.
+  on to the provider by itself. A second part there makes the sign-in button work only once, until the
+  page is shown again or 10 seconds have passed.
   At the top of `en.json` and `fr.json` stand the texts that start with `forkSso`, and
   `enforceMfaHelpText` says that the second factor is for people with single sign-on too.
 - Reason: the settings page shows whether the server allows single sign-on and which addresses the
   provider needs. For SAML too it has the switch for providers that say nothing about e-mail
   addresses.
+  The greeting on the sign-in page loaded a script after 5 seconds. Safari cancels that while it leaves for
+  the provider, and the page turned into "Error 500".
 - Upstream link: none yet.
 - Ends when: upstream does the same.
 
 ```text
   6  frontend/src/lib/components/Forms/ModelForm/SsoSettingForm.svelte
+  1  frontend/src/routes/(authentication)/login/Greetings.svelte
+```
+
+## 8. Save only what was changed
+
+- State: made, 8 files here. Each has only the import and the calls of a hook. Smaller hunks for it are
+  in `actions.ts` (patch 5) and in `table-mode/+page.server.ts` (patch 6). The work itself stands in
+  `frontend/src/lib/fork/saves`, and the comparison in `backend/guard/policy/saves.py`. Texts at the top
+  of `en.json` and `fr.json`: `forkSave...`.
+  It breaks no rule. The page of a requirement has 5 upstream commits, but it gets a hook only.
+- Reason: an edit page sent every field, as it was when the page was opened. With two open pages the
+  second save put old values back without a word. Now a page sends only what was changed, and it brings
+  along which version of the record it has shown. When the rule `guard.stale_save` is on and the same
+  field was changed in the meantime, the page says "Not saved", keeps what was typed, and asks for each
+  field which value stays. Without guard in the backend, saving works as before.
+  On the page of a requirement, four dialogs make a new record. When the backend refuses it, for example
+  under a lock, the dialog now shows the reason. Before, it said that the server has a problem.
+  The dialogs on the pages of a requirement and a risk link the new record at once, and most of them do
+  not load the page again. So the answer also says what is linked now, and the page goes on from there.
+- Covers the edit pages of the files below.
+- Upstream link: none yet.
+- Ends when: upstream compares versions itself and sends only what was changed.
+
+```text
+  5  frontend/src/routes/(app)/(third-party)/requirement-assessments/[id=uuid]/edit/+page.server.ts
+  2  frontend/src/routes/(app)/(internal)/risk-scenarios/[id=uuid]/edit/+page.server.ts
+  1  frontend/src/lib/components/Forms/Form.svelte
+  1  frontend/src/routes/(app)/(internal)/[model=urlmodel]/[id=uuid]/edit/+layout.server.ts
+  1  frontend/src/routes/(app)/(internal)/ebios-rm/[id=uuid]/workshop-1/ebios-rm-study/edit/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/ro-to/[id=uuid]/edit/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/stakeholders/[id=uuid]/edit/+page.server.ts
+  1  frontend/src/routes/(app)/(third-party)/[model=thirdparty_urlmodels]/[id=uuid]/edit/+layout.server.ts
+```
+
+## 9. Texts in the chosen language
+
+- State: made, 72 files here. Smaller hunks for it are in files of the patches 1 and 5, among them `schemas.ts`,
+  `AutocompleteSelect.svelte`, `GraphExplorer.svelte`, `DashboardWidgetChart.svelte`, `Inspector.svelte`, the page
+  of the asset map and the analytics page. Each hunk only puts a call of `m` in the place of an English
+  text. The English wording is the same as before, except for two buttons that showed a code of the
+  program, `addManagedDocument` and `addDocumentRevision`, and for the audit statuses in Analytics, where
+  only the first word has a capital now: "In progress". The four boxes of the DORA summary stand two by
+  two on a phone, because longer words do not fit beside each other.
+  The words for codes and libraries stand in `frontend/src/lib/fork/screens`: `fieldMessages.ts` (checks of a
+  form), `errorWords.ts` (error page), `widgetWords.ts` (units), `selectWords.ts` (select fields), `flowWords.ts` (flow
+  charts), `currencyNames.ts` and `tagWords.ts`. With `ownText.ts` a language that has none of these texts keeps the
+  message it had. `titles.ts` names two experiments that had no title.
+  Texts: `forkMap...`, `forkBoard...`, `forkField...`, `forkError...`, `forkUnit...`, `forkSelect...`, `forkFlow...`,
+  `forkLab...`, `forkRace...`, `forkDora...` and more, all at the top of `en.json` and `fr.json`. After the last of them
+  stand those two and four texts of upstream that had no French: `invalidScoreCalculationMethod`,
+  `invalidScoringDefaults`, `invalidScoreScale` and `lbDraftReloadFailed`.
+  It breaks the first two rules: `GeneralSettingForm.svelte` has 11 upstream commits, and ten files have
+  3 to 5. A text that is written into a page cannot be translated from anywhere else.
+- Reason: a person who works in French still read English in many places: the whole asset map, the message
+  for a wrong link, the units of a chart, labels for screen readers and the error page.
+- Not covered: the experiments `batch-create`, `control-reliance`, `domain-tree`, `questionnaire-autopilot`,
+  `evidence-multifile`, `calendar-activity`, `ordered-list` and `loss-exceedance`, the chat, and every text that the
+  server sends.
+- Upstream link: none yet.
+- Ends when: upstream takes these texts from its message files.
+
+```text
+ 11  frontend/src/lib/components/Forms/ModelForm/GeneralSettingForm.svelte
+  5  frontend/src/lib/components/Chart/MetricSampleChart.svelte
+  5  frontend/src/routes/(app)/(internal)/reports/soa/results/+page.svelte
+  4  frontend/src/lib/components/Forms/ModelForm/AssetForm.svelte
+  4  frontend/src/routes/(app)/(internal)/analytics/tprm/FlippableCard.svelte
+  4  frontend/src/routes/(app)/(internal)/experimental/asset-board/AssetBoard.svelte
+  4  frontend/src/routes/(app)/(internal)/projects/[id=uuid]/+page.svelte
+  3  frontend/src/lib/components/AssetGraph/links.ts
+  3  frontend/src/lib/components/Forms/ListSelector.svelte
+  3  frontend/src/routes/(app)/(internal)/experimental/asset-board/+page.server.ts
+  3  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/TriggersPanel.svelte
+  2  frontend/src/lib/components/Chart/ALEComparisonChart.svelte
+  2  frontend/src/lib/components/Chart/EcosystemCircularRadarChart.svelte
+  2  frontend/src/lib/components/Chart/EcosystemRadarChart.svelte
+  2  frontend/src/lib/components/Forms/FieldMapper.svelte
+  2  frontend/src/lib/components/Forms/ModelForm/CustomMetricSampleForm.svelte
+  2  frontend/src/lib/components/Forms/ModelForm/QuantitativeRiskScenarioForm.svelte
+  2  frontend/src/lib/components/Metrology/RecordValueStrip.svelte
+  2  frontend/src/lib/components/Modals/BatchCreatePersonalDataModal.svelte
+  2  frontend/src/routes/(app)/(internal)/experimental/asset-board/AssetNode.svelte
+  2  frontend/src/routes/(app)/(internal)/experimental/asset-board/GhostNode.svelte
+  2  frontend/src/routes/(app)/(internal)/experimental/asset-map/+page.server.ts
+  2  frontend/src/routes/(app)/(internal)/experimental/asset-map/AssetMap.svelte
+  2  frontend/src/routes/(app)/(internal)/operating-modes/[id=uuid]/graph/edges/LogicEdge.svelte
+  2  frontend/src/routes/(app)/(internal)/operating-modes/[id=uuid]/graph/nodes/ActionNode.svelte
+  2  frontend/src/routes/(app)/(internal)/quantitative-risk-hypotheses/[id=uuid]/+page.svelte
+  2  frontend/src/routes/(app)/(internal)/stored-libraries/[id=uuid]/+page.svelte
+  2  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/WorkflowDataPanel.svelte
+  2  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/assignments/+page.svelte
+  1  frontend/src/lib/components/AssetGraph/AssetEdge.svelte
+  1  frontend/src/lib/components/ContextMenu/evidences/ChangeStatus.svelte
+  1  frontend/src/lib/components/ContextMenu/workflows/ToggleActive.svelte
+  1  frontend/src/lib/components/EbiosRM/AttackPathFlowText.svelte
+  1  frontend/src/lib/components/Forms/LegalIdentifierField.svelte
+  1  frontend/src/lib/components/Forms/ModelForm/QuantitativeRiskHypothesisForm.svelte
+  1  frontend/src/lib/components/Forms/ModelForm/SecurityAdvisoryForm.svelte
+  1  frontend/src/lib/components/Forms/TranslationField.svelte
+  1  frontend/src/lib/components/Libraries/WorkflowGraphPreview.svelte
+  1  frontend/src/lib/components/Modals/MergeAppliedControlsModal.svelte
+  1  frontend/src/lib/components/Modals/MergeDefinitionModal.svelte
+  1  frontend/src/lib/components/Modals/ProblematicScenariosModal.svelte
+  1  frontend/src/lib/components/ModelTable/field/LecChartPreview.svelte
+  1  frontend/src/lib/components/RiskMatrixEditor/LevelEditor.svelte
+  1  frontend/src/lib/components/RiskMatrixEditor/TranslationEditor.svelte
+  1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/report/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/business-impact-analysis/[id=uuid]/visual/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/[id=uuid]/advanced-analytics/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/compare/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/compliance-assessments/map-from-preview/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/ebios-rm/[id=uuid]/visual/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/ebios-rm/[id=uuid]/workshop-5/risk-analyses/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/ebios-rm/[id=uuid]/workshop-5/risk-analyses/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/analytics-export/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/asset-map/MapNode.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/control-reliance/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/experimental/library-builder/[id=uuid]/framework/preview/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/experimental/mapping/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/experimental/mapping/[id=uuid]/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/frameworks/[id=uuid]/TreeViewItemContent.svelte
+  1  frontend/src/routes/(app)/(internal)/loaded-libraries/[id=uuid]/TreeViewItemContent.svelte
+  1  frontend/src/routes/(app)/(internal)/quantitative-risk-studies/[id=uuid]/executive-summary/+page.server.ts
+  1  frontend/src/routes/(app)/(internal)/reports/dora-roi/+page.svelte
+  1  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/nodes/ConditionNode.svelte
+  1  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/nodes/LoopNode.svelte
+  1  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/nodes/TerminalNode.svelte
+  1  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/nodes/TriggerNode.svelte
+  1  frontend/src/routes/(app)/(third-party)/my-profile/settings/mfa/components/RegisterWebAuthnModal.svelte
+  1  frontend/src/routes/+error.svelte
+  0  frontend/src/lib/components/IconPicker/IconPicker.svelte
+  0  frontend/src/lib/components/PolicyEditor/DiffViewer.svelte
+  0  frontend/src/routes/(app)/(internal)/workflows/[id=uuid]/nodes/StepNode.svelte
+  0  frontend/src/routes/(app)/+error.svelte
 ```
 
 ## Planned
@@ -328,6 +631,5 @@ These have a place in the ten and no number yet. A patch gets its number when it
 
 - Dialogs: delete safely.
 - Sign-out: only when the session has ended. One busy file, `hooks.server.ts`, is a named exception.
-- Save: only what was changed. Hooks.
 - Quick add: the short form opens in place of the long one.
 - Messages: errors stay until they are closed.

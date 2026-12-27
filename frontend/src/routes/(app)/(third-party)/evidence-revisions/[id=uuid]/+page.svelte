@@ -87,7 +87,7 @@
 							modalConfirm(data.data.id, data.data.attachment, '?/deleteAttachment');
 						}}
 						class="btn preset-filled-tertiary-500 h-full max-lg:h-auto"
-						><i class="fa-solid fa-trash"></i></button
+						aria-label={m.delete()}><i class="fa-solid fa-trash"></i></button
 					>
 				{/if}
 			</div>

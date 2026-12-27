@@ -185,7 +185,7 @@
 		if (data.data.last_risk_assessment) {
 			const riskAssessment = data.data.last_risk_assessment;
 			const riskAssessmentName =
-				riskAssessment.str || riskAssessment.name || 'Existing Risk Assessment';
+				riskAssessment.str || riskAssessment.name || m.forkExistingRiskAssessment();
 
 			// Show choice modal - using i18n strings
 			const choiceModal: ModalSettings = {

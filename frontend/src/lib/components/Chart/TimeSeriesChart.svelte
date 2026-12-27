@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { escapeHtml } from '#lib/utils/helpers.js';
 	import { onMount } from 'svelte';
 
@@ -53,7 +54,7 @@
 					},
 					series: [
 						{
-							name: 'Requirements assessed',
+							name: m.forkRequirementsAssessed(),
 							type: 'line',
 							symbol: 'none',
 							areaStyle: {

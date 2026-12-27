@@ -4,6 +4,7 @@
 	import { deserialize } from '$app/forms';
 	import { page } from '$app/state';
 	import { m } from '#paraglide/messages.js';
+	import { getLocale } from '#paraglide/runtime.js';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -150,10 +151,14 @@
 	// Triage groups by how long the submission has been sitting, not by form or status:
 	// the question a reviewer opens this page with is "what is going stale".
 	const BUCKETS = [
-		{ key: 'overdue', label: 'Overdue or due today', match: (r: Row) => overdue(r) },
-		{ key: 'new', label: 'Last 3 days', match: (r: Row) => days(r.created) <= 3 },
-		{ key: 'week', label: 'This week', match: (r: Row) => days(r.created) <= 7 },
-		{ key: 'older', label: 'Older', match: () => true }
+		{ key: 'overdue', label: m.forkRequestDue(), match: (r: Row) => overdue(r) },
+		{
+			key: 'new',
+			label: m.forkRequestLastDays({ count: 3 }),
+			match: (r: Row) => days(r.created) <= 3
+		},
+		{ key: 'week', label: m.forkRequestWeek(), match: (r: Row) => days(r.created) <= 7 },
+		{ key: 'older', label: m.forkRequestOlder(), match: () => true }
 	];
 
 	const bucketed = $derived.by(() => {
@@ -191,7 +196,7 @@
 	const unresolved = $derived(visible.filter((r) => !r.outcomes.length));
 
 	const fmt = (d: Date | null) =>
-		d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—';
+		d ? d.toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' }) : '—';
 	const href = (r: Row) => `/quick-form-responses/${r.id}`;
 </script>
 
@@ -200,7 +205,7 @@
 		<h1 class="text-2xl font-bold text-surface-900-100">{m.requestQueue()}</h1>
 		<p class="text-sm text-surface-500">{m.requestQueueSubtitle()}</p>
 	</div>
-	<div class="flex gap-2">
+	<div class="flex gap-2 max-lg:flex-wrap">
 		{#each [['triage', 'fa-inbox', m.quickFormViewTriage()], ['board', 'fa-columns', m.quickFormViewBoard()], ['outcome', 'fa-tags', m.quickFormViewOutcome()], ['table', 'fa-table', m.quickFormViewTable()]] as [key, icon, label] (key)}
 			<button
 				type="button"
@@ -225,12 +230,20 @@
 </div>
 
 <div class="mb-5 flex flex-wrap items-center gap-2">
-	<select bind:value={formFilter} class="select w-auto rounded-lg text-sm">
-		<option value="">All forms</option>
+	<select
+		bind:value={formFilter}
+		aria-label={m.quickForms()}
+		class="select w-auto rounded-lg text-sm"
+	>
+		<option value="">{m.forkRequestAllForms()}</option>
 		{#each forms as f (f)}<option value={f}>{f}</option>{/each}
 	</select>
-	<select bind:value={domainFilter} class="select w-auto rounded-lg text-sm">
-		<option value="">All domains</option>
+	<select
+		bind:value={domainFilter}
+		aria-label={m.domain()}
+		class="select w-auto rounded-lg text-sm"
+	>
+		<option value="">{m.allDomains()}</option>
 		{#each domains as d (d)}<option value={d}>{d}</option>{/each}
 	</select>
 	<label class="flex items-center gap-2 text-sm text-surface-600-400">
@@ -255,7 +268,7 @@
 			{/each}
 		</div>
 	{:else}
-		<span class="text-[11px] italic text-surface-400">no outcome yet</span>
+		<span class="text-[11px] italic text-surface-400">{m.forkRequestNoOutcome()}</span>
 	{/if}
 {/snippet}
 
@@ -390,7 +403,7 @@
 						</a>
 					{/each}
 					{#if !col.rows.length}
-						<p class="px-1 py-6 text-center text-xs text-surface-400">Nothing here</p>
+						<p class="px-1 py-6 text-center text-xs text-surface-400">{m.forkRequestNothing()}</p>
 					{/if}
 				</div>
 			</div>
@@ -406,7 +419,9 @@
 							group.outcome
 						)}">{group.outcome.label}</span
 					>
-					<span class="text-sm text-surface-500">{group.rows.length} submissions</span>
+					<span class="text-sm text-surface-500"
+						>{m.forkRequestCount({ count: group.rows.length })}</span
+					>
 					{#if group.outcome.description}
 						<span class="w-full text-xs text-surface-500 sm:w-auto sm:flex-1">
 							{group.outcome.description}
@@ -433,7 +448,7 @@
 		{#if unresolved.length}
 			<section class="rounded-xl border border-dashed border-surface-300-700 p-4">
 				<h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-surface-500">
-					No outcome yet <span class="text-surface-400">({unresolved.length})</span>
+					{m.forkRequestNoOutcome()} <span class="text-surface-400">({unresolved.length})</span>
 				</h2>
 				<div class="flex flex-wrap gap-2">
 					{#each unresolved as row (row.id)}
@@ -452,15 +467,15 @@
 		<table class="w-full min-w-[900px] text-sm">
 			<thead class="bg-surface-100-900 text-left text-xs uppercase tracking-wide text-surface-500">
 				<tr>
-					<th class="p-3">Ref</th>
-					<th class="p-3">Submission</th>
-					<th class="p-3">Form</th>
-					<th class="p-3">Domain</th>
-					<th class="p-3">Status</th>
-					<th class="p-3 text-right">Score</th>
-					<th class="p-3">Outcomes</th>
-					<th class="p-3">Submitter</th>
-					<th class="p-3">Due</th>
+					<th class="p-3">{m.refId()}</th>
+					<th class="p-3">{m.name()}</th>
+					<th class="p-3">{m.quickForm()}</th>
+					<th class="p-3">{m.domain()}</th>
+					<th class="p-3">{m.status()}</th>
+					<th class="p-3 text-right">{m.score()}</th>
+					<th class="p-3">{m.forkRequestOutcomes()}</th>
+					<th class="p-3">{m.forkRequestSubmitter()}</th>
+					<th class="p-3">{m.dueDate()}</th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-surface-200-800 bg-surface-50-950">

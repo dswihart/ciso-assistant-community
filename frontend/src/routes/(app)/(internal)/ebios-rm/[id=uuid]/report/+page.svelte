@@ -16,6 +16,8 @@
 	import type { PageData } from './$types';
 	import type { RiskMatrixJsonDefinition, RiskScenario } from '#lib/utils/types.js';
 	import MarkdownRenderer from '#lib/components/MarkdownRenderer.svelte';
+	import '#lib/fork/screens/workshopButtons.css';
+	import { watchPinnedHeader } from '#lib/fork/screens/pinnedHeader.js';
 
 	interface Props {
 		data: PageData;
@@ -63,8 +65,11 @@
 		};
 	});
 
+	let headerHeight = $state(0);
+	$effect(() => watchPinnedHeader((height) => (headerHeight = height)));
+
 	let { data }: Props = $props();
-	pageTitle.set('EBIOS RM Study Report');
+	pageTitle.set(m.forkEbiosReport());
 
 	const { reportData } = data;
 	const study = reportData.study;
@@ -126,18 +131,19 @@
 			const impactData = scenario[`${risk}_impact`];
 			const probability = probabilityData?.value ?? -1;
 			const impact = impactData?.value ?? -1;
-			probability >= 0 && impact >= 0 ? grid[probability][impact].push(scenario) : undefined;
+			grid[probability]?.[impact]?.push(scenario);
 		});
 		return grid;
 	};
 </script>
 
 <div
-	class="bg-surface-50-950 shadow-sm p-4 px-8 max-lg:px-3 max-lg:pb-28 max-w-5xl mx-auto relative"
+	class="workshop-report bg-surface-50-950 shadow-sm p-4 px-8 max-lg:px-3 max-lg:pb-28 max-w-5xl mx-auto relative"
 >
 	<!-- Workshop Navigation Pad -->
 	<div
-		class="fixed top-36 right-8 max-lg:top-auto max-lg:bottom-2 max-lg:left-2 max-lg:right-2 z-10 bg-surface-50-950 border-2 border-surface-300-700 rounded-lg shadow-lg p-3 no-print"
+		class="workshop-buttons fixed top-36 right-8 max-lg:top-auto max-lg:bottom-2 max-lg:left-2 max-lg:right-2 z-10 bg-surface-50-950 border-2 border-surface-300-700 rounded-lg shadow-lg p-3 no-print"
+		style="--pinned-header: {headerHeight}px"
 	>
 		<div class="text-xs font-semibold text-surface-600-400 mb-2 text-center">{m.workshops()}</div>
 		<div class="flex flex-col gap-2 items-center max-lg:flex-row max-lg:justify-center">

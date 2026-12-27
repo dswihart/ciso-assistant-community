@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unitWord } from '#lib/fork/screens/widgetWords.js'; // fork
 	// A value typed on the metric's page: no modal. Enter saves. A metric
 	// with a frequency records the value for a period, defaulting to the
 	// current one; a second value for the period replaces the first.
@@ -22,7 +23,11 @@
 	const byPeriod = $derived(hasPeriods(frequency));
 	const unitName = $derived(definition?.unit?.name ?? '');
 	const unitSymbol = $derived(
-		unitName === 'percentage' ? '%' : ['score', 'count'].includes(unitName) ? '' : unitName
+		unitName === 'percentage'
+			? '%'
+			: ['score', 'count'].includes(unitName)
+				? ''
+				: unitWord(unitName)
 	);
 	const levels = $derived<Array<{ name: string }>>(
 		Array.isArray(definition?.choices_definition) ? definition.choices_definition : []

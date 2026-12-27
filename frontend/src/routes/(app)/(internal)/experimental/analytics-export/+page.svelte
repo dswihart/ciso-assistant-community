@@ -2,15 +2,14 @@
 	import { pageTitle } from '#lib/utils/stores.js';
 	import { m } from '#paraglide/messages.js';
 
-	$pageTitle = 'Analytics Export';
+	$pageTitle = m.forkLabExport();
 </script>
 
 <div class="p-4 space-y-4">
 	<div>
-		<h2 class="text-lg font-semibold text-surface-900-100">Analytics Export</h2>
+		<h2 class="text-lg font-semibold text-surface-900-100">{m.forkLabExport()}</h2>
 		<p class="text-sm text-surface-600-400">
-			Export all analytics dashboard data as a multi-sheet Excel file (Summary, Risk Levels,
-			Compliance, Controls, Incidents) — ready to use in Power BI or any reporting tool.
+			{m.forkLabExportText()}
 		</p>
 	</div>
 

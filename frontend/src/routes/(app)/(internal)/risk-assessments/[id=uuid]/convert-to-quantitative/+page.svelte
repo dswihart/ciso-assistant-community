@@ -244,7 +244,7 @@
 								<div
 									class="w-6 h-6 rounded border border-surface-300-700"
 									style="background-color: {prob.hexcolor};"
-									title="{prob.name} color"
+									title={m.forkColorOf({ name: prob.name })}
 								></div>
 							{/if}
 							<label class="flex-1 font-medium text-sm" for="prob-{index}">
@@ -296,7 +296,7 @@
 								<div
 									class="w-6 h-6 rounded border border-surface-300-700"
 									style="background-color: {impact.hexcolor};"
-									title="{impact.name} color"
+									title={m.forkColorOf({ name: impact.name })}
 								></div>
 							{/if}
 							<label class="flex-1 font-medium text-sm" for="impact-{index}">

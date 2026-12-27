@@ -138,7 +138,7 @@
 		disableDoubleDash
 		translateOptions={false}
 		field="distribution_model"
-		label="Distribution Model"
+		label={m.forkDistributionModel()}
 		disabled
 		cacheLock={cacheLocks['distribution_model']}
 		bind:cachedValue={formDataCache['distribution_model']}
@@ -148,7 +148,7 @@
 		open={false}
 		style="hover:text-primary-700"
 		icon="fa-solid fa-bullseye"
-		header="Tolerance settings"
+		header={m.forkToleranceSettings()}
 	>
 		<NumberField
 			{form}
@@ -162,12 +162,12 @@
 		/>
 
 		<div class="space-y-2">
-			<h5 class="font-medium text-surface-600-400 my-2 py-2">Risk Tolerance Points</h5>
+			<h5 class="font-medium text-surface-600-400 my-2 py-2">{m.forkTolerancePoints()}</h5>
 			<div class="grid grid-cols-2 max-lg:grid-cols-1 gap-4">
 				<!-- Point 1 Probability as Percentage -->
 				<div class="form-control">
 					<label class="label" for="point1_probability_percent">
-						<span class="label-text">Point 1 - Probability (%)</span>
+						<span class="label-text">{m.forkToleranceProbability({ number: 1 })}</span>
 					</label>
 					<input
 						type="number"
@@ -180,26 +180,23 @@
 						max="99"
 					/>
 					<label class="label" for="point1_probability_percent">
-						<span class="label-text-alt text-surface-500"
-							>Probability percentage (1-99%). You can start with 99% for the most frequent
-							acceptable issues</span
-						>
+						<span class="label-text-alt text-surface-500">{m.forkToleranceFrequent()}</span>
 					</label>
 				</div>
 				<NumberField
 					{form}
 					field="risk_tolerance.points.point1.acceptable_loss"
-					label="Point 1 - Tolerable Loss ({displayCurrency})"
+					label={m.forkToleranceLoss({ number: 1, currency: displayCurrency })}
 					min={1}
 					step={1}
-					helpText="Acceptable loss amount for point 1"
+					helpText={m.forkToleranceLossHelp({ number: 1 })}
 				/>
 			</div>
 			<div class="grid grid-cols-2 max-lg:grid-cols-1 gap-4">
 				<!-- Point 2 Probability as Percentage -->
 				<div class="form-control">
 					<label class="label" for="point2_probability_percent">
-						<span class="label-text">Point 2 - Probability (%)</span>
+						<span class="label-text">{m.forkToleranceProbability({ number: 2 })}</span>
 					</label>
 					<input
 						type="number"
@@ -212,19 +209,16 @@
 						max="99"
 					/>
 					<label class="label" for="point2_probability_percent">
-						<span class="label-text-alt text-surface-500"
-							>Probability percentage (1-99%). You can close with 1% for the most rare acceptable
-							cases</span
-						>
+						<span class="label-text-alt text-surface-500">{m.forkToleranceRare()}</span>
 					</label>
 				</div>
 				<NumberField
 					{form}
 					field="risk_tolerance.points.point2.acceptable_loss"
-					label="Point 2 - Tolerable Loss ({displayCurrency})"
+					label={m.forkToleranceLoss({ number: 2, currency: displayCurrency })}
 					min={1}
 					step={1}
-					helpText="Acceptable loss amount for point 2"
+					helpText={m.forkToleranceLossHelp({ number: 2 })}
 				/>
 			</div>
 		</div>

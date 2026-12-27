@@ -1,11 +1,12 @@
 <script>
+	import { errorText, errorTitle } from '#lib/fork/screens/errorWords.js'; // fork
 	import { page } from '$app/state';
 	import { m } from '#paraglide/messages.js';
 </script>
 
 <div class="container">
-	<h1 class="status">Error {page.status}</h1>
-	<p class="message">{page.error?.message}</p>
+	<h1 class="status">{errorTitle(page.status)}</h1>
+	<p class="message">{errorText(page.error?.message)}</p>
 	<p class="home"><a href="/" class="btn preset-filled-primary-500">{m.home()}</a></p>
 </div>
 

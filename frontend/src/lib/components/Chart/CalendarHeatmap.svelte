@@ -90,7 +90,7 @@
 						},
 						calendar: {
 							top: title ? 100 : 70,
-							left: 30,
+							left: 40,
 							right: 30,
 							bottom: 20,
 							cellSize: ['auto', 20],

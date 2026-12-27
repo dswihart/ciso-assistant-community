@@ -106,7 +106,7 @@
 						</div>
 						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl">
-								<div class="text-surface-100-900 text-xs">{m.threatAgentFactors()}</div>
+								<div class="text-white text-xs">{m.threatAgentFactors()}</div>
 								<div class="font-bold text-white text-lg" id="threat_agent_score">
 									{threat_agent_score}
 								</div>
@@ -130,7 +130,7 @@
 						</div>
 						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl">
-								<div class="text-surface-100-900 text-xs">{m.vulnerabilityFactors()}</div>
+								<div class="text-white text-xs">{m.vulnerabilityFactors()}</div>
 								<div class="font-bold text-white text-lg" id="vulnerability_score">
 									{vulnerability_score}
 								</div>
@@ -145,7 +145,7 @@
 						id="bi_div"
 						class="px-4 py-2 mx-1 my-2 shadow rounded h-1/2 grid grid-cols-5 max-lg:grid-cols-1 bg-surface-50-950 {is_business_impact_ignored
 							? 'bg-surface-100-900 text-surface-400-600'
-							: 'bg-surface-50-950 text-black'}"
+							: 'bg-surface-50-950 text-surface-950-50'}"
 					>
 						<div class="col-span-4 max-lg:col-span-1 p-2">
 							{#each forms.business_impact as selector_data, index}
@@ -160,7 +160,7 @@
 						</div>
 						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl">
-								<div class="text-surface-100-900 text-xs">{m.businessImpactFactors()}</div>
+								<div class="text-white text-xs">{m.businessImpactFactors()}</div>
 								<div class="font-bold text-white text-lg" id="business_impact_score">
 									{is_business_impact_ignored ? '--' : business_impact_score}
 								</div>
@@ -172,10 +172,7 @@
                 focus:ring-2"
 										bind:checked={is_business_impact_ignored}
 									/>
-									<label
-										class="ml-2 text-sm font-medium text-surface-100-900"
-										for="ignore_business_impact"
-									>
+									<label class="ml-2 text-sm font-medium text-white" for="ignore_business_impact">
 										{m.ignore()}
 									</label>
 								</div>
@@ -186,7 +183,7 @@
 					<div
 						id="ti_div"
 						class="px-4 py-2 mx-1 my-2 bg-surface-50-950 shadow rounded h-1/2 grid grid-cols-5 max-lg:grid-cols-1 {is_business_impact_ignored
-							? 'bg-surface-50-950 text-black'
+							? 'bg-surface-50-950 text-surface-950-50'
 							: 'bg-surface-100-900 text-surface-400-600'}"
 					>
 						<div class="col-span-4 max-lg:col-span-1 p-2">
@@ -202,7 +199,7 @@
 						</div>
 						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl mx-auto">
-								<div class="text-surface-100-900 text-xs">{m.technicalImpactFactors()}</div>
+								<div class="text-white text-xs">{m.technicalImpactFactors()}</div>
 								<div class="font-bold text-white text-lg" id="technical_impact_score">
 									{is_business_impact_ignored ? technical_impact_score : '--'}
 								</div>
@@ -220,8 +217,8 @@
 					class="grid grid-cols-3 grid-rows-1 items-center justify-center max-lg:grid-cols-1 max-lg:grid-rows-none"
 				>
 					<div class="mx-auto w-full">
-						<div class="bg-cyan-600 p-4 m-2 rounded-lg shadow-lg lg:mx-4">
-							<div class="text-surface-100-900 font-semibold">{m.probability()}</div>
+						<div class="bg-cyan-700 p-4 m-2 rounded-lg shadow-lg lg:mx-4">
+							<div class="text-white font-semibold">{m.probability()}</div>
 							<div>
 								<span class="text-xl text-white font-bold" id="probability_label"
 									>{labels.probability.name}
@@ -255,8 +252,8 @@
 					</div>
 
 					<div class="mx-auto w-full">
-						<div class="bg-cyan-600 p-4 m-2 rounded-lg shadow-lg lg:mx-4">
-							<div class="text-surface-100-900 font-semibold">{m.impact()}</div>
+						<div class="bg-cyan-700 p-4 m-2 rounded-lg shadow-lg lg:mx-4">
+							<div class="text-white font-semibold">{m.impact()}</div>
 							<div>
 								<span class="text-xl text-white font-bold" id="impact_label"
 									>{labels.impact.name} {impact_score === 0 ? '--' : impact_score}</span

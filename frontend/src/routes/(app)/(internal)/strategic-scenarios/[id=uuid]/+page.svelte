@@ -68,7 +68,7 @@
 							<i class="fa-solid fa-diagram-project text-surface-300-700 text-6xl mb-4"></i>
 							<p class="text-surface-600-400 text-sm">{m.noAttackPathsDefined()}</p>
 							<p class="text-surface-400-600 text-xs mt-2">
-								Add attack paths to visualize the strategic scenario
+								{m.forkAddAttackPaths()}
 							</p>
 						</div>
 					{/if}

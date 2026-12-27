@@ -149,7 +149,7 @@
 		} catch (e) {
 			console.error(`RPC ${action} network error:`, e);
 			toastStore.trigger({
-				message: `Could not reach the integration backend (${action}).`,
+				message: m.forkIntegrationUnreachable({ action }),
 				preset: 'error'
 			});
 			return null;
@@ -166,7 +166,7 @@
 			const detail = (data && (data.error || data.message)) || `HTTP ${res.status}`;
 			console.error(`RPC ${action} failed:`, detail, data);
 			toastStore.trigger({
-				message: `Integration action "${action}" failed: ${detail}`,
+				message: m.forkIntegrationFailed({ action, reason: detail }),
 				preset: 'error'
 			});
 			return null;

@@ -430,7 +430,7 @@
 				{#each revisions as rev (rev.id)}
 					<li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
 						<span class="min-w-0">
-							v{rev.version_number} · {rev.status_display ?? rev.status}
+							v{rev.version_number} · {safeTranslate(rev.status)}
 							{#if rev.reviewer && APPROVED_REVISION_STATUSES.includes(rev.status)}
 								<span class="block truncate text-xs text-surface-500">
 									<i class="fa-solid fa-circle-check text-[9px] opacity-70"></i>

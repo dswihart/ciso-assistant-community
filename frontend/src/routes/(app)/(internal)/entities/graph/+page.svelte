@@ -25,7 +25,7 @@
 	</div>
 	<div class="w-full h-screen">
 		<GraphExplorer
-			title="Entities Graph"
+			title={m.forkGraphEntities()}
 			data={data.data}
 			edgeLength={120}
 			maxLegendItems={10}

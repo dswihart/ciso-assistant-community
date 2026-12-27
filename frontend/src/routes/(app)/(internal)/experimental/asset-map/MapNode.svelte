@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { Handle, Position } from '@xyflow/svelte';
 	import { getContext } from 'svelte';
 
@@ -51,9 +52,9 @@
 	{#if data.hidden}
 		<div class="flex items-center gap-2">
 			<i class="fa-solid fa-lock text-[11px]"></i>
-			<div class="text-[12px] font-semibold leading-tight">Hidden asset</div>
+			<div class="text-[12px] font-semibold leading-tight">{m.forkHiddenAsset()}</div>
 		</div>
-		<div class="text-[10px] mt-1">In a domain you cannot view</div>
+		<div class="text-[10px] mt-1">{m.forkHiddenAssetWhere()}</div>
 	{:else}
 		<div class="flex items-center gap-1.5 min-w-0">
 			<span
@@ -89,9 +90,7 @@
 				{data.hidden
 				? 'bg-surface-200 text-surface-500 border-surface-300 cursor-default'
 				: 'bg-surface-100 text-surface-700 border-surface-400 hover:bg-surface-200 cursor-pointer'}"
-			title={data.hidden
-				? 'Linked to other assets beyond a hidden asset'
-				: 'Also linked to assets outside this chain'}
+			title={data.hidden ? m.forkHiddenAssetLinks() : m.forkMapOutsideChain()}
 			disabled={data.hidden}
 			onclick={(e) => {
 				e.stopPropagation();
@@ -110,7 +109,7 @@
 				{data.hidden
 				? 'bg-surface-300 text-surface-700 cursor-default'
 				: 'bg-secondary-500 text-white hover:bg-secondary-600 cursor-pointer'}"
-			title={data.hidden ? 'More links beyond a hidden asset' : 'Show the links not drawn yet'}
+			title={data.hidden ? m.forkHiddenAssetMore() : m.forkMapShowMore()}
 			disabled={data.hidden}
 			onclick={(e) => {
 				e.stopPropagation();
@@ -127,8 +126,8 @@
 			{#if !data.focus}
 				<button
 					type="button"
-					aria-label="Focus on this asset"
-					title="Focus on this asset"
+					aria-label={m.forkMapFocusHere()}
+					title={m.forkMapFocusHere()}
 					class="w-4 h-4 rounded-full bg-primary-500 hover:bg-primary-600 text-white flex items-center justify-center shadow cursor-pointer"
 					onclick={(e) => {
 						e.stopPropagation();
@@ -144,8 +143,8 @@
 				href="/assets/{id}"
 				target="_blank"
 				rel="noopener"
-				aria-label="Open asset"
-				title="Open asset in a new tab"
+				aria-label={m.forkOpenAsset()}
+				title={m.forkOpenAssetTab()}
 				class="w-4 h-4 rounded-full bg-surface-200 hover:bg-surface-300 text-surface-700 flex items-center justify-center shadow"
 				onmousedown={(e) => e.stopPropagation()}
 			>
@@ -153,8 +152,8 @@
 			</a>
 			<a
 				href="/experimental/asset-board?folder={data.folderId}"
-				aria-label="Open domain whiteboard"
-				title="Open the {data.folderName} whiteboard"
+				aria-label={m.forkOpenBoard()}
+				title={m.forkOpenBoardOf({ name: data.folderName ?? '' })}
 				class="w-4 h-4 rounded-full bg-warning-400 hover:bg-warning-500 text-white flex items-center justify-center shadow"
 				onmousedown={(e) => e.stopPropagation()}
 			>

@@ -174,7 +174,7 @@
 								<button
 									type="submit"
 									class="p-1 btn text-xl hover:text-primary-500"
-									aria-label="load library"
+									aria-label={m.forkLoadThisLibrary()}
 								>
 									<i class="fa-solid fa-file-import"></i>
 								</button>

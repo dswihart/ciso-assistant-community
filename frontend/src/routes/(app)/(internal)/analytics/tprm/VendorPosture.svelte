@@ -265,7 +265,7 @@
 			<div
 				role="group"
 				aria-label={m.postureView()}
-				class="flex gap-0.5 rounded-lg bg-surface-200-800 p-0.5"
+				class="flex flex-wrap gap-0.5 rounded-lg bg-surface-200-800 p-0.5"
 			>
 				<button
 					type="button"
@@ -295,7 +295,7 @@
 			<div
 				role="group"
 				aria-label={m.postureMetric()}
-				class="flex gap-0.5 rounded-lg bg-surface-200-800 p-0.5"
+				class="flex flex-wrap gap-0.5 rounded-lg bg-surface-200-800 p-0.5"
 			>
 				<button
 					type="button"

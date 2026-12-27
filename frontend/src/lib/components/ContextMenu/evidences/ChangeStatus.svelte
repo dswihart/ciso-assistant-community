@@ -46,7 +46,7 @@
 			console.error('Error changing status:', error);
 			flash.set({
 				type: 'error',
-				message: `Error updating evidence: ${error.message}`
+				message: m.forkEvidenceUpdateFailed({ reason: error.message })
 			});
 		}
 	}

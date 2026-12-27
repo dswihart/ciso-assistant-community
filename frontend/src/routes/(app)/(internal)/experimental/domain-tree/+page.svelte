@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import LargeScreenHint from '#lib/components/LargeScreenHint/LargeScreenHint.svelte';
 	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -33,7 +34,7 @@
 		type TreeNode
 	} from './tree';
 
-	$pageTitle = 'Domain compliance tree';
+	$pageTitle = m.forkLabTree();
 
 	const OUTLINE_THRESHOLD = 40;
 	const MIN_PROGRESS = 50;

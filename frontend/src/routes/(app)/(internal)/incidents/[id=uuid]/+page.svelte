@@ -496,6 +496,7 @@
 										class="btn bg-surface-300-700 h-11 w-10"
 										onclick={(_) => modalEvidenceCreateForm()}
 										type="button"
+										aria-label={m.addEvidence()}
 										data-testid="add-button-evidence"
 										><i class="fa-solid fa-plus text-sm"></i></button
 									>
@@ -630,7 +631,7 @@
 			</Tabs.List>
 
 			<Tabs.Content value="timeline" class="pt-4">
-				<div class="flex flex-row justify-between items-center mb-4">
+				<div class="flex flex-row justify-between items-center mb-4 max-lg:flex-wrap max-lg:gap-2">
 					<Search {handler} />
 					<RowsPerPage {handler} />
 				</div>

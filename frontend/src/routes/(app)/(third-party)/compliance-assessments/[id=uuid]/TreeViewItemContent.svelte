@@ -302,7 +302,9 @@
 {/snippet}
 
 {#if !displayOnlyAssessableNodes || assessable || hasAssessableChildren}
-	<div class="flex flex-row justify-between space-x-8 max-lg:flex-wrap max-lg:space-x-0 max-lg:gap-2">
+	<div
+		class="flex flex-row justify-between space-x-8 max-lg:flex-wrap max-lg:space-x-0 max-lg:gap-2"
+	>
 		<div class="flex flex-1 justify-center flex-col">
 			<div class="flex flex-row space-x-2 items-center" style="font-weight: 300;">
 				<div class="flex-1 min-w-0">
@@ -517,7 +519,8 @@
 					}
 				}}
 			>
-				<i class="text-xs fa-solid fa-info-circle"></i> Learn more
+				<i class="text-xs fa-solid fa-info-circle"></i>
+				{m.forkLearnMore()}
 			</div>
 			<div
 				class="card p-2 preset-tonal-primary border border-primary-500 text-sm flex flex-row cursor-auto {classesShowInfo(
@@ -527,7 +530,7 @@
 				<div class="flex-1">
 					<p class="font-medium">
 						<i class="fa-solid fa-gears"></i>
-						Suggested reference controls
+						{m.suggestedReferenceControls()}
 					</p>
 					{#if reference_controls?.length === 0}
 						<p>--</p>
@@ -550,7 +553,7 @@
 				<div class="flex-1">
 					<p class="font-medium">
 						<i class="fa-solid fa-gears"></i>
-						Threats covered
+						{m.threatsCovered()}
 					</p>
 					{#if threats?.length === 0}
 						<p>--</p>

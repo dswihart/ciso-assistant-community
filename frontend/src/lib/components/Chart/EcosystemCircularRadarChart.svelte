@@ -303,7 +303,7 @@
 	<div id={chart_id} class="w-full {height}"></div>
 	{#if data.not_displayed > 0}
 		<div class="text-center text-sm text-surface-600 py-1">
-			{data.not_displayed} items are not displayed as they are lacking data.
+			{m.forkRadarNotShown({ count: data.not_displayed })}
 		</div>
 	{/if}
 	<div class="flex items-center justify-center py-2 no-print">

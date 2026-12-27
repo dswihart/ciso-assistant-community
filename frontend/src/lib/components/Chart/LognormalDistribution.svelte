@@ -212,7 +212,7 @@
 					},
 					series: [
 						{
-							name: 'Impact Distribution',
+							name: m.forkImpactDistribution(),
 							type: 'line',
 							smooth: true,
 							symbol: 'none',

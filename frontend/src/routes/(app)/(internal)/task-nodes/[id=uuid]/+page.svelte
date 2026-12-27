@@ -276,11 +276,12 @@
 		<div class="flex flex-row gap-6 max-lg:flex-wrap">
 			{#if taskNode.scheduled_date && taskNode.scheduled_date !== taskNode.due_date}
 				<div class="space-y-1 items-center flex flex-col">
-					<p class="text-surface-600-400 text-md font-medium tracking-wide">
+					<p id="scheduled-date" class="text-surface-600-400 text-md font-medium tracking-wide">
 						{m.scheduledDate()}
 					</p>
 					<input
 						type="date"
+						aria-labelledby="scheduled-date"
 						class="px-2 py-1 border border-surface-300-700 bg-surface-50-950 text-surface-500 rounded text-md font-semibold"
 						value={taskNode.scheduled_date}
 						disabled
@@ -288,11 +289,12 @@
 				</div>
 			{/if}
 			<div class="space-y-1 items-center flex flex-col">
-				<p class="text-surface-600-400 text-md font-medium tracking-wide">
+				<p id="due-date" class="text-surface-600-400 text-md font-medium tracking-wide">
 					{m.occurrenceDueDate()}
 				</p>
 				<input
 					type="date"
+					aria-labelledby="due-date"
 					class="px-2 py-1 border border-surface-300-700 bg-surface-50-950 text-surface-900-100 rounded text-md font-semibold"
 					bind:value={taskNode.due_date}
 					onchange={(e) => submitDueDateChange(e.target.value)}
@@ -492,10 +494,18 @@
 				<Anchor href={`/evidences/${evidence.id}/`} label={evidence.str}>
 					<i class="fa-solid fa-eye ml-2 text-primary-500"></i>
 				</Anchor>
-				<button class="text-primary-500" onclick={(_) => removeEvidence(evidence.id, true)}>
+				<button
+					class="text-primary-500 max-lg:min-w-11 max-lg:min-h-11"
+					aria-label={m.forkMoveToExpected({ name: evidence.str })}
+					onclick={(_) => removeEvidence(evidence.id, true)}
+				>
 					<i class="fa-solid fa-square-arrow-up-right"></i>
 				</button>
-				<button class="text-error-500" onclick={(_) => removeEvidence(evidence.id, false)}>
+				<button
+					class="text-error-500 max-lg:min-w-11 max-lg:min-h-11"
+					aria-label={m.forkRemoveNamed({ name: evidence.str })}
+					onclick={(_) => removeEvidence(evidence.id, false)}
+				>
 					<i class="fa-solid fa-square-minus"></i>
 				</button>
 			</div>

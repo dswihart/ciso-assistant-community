@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { onMount } from 'svelte';
 	import { escapeHtml } from '#lib/utils/helpers.js';
 
@@ -129,18 +130,18 @@
 
 			scenarios.forEach((scenario, scenarioIndex) => {
 				let aleValue = scenario.currentALE || 0;
-				let status = 'Current Risk';
+				let status = m.forkRaceCurrentRisk();
 
 				if (date === 'residual') {
 					// Final frame shows residual ALE
 					aleValue = scenario.residualALE || scenario.currentALE || 0;
-					status = 'Residual Risk';
+					status = m.forkRaceResidualRisk();
 				} else if (date === 'intermediate') {
 					// Intermediate frame when no treatment controls with ETAs exist
 					const currentALE = scenario.currentALE || 0;
 					const residualALE = scenario.residualALE || currentALE;
 					aleValue = currentALE - (currentALE - residualALE) * 0.5; // 50% reduction
-					status = 'Treatments in Progress';
+					status = m.forkRaceInProgress();
 				} else if (date !== 'current') {
 					// Check if any treatments have been implemented by this date
 					const implementedTreatments =
@@ -155,7 +156,10 @@
 						const currentALE = scenario.currentALE || 0;
 						const residualALE = scenario.residualALE || currentALE;
 						aleValue = currentALE - (currentALE - residualALE) * implementedRatio;
-						status = `${implementedTreatments.length}/${totalTreatments} treatments implemented`;
+						status = m.forkRaceDoneCount({
+							done: implementedTreatments.length,
+							total: totalTreatments
+						});
 					}
 				}
 
@@ -175,11 +179,11 @@
 				date: date,
 				dateDisplay:
 					date === 'current'
-						? 'Current State'
+						? m.currentState()
 						: date === 'residual'
-							? 'All Treatments Implemented'
+							? m.forkRaceAllDone()
 							: date === 'intermediate'
-								? 'Treatments in Progress'
+								? m.forkRaceInProgress()
 								: new Date(date).toLocaleDateString(),
 				data: frameData
 			});
@@ -380,7 +384,7 @@
 								<button
 									class="btn btn-sm preset-filled-primary-500"
 									on:click={playAnimation}
-									title="Play Animation"
+									title={m.forkRacePlay()}
 								>
 									<i class="fa-solid fa-play text-sm"></i>
 								</button>
@@ -388,7 +392,7 @@
 								<button
 									class="btn btn-sm preset-filled-error-500"
 									on:click={stopAnimation}
-									title="Stop Animation"
+									title={m.forkRaceStop()}
 								>
 									<i class="fa-solid fa-stop text-sm"></i>
 								</button>
@@ -401,7 +405,7 @@
 								class="btn btn-sm preset-outlined-surface-500"
 								on:click={() => goToFrame(currentFrameIndex - 1)}
 								disabled={currentFrameIndex === 0}
-								title="Previous Frame"
+								title={m.forkRacePrevious()}
 							>
 								<i class="fa-solid fa-step-backward text-sm"></i>
 							</button>
@@ -414,7 +418,7 @@
 								class="btn btn-sm preset-outlined-surface-500"
 								on:click={() => goToFrame(currentFrameIndex + 1)}
 								disabled={currentFrameIndex === timelineData.length - 1}
-								title="Next Frame"
+								title={m.forkRaceNext()}
 							>
 								<i class="fa-solid fa-step-forward text-sm"></i>
 							</button>
@@ -446,8 +450,8 @@
 							100}%, #e5e7eb 100%)"
 					/>
 					<div class="flex justify-between text-xs text-surface-600-400 mt-1">
-						<span>Current State</span>
-						<span>All Treatments</span>
+						<span>{m.currentState()}</span>
+						<span>{m.forkRaceAll()}</span>
 					</div>
 				</div>
 			</div>
@@ -458,10 +462,9 @@
 			<div class="p-8 text-center">
 				<div class="flex flex-col items-center space-y-3">
 					<i class="fa-solid fa-chart-bar text-3xl text-surface-400-600"></i>
-					<h4 class="text-lg font-medium text-surface-600-400">No Data Available</h4>
+					<h4 class="text-lg font-medium text-surface-600-400">{m.forkRaceNoData()}</h4>
 					<p class="text-surface-600-400 max-w-md">
-						No scenarios with ALE data found. Please ensure scenarios have simulation data and
-						treatment plans with ETA dates.
+						{m.forkRaceNoScenario()}
 					</p>
 				</div>
 			</div>
@@ -470,12 +473,12 @@
 			<div class="p-8 text-center bg-yellow-50 border border-yellow-200">
 				<div class="flex flex-col items-center space-y-3">
 					<i class="fa-solid fa-exclamation-triangle text-3xl text-yellow-600"></i>
-					<h4 class="text-lg font-medium text-yellow-700">Chart Data Processing Issue</h4>
+					<h4 class="text-lg font-medium text-yellow-700">{m.forkRaceProblem()}</h4>
 					<div class="text-left text-sm text-yellow-700 bg-yellow-100 p-4 rounded max-w-2xl">
-						<p><strong>Scenarios received:</strong> {scenarios?.length || 0}</p>
-						<p><strong>Timeline data processed:</strong> {timelineData?.length || 0}</p>
+						<p><strong>{m.forkRaceReceived()}</strong> {scenarios?.length || 0}</p>
+						<p><strong>{m.forkRaceProcessed()}</strong> {timelineData?.length || 0}</p>
 						<details class="mt-2">
-							<summary class="cursor-pointer font-medium">View scenario data</summary>
+							<summary class="cursor-pointer font-medium">{m.forkRaceView()}</summary>
 							<pre class="mt-2 text-xs overflow-auto">{JSON.stringify(scenarios, null, 2)}</pre>
 						</details>
 					</div>

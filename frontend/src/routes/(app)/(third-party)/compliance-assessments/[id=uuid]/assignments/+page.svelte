@@ -216,7 +216,7 @@
 				return {
 					id,
 					node_content: details?.node_content ?? '',
-					name: details?.name ?? 'Unknown',
+					name: details?.name ?? m.forkUnknownName(),
 					result: details?.result
 				};
 			})
@@ -633,7 +633,7 @@
 				});
 			} else {
 				toastStore.trigger({
-					message: result.data?.body?.error || 'Action failed',
+					message: result.data?.body?.error || m.forkActionFailed(),
 					background: 'preset-filled-error-500',
 					timeout: 3000
 				});

@@ -54,7 +54,7 @@ export const load: PageServerLoad = async (event) => {
 	};
 
 	return {
-		title: 'Executive summary',
+		title: 'executiveSummary',
 		stream: {
 			executiveSummary: getExecutiveSummary(),
 			combinedLec: getCombinedLec(),

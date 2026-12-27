@@ -57,9 +57,17 @@
 		scroll-margin-block: 6rem;
 	}
 
-	/* Modal form action bar (cancel / save): bigger targets. */
-	.modal-backdrop [data-testid='cancel-button'],
-	.modal-backdrop [data-testid='save-button'] {
+	/* The buttons that people press most, and what stands close together: bigger targets. */
+	[data-testid='cancel-button'],
+	[data-testid='save-button'],
+	[data-testid='login-btn'],
+	[data-testid='login-btn-sso'],
+	/* The edit button and the buttons beside it. On most pages this name is on the icon in the button. */
+	div:has(> [data-testid='edit-button'], > .btn > i[data-testid='edit-button']) .btn,
+	[data-testid='accept-button'],
+	[data-testid='reject-button'],
+	[role='tab'],
+	[role='radiogroup'] > button[role='radio'] {
 		min-height: 44px;
 	}
 
@@ -68,6 +76,14 @@
 		min-height: 44px;
 		display: flex;
 		align-items: center;
+	}
+
+	/* The number of a scenario in a cell of a risk matrix goes on in the next line. The edge cut it off. */
+	[data-testid='risk-matrix'] [data-testid='cell'] > p {
+		max-width: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		text-align: center;
 	}
 
 	/* viewport-fit=cover: keep the shell clear of the notch and the home indicator. */
@@ -128,5 +144,39 @@
 	/* A field beside a word or a button: the field gets narrower, the row does not get wider. */
 	form div.flex.items-center:is(.space-x-2, .space-x-3) > :is(div, .w-full) {
 		min-width: 0;
+	}
+	/* Two audits beside each other: the button goes below the name of its audit. */
+	main .card > .divide-x > div > .flex:has(> h2 + .btn-sm) {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.5rem;
+	}
+	/* One name can take two lines. With the same height for both, what is compared starts in one line. The
+	   letters stop growing where the longest word would leave its half. With large text the audits stand
+	   below each other. */
+	:root:not([data-text='large']) main .card > .divide-x > div > .flex > h2:has(+ .btn-sm) {
+		min-height: 2lh;
+		font-size: min(var(--text-xl), 5.5vw);
+	}
+	main .card > .flex:has(> .flex-col > .h4 > .fa-code-compare) {
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		/* "Back to Base Audit" is longer in French. */
+		& > .btn {
+			white-space: normal;
+		}
+	}
+	/* The cells of a risk matrix: the name of its side took more room than two of them. */
+	[data-testid='y-label'] {
+		writing-mode: vertical-rl;
+		rotate: 180deg;
+	}
+	[data-testid='risk-matrix'] [data-testid='cell'] > p {
+		font-size: clamp(0.6875rem, 3vw, 0.75rem);
+		line-height: 1.25;
+		& > .font-mono {
+			font-size: 0.875rem;
+			line-height: 1;
+		}
 	}
 }

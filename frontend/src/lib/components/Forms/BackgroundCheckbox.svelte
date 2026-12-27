@@ -5,12 +5,12 @@
 	// never be emitted.
 	const ACCENT_CLASSES: Record<CheckboxAccent, { checked: string; helpText: string }> = {
 		primary: {
-			checked: 'bg-gradient-to-br from-primary-400 to-primary-500 border-primary text-white',
-			helpText: 'text-primary-100'
+			checked: 'bg-gradient-to-br from-primary-600 to-primary-700 border-primary text-white',
+			helpText: 'text-white'
 		},
 		tertiary: {
-			checked: 'bg-gradient-to-br from-tertiary-400 to-tertiary-500 border-tertiary text-white',
-			helpText: 'text-tertiary-100'
+			checked: 'bg-gradient-to-br from-tertiary-600 to-tertiary-700 border-tertiary text-white',
+			helpText: 'text-white'
 		}
 	};
 </script>
@@ -68,7 +68,7 @@
 		       min-h-[150px]
 
 		       {disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} {classes}
-		       {checked ? ACCENT_CLASSES[accent].checked : 'bg-surface-50-950 border-surface-300-700'}"
+		       {checked ? ACCENT_CLASSES[accent].checked : 'bg-surface-50-950 border-surface-500'}"
 		onclick={toggle}
 		onkeydown={(e) => {
 			if (e.key === 'Enter' || e.key === ' ') {

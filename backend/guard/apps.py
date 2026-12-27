@@ -9,24 +9,30 @@ class GuardConfig(AppConfig):
 
         try:
             # Listens to a signal. allauth would load it only when it is first used.
-            from guard import mfa, upstream  # noqa: F401
+            from guard import mfa, services, upstream  # noqa: F401
             from guard.models import ProviderProof
             from guard.policy import (
+                locks,
                 names,
                 provider,
                 records,
                 recurring,
                 risk_reduction,
+                saves,
             )
 
             # Upstream asks every model how its rows belong to a domain. These belong to none, and
             # no page or API shows them.
             ProviderProof.IAM_SCOPE_FIELD = upstream.Folder.IAM_NOT_IMPLEMENTED
             names.connect()
+            # Django asks the rules on a save or a delete in this order.
             records.connect()
+            locks.connect()
+            saves.connect()
             recurring.connect()
             risk_reduction.connect()
             provider.connect()
+            services.connect()  # around the rules above
         except Exception as error:
             # Without its rules the app does not start. Only `manage.py check` goes on,
             # because it has to say why.

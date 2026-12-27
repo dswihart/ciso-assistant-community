@@ -31,7 +31,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 	const typeData = typeRes.ok ? await typeRes.json() : {};
 
 	return {
-		title: 'Asset dependency map',
+		title: 'forkAssetMap',
 		focus,
 		mode,
 		maxHops,

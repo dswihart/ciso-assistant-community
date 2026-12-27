@@ -26,7 +26,7 @@
 		<Anchor
 			href={item.href}
 			breadcrumbAction="replace"
-			class="unstyled flex whitespace-nowrap items-center py-2 text-sm font-normal rounded-base {classesActive(
+			class="unstyled flex print:whitespace-nowrap items-center py-2 text-sm font-normal rounded-base {classesActive(
 				item.href ?? ''
 			)}"
 			aria-current={classesActive(item.href ?? '').startsWith('bg-') ? 'page' : undefined}
@@ -37,8 +37,10 @@
 				id={item.key ?? item.name}
 				title={safeTranslate(item.name)}
 			>
-				<i class="{item.fa_icon} w-1/12"></i>
-				<span class="text-sm tracking-wide truncate">{safeTranslate(item.name)}</span>
+				<i class="{item.fa_icon} w-1/12 shrink-0"></i>
+				<span class="text-sm tracking-wide print:truncate min-w-0 break-words"
+					>{safeTranslate(item.name)}</span
+				>
 			</span>
 		</Anchor>
 	{/if}

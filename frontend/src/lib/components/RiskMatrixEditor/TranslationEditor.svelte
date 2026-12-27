@@ -110,9 +110,9 @@
 					<thead>
 						<tr>
 							<th class="w-12">#</th>
-							<th class="w-1/4">{m.name()} (original)</th>
+							<th class="w-1/4">{m.name()} {m.forkOriginal()}</th>
 							<th class="w-1/4">{m.name()} ({selectedLang})</th>
-							<th class="w-1/4">{m.description()} (original)</th>
+							<th class="w-1/4">{m.description()} {m.forkOriginal()}</th>
 							<th class="w-1/4">{m.description()} ({selectedLang})</th>
 						</tr>
 					</thead>

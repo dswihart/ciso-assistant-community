@@ -12,12 +12,14 @@ import { formatSelectFieldData } from '#lib/utils/load.js';
 import { modelSchema } from '#lib/utils/schemas.js';
 import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
+import { savedVersion } from '#lib/fork/saves/server.js';
 
 export const load: LayoutServerLoad = async (event) => {
 	const URLModel = 'stakeholders';
 	const schema = modelSchema(URLModel);
 	const model = getModelInfo(URLModel);
 	const stakeholderEndpoint = `${BASE_API_URL}/ebios-rm/stakeholders/${event.params.id}/`;
+	const saveVersion = await savedVersion(event.fetch, stakeholderEndpoint);
 	const stakeholder = await event.fetch(stakeholderEndpoint).then((res) => res.json());
 	const object = await event.fetch(`${stakeholderEndpoint}object/`).then((res) => res.json());
 
@@ -91,6 +93,7 @@ export const load: LayoutServerLoad = async (event) => {
 	measureModel.selectOptions = measureSelectOptions;
 
 	return {
+		saveVersion,
 		form,
 		model,
 		object,

@@ -104,7 +104,7 @@
 				gridData.push({
 					id: `${scenario.id}-current`,
 					scenario: scenario.name,
-					level: 'Current',
+					level: m.current(),
 					ale: scenario.current_level.ale,
 					var_95: scenario.current_level.var_95,
 					var_99: scenario.current_level.var_99,
@@ -120,7 +120,7 @@
 				gridData.push({
 					id: `${scenario.id}-residual`,
 					scenario: scenario.name,
-					level: 'Residual',
+					level: m.residual(),
 					ale: scenario.residual_level.ale,
 					var_95: scenario.residual_level.var_95,
 					var_99: scenario.residual_level.var_99,
@@ -199,11 +199,11 @@
 				filter: {
 					type: 'richselect',
 					config: {
-						placeholder: 'Filter by level...',
+						placeholder: m.filterByLevel(),
 						options: [
 							{ id: '', label: m.allLevels() },
-							{ id: 'Current', label: m.current() },
-							{ id: 'Residual', label: m.residual() }
+							{ id: m.current(), label: m.current() },
+							{ id: m.residual(), label: m.residual() }
 						]
 					}
 				}
@@ -380,12 +380,12 @@
 				>
 					<h3 class="text-lg font-semibold text-yellow-800 dark:text-yellow-300 mb-2">
 						<i class="fa-solid fa-info-circle mr-2"></i>
-						ALE Timeline Chart Debug Info
+						{m.aleTimelineChartDebugInfo()}
 					</h3>
 
 					<div class="text-sm text-yellow-700 dark:text-yellow-400 space-y-1">
 						<p>
-							<strong>Total {m.scenarios()}:</strong>
+							<strong>{m.forkTotalOf({ name: m.scenarios() })}</strong>
 							{keyMetricsData?.scenarios?.length || 0}
 						</p>
 
@@ -409,7 +409,7 @@
 							)?.length || 0}
 						</p>
 						<details class="mt-2">
-							<summary class="cursor-pointer font-medium">View raw scenario data</summary>
+							<summary class="cursor-pointer font-medium">{m.viewRawScenarioData()}</summary>
 							<pre
 								class="mt-2 p-2 bg-yellow-100 dark:bg-yellow-900 rounded text-xs overflow-auto">{JSON.stringify(
 									keyMetricsData?.scenarios,
@@ -442,7 +442,7 @@
 								<button
 									class="btn btn-sm preset-outlined-surface-500 column-controls-button"
 									on:click={() => (showColumnControls = !showColumnControls)}
-									title="Show/Hide Columns"
+									title={m.showHideColumns()}
 								>
 									<i class="fa-solid fa-columns text-sm mr-1"></i>
 									{m.columns()}

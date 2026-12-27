@@ -108,7 +108,7 @@
 		<button
 			class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-sm opacity-40 transition-all duration-200 hover:bg-black/5 hover:opacity-100 z-10"
 			onclick={handleFlip}
-			aria-label="Flip card"
+			aria-label={m.forkCardFlip()}
 			data-testid="flip-button-front"
 		>
 			<svg
@@ -171,7 +171,7 @@
 
 				<!-- Framework/Baseline -->
 				<div class="mb-3">
-					<span class="block text-sm text-surface-600-400">Baseline</span>
+					<span class="block text-sm text-surface-600-400">{m.baseline()}</span>
 					<div
 						class="inline-block bg-surface-100-900 px-2 py-1 rounded-sm text-sm font-mono overflow-hidden"
 					>
@@ -186,16 +186,16 @@
 				<div class="grid grid-cols-2 gap-1">
 					{@render progressDial(
 						entity_assessment.completion,
-						'Completion',
+						m.completion(),
 						'completion',
-						'How much of the questionnaire the third party has filled in',
+						m.forkCardCompletion(),
 						completionHref
 					)}
 					{@render progressDial(
 						entity_assessment.review_progress,
-						'Review progress',
+						m.auditReviewProgress(),
 						'review_progress',
-						"Any Compliance status except 'not assessed' counts",
+						m.forkCardReview(),
 						auditHref
 					)}
 				</div>
@@ -207,11 +207,13 @@
 				<!-- Dates -->
 				<div class="grid grid-cols-2 gap-2 text-sm text-surface-600-400">
 					<div>
-						<span class="block text-surface-600-400" data-testid="last_update">Last update</span>
+						<span class="block text-surface-600-400" data-testid="last_update"
+							>{m.lastUpdate()}</span
+						>
 						{entity_assessment.last_update}
 					</div>
 					<div>
-						<span class="block text-surface-600-400" data-testid="due_date">Due date</span>
+						<span class="block text-surface-600-400" data-testid="due_date">{m.dueDate()}</span>
 						{entity_assessment.due_date}
 					</div>
 				</div>
@@ -228,7 +230,7 @@
 		<button
 			class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-sm opacity-40 transition-all duration-200 hover:bg-black/5 hover:opacity-100 z-10"
 			onclick={handleFlip}
-			aria-label="Flip card back"
+			aria-label={m.forkCardFlipBack()}
 			data-testid="flip-button-back"
 		>
 			<svg
@@ -271,7 +273,7 @@
 								<p class="font-semibold mb-1" data-testid="reviewers">
 									{entity_assessment.reviewers}
 								</p>
-								<p class="text-surface-600-400">Reviewer(s)</p>
+								<p class="text-surface-600-400">{m.forkCardReviewers()}</p>
 							</div>
 						</div>
 					</div>

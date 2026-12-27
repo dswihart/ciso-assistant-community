@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { flowWords } from '#lib/fork/screens/flowWords.js'; // fork
 	import { m } from '#paraglide/messages.js';
 	import { setContext, tick, untrack } from 'svelte';
 	import {
@@ -733,6 +734,7 @@
 			minZoom={0.2}
 			fitView
 			fitViewOptions={initialFitOptions}
+			ariaLabelConfig={flowWords()}
 			proOptions={{ hideAttribution: true }}
 			defaultEdgeOptions={{
 				markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-surface-600)' },

@@ -428,8 +428,8 @@
 	<aside
 		bind:this={asideEl}
 		id="app-sidebar"
-		inert={$isBelowLg && !$mobileNavOpen}
-		class="flex w-64 shadow transition-all duration-300 fixed h-screen overflow-visible top-0 left-0 z-20 max-lg:w-[min(18rem,85vw)] max-lg:h-dvh max-lg:z-[60] max-lg:ml-0 max-lg:pointer-events-auto {$mobileNavOpen
+		inert={$isBelowLg ? !$mobileNavOpen : !open}
+		class="flex w-64 shadow transition-all duration-300 fixed h-screen overflow-visible top-0 left-0 z-20 max-lg:w-[min(18rem,92vw)] max-lg:h-dvh max-lg:z-[60] max-lg:ml-0 max-lg:pointer-events-auto {$mobileNavOpen
 			? 'max-lg:translate-x-0'
 			: 'max-lg:-translate-x-full'} {classesSidebarOpen(open)}"
 	>

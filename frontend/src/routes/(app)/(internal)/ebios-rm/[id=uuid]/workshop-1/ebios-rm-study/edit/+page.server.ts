@@ -7,12 +7,14 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import type { PageServerLoad, Actions } from '../$types';
 import { defaultWriteFormAction } from '#lib/utils/actions.js';
 import { m } from '#paraglide/messages.js';
+import { savedVersion } from '#lib/fork/saves/server.js';
 
 export const load: PageServerLoad = async (event) => {
 	const URLModel = 'ebios-rm';
 	const model = getModelInfo(URLModel);
 	const schema = modelSchema(URLModel);
 	const objectEndpoint = `${BASE_API_URL}/${model.endpointUrl}/${event.params.id}/object/`;
+	const saveVersion = await savedVersion(event.fetch, objectEndpoint);
 	const objectResponse = await event.fetch(objectEndpoint);
 	const object = await objectResponse.json();
 
@@ -36,7 +38,7 @@ export const load: PageServerLoad = async (event) => {
 		}
 	}
 	model.selectOptions = selectOptions;
-	return { form, model, object, selectOptions, URLModel, title: m.edit() };
+	return { saveVersion, form, model, object, selectOptions, URLModel, title: m.edit() };
 };
 
 export const actions: Actions = {

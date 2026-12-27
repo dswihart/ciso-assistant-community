@@ -55,7 +55,7 @@
 		lockedUrns = []
 	}: Props = $props();
 
-	const questionEntries = $derived(Object.entries(questions ?? {}));
+	const questionEntries = $derived(Object.entries(questions ?? {}) as [string, any][]);
 
 	// Object-reference pickers: one open dropdown at a time, results per question.
 	let refOpen = $state<string | null>(null);
@@ -356,6 +356,7 @@
 							class="input {_class}"
 							{disabled}
 							autocomplete="off"
+							aria-label={question.text}
 							bind:value={internalAnswers[urn]}
 							onchange={(e) => onChange(urn, internalAnswers[urn])}
 						/>
@@ -404,6 +405,7 @@
 								class="input {_class}"
 								{disabled}
 								autocomplete="off"
+								aria-label={question.text}
 								bind:value={internalAnswers[urn]}
 								onchange={() => onChange(urn, internalAnswers[urn])}
 							/>
@@ -414,6 +416,7 @@
 									class="input {_class}"
 									{disabled}
 									autocomplete="off"
+									aria-label={question.text}
 									bind:value={questionBuffers[urn]}
 									onchange={() => {
 										const val = questionBuffers[urn] === '' ? null : Number(questionBuffers[urn]);
@@ -430,6 +433,7 @@
 								class="input w-full min-h-20 max-h-96 resize-y [field-sizing:content] {_class}"
 								{disabled}
 								autocomplete="off"
+								aria-label={question.text}
 								bind:value={internalAnswers[urn]}
 							></textarea>
 						{:else}
@@ -439,6 +443,7 @@
 									class="input w-full min-h-20 max-h-96 resize-y [field-sizing:content] {_class}"
 									{disabled}
 									autocomplete="off"
+									aria-label={question.text}
 									bind:value={questionBuffers[urn]}
 									onblur={(e) => commitOnBlur(urn, e)}
 								></textarea>
@@ -447,7 +452,7 @@
 										class="rounded-md w-8 h-8 border shadow-lg hover:bg-green-300 hover:text-green-500 duration-300"
 										onclick={() => saveTextAnswer(urn)}
 										type="button"
-										aria-label="Save observation"
+										aria-label={m.forkObservationSave()}
 									>
 										<i class="fa-solid fa-check opacity-70"></i>
 									</button>
@@ -456,7 +461,7 @@
 										onclick={() => resetTextAnswer(urn)}
 										type="button"
 										data-answer-action="revert"
-										aria-label="Reset observation"
+										aria-label={m.forkObservationReset()}
 									>
 										<i class="fa-solid fa-xmark opacity-70"></i>
 									</button>
@@ -508,6 +513,7 @@
 										class="input text-sm"
 										placeholder={m.objectReferenceSearch()}
 										autocomplete="off"
+										aria-label={question.text}
 										bind:value={refSearch[urn]}
 										onfocus={() => {
 											refOpen = urn;

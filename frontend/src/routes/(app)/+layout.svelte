@@ -196,7 +196,7 @@
 				sidebarOpen
 			)}"
 		>
-			<div class="flex items-start justify-between px-4 max-lg:contents">
+			<div class="flex items-start justify-between px-4 max-lg:contents lg:max-xl:flex-wrap">
 				<!-- Below lg only this row stays at the top. The rest of the header scrolls away, and in a
 				     short window this row too (see lib/fork/screens/pinnedHeader.ts). -->
 				<div
@@ -204,14 +204,26 @@
 					class="contents max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:sticky max-lg:top-0 max-lg:z-50 max-lg:border-b max-lg:border-surface-200-800 max-lg:bg-surface-50-950 max-lg:py-1.5 max-lg:pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:pr-[max(0.5rem,env(safe-area-inset-right))] [@media_screen_and_(height<37.5rem)]:static!"
 				>
 					<SideBarHamburger />
-					<div class="min-w-0 break-words max-lg:flex-1 max-lg:self-center">
-						<div
-							class="text-2xl max-lg:text-lg max-lg:leading-6 max-lg:line-clamp-2 font-bold pb-1 max-lg:pb-0 bg-linear-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent"
+					<!-- lg to xl: 16rem is the room a title needs. With larger text it is wider, and then the
+					     buttons go below. A long title always gets the whole row. -->
+					<div
+						class="min-w-0 break-words max-lg:flex-1 max-lg:self-center lg:max-xl:flex-1 {safeTranslate(
+							displayTitle
+						)?.length > 60
+							? 'lg:max-xl:basis-full'
+							: 'lg:max-xl:basis-64'}"
+					>
+						<h1
+							class="text-2xl max-lg:text-lg max-lg:leading-6 max-lg:line-clamp-4 [@media_screen_and_(height<37.5rem)]:line-clamp-none font-bold pb-1 max-lg:pb-0 bg-linear-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent {page.route.id?.endsWith(
+								'/edit'
+							)
+								? 'lg:line-clamp-1'
+								: ''}"
 							id="page-title"
 							title={safeTranslate(displayTitle)}
 						>
 							{safeTranslate(displayTitle)}
-						</div>
+						</h1>
 						{#if displayModelName}
 							<div class="text-sm text-surface-600-400 font-medium">
 								{safeTranslate(displayModelName)}

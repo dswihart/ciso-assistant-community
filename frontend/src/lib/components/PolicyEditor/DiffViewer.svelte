@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	interface Props {
 		diff: string;
 	}
@@ -34,7 +35,7 @@
 	{#if !diff}
 		<div class="flex flex-col items-center justify-center h-full p-12 text-surface-400">
 			<i class="fa-solid fa-code-compare text-3xl mb-3"></i>
-			<p class="text-sm">No differences to display</p>
+			<p class="text-sm">{m.forkNoDifferences()}</p>
 		</div>
 	{:else}
 		<div class="text-xs font-mono leading-snug">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { getModalStore, type ModalStore } from '#lib/components/Modals/stores.js';
 
 	const modalStore: ModalStore = getModalStore();
@@ -27,10 +28,9 @@
 {#if $modalStore[0]}
 	{@const scenarios = $modalStore[0].meta?.scenarios || []}
 	<div class={cBase}>
-		<header class={cHeader}>Unprocessed Scenarios</header>
+		<header class={cHeader}>{m.forkUnprocessedTitle()}</header>
 		<p class="text-surface-600-400">
-			The following scenarios have multiple residual hypotheses. Please select one residual
-			hypothesis per scenario to include it in the action plan.
+			{m.forkUnprocessedText()}
 		</p>
 
 		<section>
@@ -44,13 +44,13 @@
 										{scenario.ref_id}: {scenario.name}
 									</h4>
 									<p class="text-sm text-surface-600-400">
-										{scenario.residual_hypotheses_count} residual hypotheses found
+										{m.forkUnprocessedCount({ count: scenario.residual_hypotheses_count })}
 									</p>
 								</div>
 							</div>
 
 							<div class="space-y-2">
-								<p class="text-sm font-medium">Residual Hypotheses:</p>
+								<p class="text-sm font-medium">{m.forkUnprocessedList()}</p>
 								<div class="grid grid-cols-1 md:grid-cols-2 gap-2">
 									{#each scenario.residual_hypotheses as hypothesis}
 										<div
@@ -62,9 +62,12 @@
 												<p class="font-medium text-sm">{hypothesis.name}</p>
 											</div>
 											{#if hypothesis.is_selected}
-												<span class="badge preset-filled-success-500 text-xs">Selected</span>
+												<span class="badge preset-filled-success-500 text-xs"
+													>{m.forkSelectedOne()}</span
+												>
 											{:else}
-												<span class="badge preset-tonal-surface text-xs">Not Selected</span>
+												<span class="badge preset-tonal-surface text-xs">{m.forkNotSelected()}</span
+												>
 											{/if}
 										</div>
 									{/each}
@@ -74,7 +77,7 @@
 							<div class="mt-3 p-3 bg-warning-100 border border-warning-300 rounded-lg">
 								<p class="text-sm text-warning-800">
 									<i class="fas fa-exclamation-triangle mr-1"></i>
-									To resolve this, go to the scenario and ensure only one residual hypothesis is selected.
+									{m.forkUnprocessedHelp()}
 								</p>
 							</div>
 						</div>
@@ -82,13 +85,13 @@
 				</div>
 			{:else}
 				<div class="text-center py-8">
-					<p class="text-surface-600-400">No problematic scenarios found.</p>
+					<p class="text-surface-600-400">{m.forkUnprocessedNone()}</p>
 				</div>
 			{/if}
 		</section>
 
 		<footer class="flex justify-end pt-4">
-			<button type="button" class="btn preset-filled" onclick={closeModal}> Close </button>
+			<button type="button" class="btn preset-filled" onclick={closeModal}>{m.close()}</button>
 		</footer>
 	</div>
 {/if}

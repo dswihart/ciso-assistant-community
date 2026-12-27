@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
 	import { getContext } from 'svelte';
 
@@ -52,8 +53,8 @@
 	>
 		<button
 			type="button"
-			aria-label="Delete link"
-			title="Delete link"
+			aria-label={m.forkDeleteLink()}
+			title={m.forkDeleteLink()}
 			class="nopan nodrag w-5 h-5 rounded-full bg-error-500 hover:bg-error-600 text-white text-[10px] flex items-center justify-center cursor-pointer shadow"
 			onclick={(e) => {
 				e.stopPropagation();

@@ -192,7 +192,7 @@
 					class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer
 					{visibleCategories[key]
 						? 'border-surface-200-800 bg-surface-100-900 text-surface-700-300'
-						: 'border-surface-200-800 bg-transparent text-surface-500 line-through opacity-50'}"
+						: 'border-surface-200-800 bg-transparent text-surface-500 line-through'}"
 					aria-pressed={visibleCategories[key]}
 					onclick={() => toggleCategory(key)}
 				>

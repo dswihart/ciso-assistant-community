@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	import { isDarkTheme, mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { figureInRing, onNewSize } from '#lib/fork/screens/chartRoom.js';
+	import { isCompactViewport, isDarkTheme, mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
 	import { roundScore } from '#lib/utils/helpers.js';
 
 	interface Props {
@@ -55,6 +56,14 @@
 		const trackColor = backgroundColor ?? (isDark ? '#475569' : '#E6E6E6');
 		// read once so the ECharts formatter closes over a plain value
 		const shown = displayValue;
+		const el = document.getElementById(chart_id);
+		const box = Math.min(el?.clientWidth ?? 0, el?.clientHeight ?? 0);
+		const fit = figureInRing(
+			(box / 2) * (parseFloat(radius) / 100),
+			strokeWidth,
+			fontSize,
+			isPercentage ? `${shown}%` : `${shown}`
+		);
 		return {
 			title: {
 				text: title,
@@ -68,7 +77,8 @@
 				{
 					type: 'gauge',
 					radius: radius,
-					center: ['50%', '45%'],
+					// Lower below a title.
+					center: ['50%', title ? '55%' : '45%'],
 					startAngle: 90,
 					endAngle: -270,
 					min: 0,
@@ -78,7 +88,7 @@
 					},
 					progress: {
 						show: true,
-						width: strokeWidth,
+						width: fit.stroke,
 						roundCap: true,
 						itemStyle: {
 							color: color
@@ -86,7 +96,7 @@
 					},
 					axisLine: {
 						lineStyle: {
-							width: strokeWidth,
+							width: fit.stroke,
 							color: [[1, trackColor]]
 						}
 					},
@@ -108,7 +118,7 @@
 							detail: {
 								valueAnimation: true,
 								offsetCenter: ['0%', '0%'],
-								fontSize: fontSize,
+								fontSize: fit.size,
 								fontWeight: 'bold',
 								color: valueColor,
 								formatter: function () {
@@ -120,7 +130,7 @@
 					detail: {
 						width: 80,
 						height: 60,
-						fontSize: fontSize,
+						fontSize: fit.size,
 						fontWeight: 'bold',
 						color: valueColor,
 						backgroundColor: 'transparent',
@@ -140,7 +150,10 @@
 			const el = document.getElementById(chart_id);
 			if (!el) return;
 			dispose = mountThemeAwareChart(echarts, el, buildOption, {
-				onChart: (c: any) => (chart = c)
+				onChart: (c: any) => {
+					chart = c;
+					if (!isCompactViewport()) onNewSize(c, buildOption);
+				}
 			});
 		})();
 		return () => {

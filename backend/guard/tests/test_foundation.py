@@ -22,7 +22,7 @@ from django.urls import path
 from rest_framework.views import APIView
 
 from guard import checks, context, profile, upstream
-from guard.policy import recurring
+from guard.policy import modes, recurring
 
 GUARD = Path(__file__).resolve().parent.parent
 BACKEND = GUARD.parent
@@ -163,18 +163,25 @@ def test_only_the_adapter_imports_upstream_names():
 
 
 def test_guard_uses_every_listed_name_and_no_other():
-    used = set()
+    used, parts = set(), set()
     for _, tree in own_files():
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.module == "guard.upstream":
                 used |= {alias.name for alias in node.names}
-            elif isinstance(node, ast.Attribute) and "upstream" == getattr(
-                node.value, "id", None
-            ):
-                used.add(node.attr)
+            elif isinstance(node, ast.Attribute):
+                parts.add(node.attr)
+                if "upstream" == getattr(node.value, "id", None):
+                    used.add(node.attr)
     listed = {entry.name for entry in upstream.NAMES if not entry.wrapped}
-    assert listed <= used
+    assert {name.split(".")[0] for name in listed} <= used
+    assert {name.rpartition(".")[2] for name in listed if "." in name} <= parts
     assert all(hasattr(upstream, name) for name in used)
+
+
+def test_each_name_stands_once_in_the_list():
+    """`wrap` and `upstream.<name>` take the first entry. A second one would be overlooked."""
+    names = [entry.name for entry in upstream.NAMES]
+    assert {name for name in names if names.count(name) > 1} == set()
 
 
 # The start check
@@ -241,6 +248,30 @@ def test_the_functions_that_need_a_rule_are_the_known_ones():
         "crq.views.QuantitativeRiskStudyViewSet.combined_ale",
         "core.views.BaseModelViewSet.perform_destroy",
         "tprm.views.EntityAssessmentViewSet.metrics",
+        "core.models.ComplianceAssessment.sync_to_applied_controls",
+        "core.models.RequirementAssessment.create_applied_controls_from_suggestions",
+        "core.models.RiskAcceptance.set_state",
+        "core.models.RiskScenario.sync_to_applied_controls",
+        "ebios_rm.helpers._set_risk_level",
+        "tprm.views.EntityAssessmentViewSet.perform_destroy",
+        "huey.contrib.djhuey.HUEY.enqueue",
+        "core.mailer.send",
+        "data_wizard.views.LoadFileView.post",
+        "data_wizard.mapping.MappedImportView.post",
+        "core.views.RiskAssessmentViewSet.duplicate",
+        "core.views.RiskAssessmentViewSet.convert_to_quantitative",
+        "core.views.RiskAssessmentViewSet.sync_from_ebios_rm",
+        "core.views.AppliedControlViewSet.duplicate",
+        "core.views.OrganisationObjectiveViewSet.duplicate",
+        "ebios_rm.views.EbiosRMStudyViewSet.duplicate",
+        "portals.views.PortalViewSet.duplicate",
+        "core.views.BaseModelViewSet.batch_action",
+        "library.views.LoadedLibraryViewSet._update",
+        "core.models.LibraryUpdater.update_frameworks",
+        "core.models.LibraryUpdater.update_risk_matrices",
+        "core.models.LibraryUpdater.update_requirement_mapping_sets",
+        "core.serializers.BaseModelSerializer.update",
+        "core.views.BaseModelViewSet.initial",
     }
 
 
@@ -264,6 +295,93 @@ def test_a_module_that_took_the_function_before_gets_the_rule(monkeypatch):
 
     assert views._generate_occurrences is utils._generate_occurrences is not raw
     assert problems() == []
+
+
+@pytest.fixture
+def one_function(monkeypatch):
+    """A function of upstream that needs two rules, and what was asked in which order."""
+    from global_settings import utils
+
+    name = "clear_feature_flags_cache"
+    asked = []
+
+    def plain():
+        asked.append("upstream")
+
+    monkeypatch.setattr(utils, name, plain)
+    entry = upstream.Name("global_settings.utils", name, (), wrapped=2)
+    others = [e for e in upstream.NAMES if e.name != name]
+    monkeypatch.setattr(upstream, "NAMES", (*others, entry))
+
+    def rule(word):
+        """Two calls make the same rule, the way connect() does it. Another word is made of
+        two functions, as some of guard's rules are."""
+
+        def first(found):
+            @functools.wraps(found)
+            def wrapped():
+                asked.append("first")
+                return found()
+
+            return wrapped
+
+        def second(found):
+            @functools.wraps(found)
+            def wrapped():
+                asked.append("second")
+                return found()
+
+            return functools.wraps(wrapped)(lambda: wrapped())
+
+        return {"first": first, "second": second}[word]
+
+    def add(word):
+        upstream.wrap("global_settings.utils", name, rule(word))
+
+    def call():
+        asked.clear()
+        getattr(utils, name)()
+        return list(asked)
+
+    return add, call
+
+
+def test_two_rules_around_one_function(one_function):
+    add, call = one_function
+    add("first")
+    assert call() == ["first", "upstream"]
+    add("second")
+    assert call() == ["second", "first", "upstream"]
+    # connect() can run again, in any order.
+    for word in "first", "second", "first":
+        add(word)
+    assert call() == ["second", "first", "upstream"]
+    assert problems() == []
+
+
+def test_a_function_that_lost_one_of_two_rules_is_named(one_function):
+    add, _ = one_function
+    (problem,) = problems()
+    assert problem.endswith("clear_feature_flags_cache runs without guard's rule.")
+    for word in "second", "second":
+        add(word)
+        (problem,) = problems()
+        assert problem.endswith("runs with 1 of guard's rules and needs 2.")
+    add("first")
+    assert problems() == []
+
+
+def test_a_second_rule_that_the_list_does_not_know_is_named(monkeypatch):
+    from core.models import StoredLibrary
+
+    monkeypatch.setattr(StoredLibrary, "load", StoredLibrary.load)  # put back after it
+
+    def another(found):
+        return functools.wraps(found)(lambda self: found(self))
+
+    upstream.wrap("core.models", "StoredLibrary.load", another)
+    (problem,) = problems()
+    assert "StoredLibrary.load runs with 3 of guard's rules and needs 2" in problem
 
 
 def test_a_replaced_function_is_named(monkeypatch):
@@ -438,6 +556,26 @@ def test_report_mode_is_allowed_and_said_aloud(monkeypatch, capsys):
 
     call_command("check", "--tag", "guard")
     assert "?: (guard.W001) GUARD_MFA_MODE" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "rules, text",
+    [
+        ({"locked_audit": "enforce"}, "names locked_audit, and guard has no such rule"),
+        ({"guard.locked_audit": "Enforce"}, "sets guard.locked_audit to 'Enforce'"),
+        ({"library_confirm": "enforce"}, "sets library_confirm to enforce"),
+        ("enforce", "GUARD_RULES must be"),
+    ],
+)
+def test_a_switch_that_cannot_work_is_named(settings, rules, text):
+    settings.GUARD_RULES = rules
+    (problem,) = problems()
+    assert problem.startswith("guard.E008") and text in problem
+
+
+def test_every_rule_has_a_switch():
+    values = settings_in_a_new_process(["GUARD_RULES"])["GUARD_RULES"]
+    assert values == dict.fromkeys(modes.RULES, "report")
 
 
 def test_a_part_that_crashes_is_a_problem_too(monkeypatch):

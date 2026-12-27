@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { escapeHtml } from '#lib/utils/helpers.js';
 	import { onMount } from 'svelte';
-	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { mountThemeAwareChart, isCompactViewport } from '#lib/utils/echartsTheme.js';
+	import { legendHeight, onNewSize, ringRoom, wholePercent } from '#lib/fork/screens/chartRoom.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	interface Props {
 		name: string;
@@ -55,6 +56,27 @@
 			if (!active) return;
 			const el = document.getElementById(chart_id);
 			if (!el) return;
+			// Between the title and the rows of the legend. On a phone echartsTheme.ts does that.
+			const ring = () => {
+				if (isCompactViewport() || !el.clientWidth || !el.clientHeight)
+					return {
+						radius: showPercentage ? ['30%', '55%'] : ['40%', '70%'],
+						center: showLegend ? ['50%', '45%'] : ['50%', '50%']
+					};
+				const below = showLegend && orientation === 'horizontal';
+				const names = values.filter((item) => item.value > 0).map((item) => item.name);
+				return ringRoom({
+					width: el.clientWidth,
+					height: el.clientHeight,
+					outer: showPercentage ? 0.55 : 0.7,
+					inner: showPercentage ? 0.3 : 0.4,
+					titled: Boolean(title),
+					legend: below ? legendHeight(names, el.clientWidth) : 0,
+					labels: showPercentage,
+					// A vertical legend stands beside the ring.
+					middle: showLegend && !below ? 0.45 : undefined
+				});
+			};
 			dispose = mountThemeAwareChart(
 				echarts,
 				el,
@@ -98,8 +120,7 @@
 							{
 								name: s_label,
 								type: 'pie',
-								radius: showPercentage ? ['30%', '55%'] : ['40%', '70%'],
-								center: showLegend ? ['50%', '45%'] : ['50%', '50%'],
+								...ring(),
 								avoidLabelOverlap: true,
 								itemStyle: {
 									borderRadius: 10,
@@ -112,7 +133,8 @@
 									? {
 											show: true,
 											position: 'outside',
-											formatter: '{d}%',
+											formatter: (params: any) => wholePercent(params.percent),
+											bleedMargin: 2,
 											fontSize: 10,
 											fontWeight: 'bold',
 											distanceToLabelLine: 2
@@ -166,6 +188,7 @@
 				},
 				{
 					onChart: (chart) => {
+						if (!isCompactViewport()) onNewSize(chart, () => ({ series: [ring()] }));
 						if (onItemClick)
 							chart.on('click', (params: { data: unknown; dataIndex: number }) =>
 								onItemClick(params.data, params.dataIndex)

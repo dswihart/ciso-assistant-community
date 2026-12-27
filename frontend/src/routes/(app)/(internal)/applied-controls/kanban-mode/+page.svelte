@@ -256,7 +256,7 @@
 	// Effort display helper
 	function getEffortDisplay(effort: string | null): string {
 		if (!effort) return '--';
-		return effort;
+		return safeTranslate(effort);
 	}
 
 	// Impact display helper
@@ -450,7 +450,7 @@
 	}
 </script>
 
-<div class="flex flex-col h-full min-h-screen bg-surface-100-900 p-4">
+<div class="flex flex-col h-full max-lg:min-h-screen bg-surface-100-900 p-4">
 	<!-- Header -->
 	<div class="flex justify-between items-center mb-4 max-lg:flex-wrap max-lg:gap-2">
 		<a
@@ -481,7 +481,11 @@
 	</div>
 
 	<!-- Kanban Board -->
-	<div class="flex-1 overflow-auto mobile-scroll-fade max-lg:snap-x max-lg:snap-proximity">
+	<!-- fork: from lg up the box scrolls in both directions, so the names of the columns stay. -->
+	<div
+		class="flex-1 lg:max-h-[max(24rem,calc(100dvh-17rem))] print:max-h-none overflow-auto mobile-scroll-fade max-lg:snap-x max-lg:snap-proximity"
+		data-testid="kanban-box"
+	>
 		<div class="min-w-max">
 			<!-- Column Headers -->
 			<div class="flex sticky top-0 z-10 bg-surface-100-900 pb-2">
@@ -571,7 +575,10 @@
 									ondragleave={(e) => handleDragLeave(e, column.id, folder.id)}
 									ondrop={(e) => handleDrop(e, column.id)}
 									role="region"
-									aria-label="{column.label} column for {folder.str || folder.name}"
+									aria-label={m.forkKanbanColumn({
+										column: column.label,
+										name: folder.str || folder.name
+									})}
 								>
 									<div
 										class="min-h-24 rounded-lg p-2 transition-all {column.color} {dragOverStatus ===
@@ -637,7 +644,7 @@
 																	{#if control.ref_id}<span
 																			class="font-mono text-surface-400-600 mr-1"
 																			>{control.ref_id}</span
-																		>{/if}{control.name || 'Unnamed Control'}
+																		>{/if}{control.name || m.forkUnnamedControl()}
 																</a>
 																{#if overdue}
 																	<i
@@ -698,7 +705,7 @@
 																		class="font-medium text-sm text-surface-900-100 hover:text-primary-600 line-clamp-2 block"
 																		title={control.name}
 																	>
-																		{control.name || 'Unnamed Control'}
+																		{control.name || m.forkUnnamedControl()}
 																	</a>
 																</div>
 																{#if control.priority}
@@ -763,14 +770,14 @@
 																			<span
 																				class="px-1.5 py-0.5 bg-surface-100-900 text-surface-600-400 rounded text-[10px]"
 																			>
-																				{control.csf_function}
+																				{safeTranslate(control.csf_function)}
 																			</span>
 																		{/if}
 																		{#if control.category}
 																			<span
 																				class="px-1.5 py-0.5 bg-surface-100-900 text-surface-600-400 rounded text-[10px]"
 																			>
-																				{control.category}
+																				{safeTranslate(control.category)}
 																			</span>
 																		{/if}
 																	</div>

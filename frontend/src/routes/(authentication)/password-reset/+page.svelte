@@ -15,21 +15,25 @@
 	let { data }: Props = $props();
 </script>
 
-<div class="flex mx-auto justify-center items-center h-screen w-screen bg-surface-200-800">
-	<div class="absolute top-5 left-5">
+<svelte:head><title>CISO Assistant | {m.forgtPassword()}</title></svelte:head>
+
+<main
+	class="flex max-lg:flex-col mx-auto justify-center items-center min-h-dvh w-full bg-surface-200-800"
+>
+	<div class="absolute max-lg:static top-5 left-5 max-lg:p-4 max-lg:self-start">
 		<div class="flex flex-row w-full space-x-4 pb-3">
 			<Logo />
 		</div>
 	</div>
-	<div class="flex items-center justify-center p-10 space-x-4 w-full">
+	<div class="flex items-center justify-center p-10 max-lg:p-4 max-lg:grow space-x-4 w-full">
 		<div class="lg:w-1/4 p-6 shadow-lg rounded-lg bg-surface-50-950">
 			<div id="password_reset" class="flex flex-col items-center space-y-4">
 				<div class="bg-primary-300 px-6 py-5 rounded-full text-3xl">
 					<i class="fa-solid fa-lock"></i>
 				</div>
-				<h3 class="font-bold leading-tight tracking-tight text-surface-950-50 md:text-2xl">
+				<h1 class="font-bold leading-tight tracking-tight text-surface-950-50 md:text-2xl">
 					{m.forgtPassword()}
-				</h3>
+				</h1>
 				<p class="text-center text-surface-600-400 text-sm">
 					{m.enterYourEmail()}.
 				</p>
@@ -42,7 +46,7 @@
 						validators={zod(emailSchema)}
 					>
 						{#snippet children({ form })}
-							<TextField type="email" {form} field="email" label={m.email()} />
+							<TextField type="email" autocomplete="email" {form} field="email" label={m.email()} />
 							<p class="pt-3">
 								<button
 									class="btn preset-filled-primary-500 font-semibold w-full"
@@ -63,4 +67,4 @@
 			</div>
 		</div>
 	</div>
-</div>
+</main>

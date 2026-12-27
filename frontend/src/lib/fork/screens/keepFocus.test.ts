@@ -68,11 +68,78 @@ describe('keepFocus', () => {
 		expect($('page').contains(document.activeElement)).toBe(true);
 	});
 
+	it('goes to the surroundings of the opener when that is disabled now', () => {
+		const opener = $('opener') as HTMLButtonElement;
+		opener.disabled = true;
+		close();
+		expect(document.activeElement).toBe(opener.parentElement);
+	});
+
 	it('confirms nothing by accident: without a field the dialog itself has the focus', () => {
 		close();
 		$('name').remove();
 		$('opener').focus();
 		close = keepFocus($('dialog'));
 		expect(document.activeElement).toBe($('dialog'));
+	});
+
+	describe('gives the focus back when it was gone from the page at the start', () => {
+		const start = (how: () => void) => {
+			close();
+			$('next').focus();
+			how();
+			close = keepFocus($('dialog'));
+			close();
+		};
+		const press = (id: string) =>
+			$(id).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+
+		it('the content of the dialog has taken it', () => {
+			$('dialog').className = 'modal-backdrop';
+			start(() => $('name').focus());
+			expect(document.activeElement).toBe($('next'));
+		});
+
+		it('the button is disabled while the dialog loads', () => {
+			const button = $('next') as HTMLButtonElement;
+			close();
+			button.focus();
+			// jsdom keeps the focus on a disabled button, a browser does not.
+			button.blur();
+			button.disabled = true;
+			close = keepFocus($('dialog'));
+			button.disabled = false;
+			close();
+			expect(document.activeElement).toBe(button);
+		});
+
+		it('the menu with the button has closed: to the button that opens the menu', () => {
+			close();
+			$('page').insertAdjacentHTML(
+				'beforeend',
+				'<div><button id="menu">Change</button><div id="list"><button id="entry">Status</button></div></div>'
+			);
+			start(() => {
+				$('entry').focus();
+				$('list').remove();
+			});
+			expect(document.activeElement).toBe($('menu'));
+		});
+
+		it('but not to an older place after a click that moved no focus', () => {
+			start(() => {
+				$('next').blur();
+				press('page');
+			});
+			expect(document.activeElement).not.toBe($('next'));
+		});
+
+		it('also after a second click on the button that has the focus already', () => {
+			start(() => {
+				press('next');
+				$('next').blur();
+			});
+			expect(document.activeElement).toBe($('next'));
+		});
 	});
 });

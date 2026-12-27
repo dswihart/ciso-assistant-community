@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { getRequirementTitle } from '#lib/utils/helpers.js';
 	import { getOptions } from '#lib/utils/crud.js';
 	import MarkdownRenderer from '#lib/components/MarkdownRenderer.svelte';
@@ -96,7 +97,8 @@
 				}
 			}}
 		>
-			<i class="text-xs fa-solid fa-info-circle"></i> Learn more
+			<i class="text-xs fa-solid fa-info-circle"></i>
+			{m.forkLearnMore()}
 		</div>
 		<div
 			class="card p-2 preset-tonal-primary border border-primary-500 text-sm flex flex-row cursor-auto {classesShowInfo(
@@ -106,7 +108,7 @@
 			<div class="flex-1">
 				<p class="font-medium">
 					<i class="fa-solid fa-gears"></i>
-					Suggested reference controls
+					{m.suggestedReferenceControls()}
 				</p>
 				{#if reference_controls.length === 0}
 					<p>--</p>
@@ -123,7 +125,7 @@
 			<div class="flex-1">
 				<p class="font-medium">
 					<i class="fa-solid fa-gears"></i>
-					Threats covered
+					{m.threatsCovered()}
 				</p>
 				{#if threats.length === 0}
 					<p>--</p>

@@ -2,6 +2,7 @@ import { handleErrorResponse, normalizeServiceAccountAuthorization } from '#lib/
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { getModelInfo } from '#lib/utils/crud.js';
 import { getSecureRedirect } from '#lib/utils/helpers.js';
+import { recordPage } from '#lib/fork/screens/recordPage.js';
 import { safeTranslate } from '#lib/utils/i18n.js';
 import { modelSchema } from '#lib/utils/schemas.js';
 import { m } from '#paraglide/messages.js';
@@ -90,7 +91,8 @@ export const actions: Actions = {
 			event
 		);
 
-		const next = getSecureRedirect(event.url.searchParams.get('next'));
+		const next =
+			getSecureRedirect(event.url.searchParams.get('next')) || recordPage(event.url.pathname);
 		if (next) redirect(302, next);
 
 		return message(form, { object: writtenObject });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { flowWords } from '#lib/fork/screens/flowWords.js'; // fork
 	import { m } from '#paraglide/messages.js';
 	import { refreshAll, goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -1979,7 +1980,8 @@
 				aria-label={m.exportWorkflowYaml()}
 				data-testid="export-workflow-yaml"
 			>
-				<i class="fa-solid fa-download"></i> Export
+				<i class="fa-solid fa-download"></i>
+				{m.exportButton()}
 			</a>
 			{#if !readonly && status === 'draft' && hasPublishedFallback}
 				<button
@@ -2071,6 +2073,7 @@
 					oninit={handleFlowInit}
 					snapGrid={[10, 10]}
 					minZoom={0.2}
+					ariaLabelConfig={flowWords()}
 					proOptions={{ hideAttribution: true }}
 					defaultEdgeOptions={{ markerEnd: EDGE_MARKER, style: EDGE_STYLE }}
 				>

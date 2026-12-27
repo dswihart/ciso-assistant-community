@@ -116,6 +116,7 @@
 	import { m } from '#paraglide/messages.js';
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
 	import { getSecureRedirect } from '#lib/utils/helpers.js';
+	import { recordPage } from '#lib/fork/screens/recordPage.js';
 	import { createModalCache } from '#lib/utils/stores.js';
 	import FilteringLabelForm from './ModelForm/FilteringLabelForm.svelte';
 	import OperationalScenarioForm from './ModelForm/OperationalScenarioForm.svelte';
@@ -235,7 +236,7 @@
 		if (browser) {
 			var currentUrl = window.location.href;
 			var url = new URL(currentUrl);
-			var nextValue = getSecureRedirect(url.searchParams.get('next'));
+			var nextValue = getSecureRedirect(url.searchParams.get('next')) || recordPage(url.pathname);
 			if (nextValue) goto(nextValue);
 		}
 	}
@@ -1203,8 +1204,9 @@
 				{...rest}
 			/>
 		{/if}
+		<!-- fork: not pinned below xl, there it lay over the fields. -->
 		<div
-			class="flex flex-row justify-between space-x-4 sticky bottom-0 backdrop-blur-sm pt-4 pb-2 border-t border-surface-200-800"
+			class="flex flex-row justify-between space-x-4 sticky bottom-0 max-xl:static backdrop-blur-sm pt-4 pb-2 border-t border-surface-200-800"
 		>
 			{#if closeModal}
 				<button

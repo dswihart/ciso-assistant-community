@@ -69,7 +69,20 @@
 		return url.toString();
 	}
 
+	// fork: a second tap would cancel the first request and start again. After Back the page can come
+	// out of the browser's memory as it was left, and if the provider does not answer it just stays.
+	let leaving = $state(false);
+	let leavingTimer: ReturnType<typeof setTimeout>;
+
+	function stay(): void {
+		clearTimeout(leavingTimer);
+		leaving = false;
+	}
+
 	function triggerSSO(): void {
+		if (leaving) return;
+		leaving = true;
+		leavingTimer = setTimeout(stay, 10_000);
 		redirectToProvider(
 			data.SSOInfo.sp_entity_id,
 			getSSOCallbackURL(data.SSOInfo.callback_url),
@@ -86,6 +99,8 @@
 	});
 </script>
 
+<svelte:window onpageshow={(event) => event.persisted && stay()} />
+
 <div
 	class="flex flex-col w-7/8 lg:w-3/4 p-10 rounded-lg shadow-lg bg-surface-50-950 bg-opacity-[.90]"
 >
@@ -99,11 +114,11 @@
 			<div class="bg-primary-300 px-6 py-5 rounded-full text-3xl">
 				<i class="fa-solid fa-right-to-bracket"></i>
 			</div>
-			<h3
-				class="font-bold leading-tight tracking-tight md:text-2xl bg-linear-to-r from-pink-500 to-violet-600 bg-clip-text text-transparent"
+			<h1
+				class="font-bold leading-tight tracking-tight md:text-2xl bg-linear-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent"
 			>
 				{m.logIntoYourAccount()}
-			</h3>
+			</h1>
 			<p class="text-center text-surface-600-400 text-sm">
 				{m.youNeedToLogIn()}
 			</p>
@@ -117,8 +132,20 @@
 					action="?/login&next={encodeURIComponent(page.url.searchParams.get('next') || '/')}"
 				>
 					{#snippet children({ form })}
-						<TextField type="email" {form} field="username" label={m.email()} />
-						<TextField type="password" {form} field="password" label={m.password()} />
+						<TextField
+							type="email"
+							{form}
+							field="username"
+							autocomplete="username"
+							label={m.email()}
+						/>
+						<TextField
+							type="password"
+							{form}
+							field="password"
+							autocomplete="current-password"
+							label={m.password()}
+						/>
 						<div class="flex flex-row justify-end">
 							<a
 								href="/password-reset"
@@ -144,8 +171,15 @@
 					<span class="flex items-center text-surface-600-400 text-sm">{m.or()}</span>
 					<hr class="w-64 items-center bg-surface-200-800 border-0" />
 				</div>
-				<button class="btn preset-tonal-primary font-semibold w-full" onclick={triggerSSO}>
-					<i class="fa-solid fa-key mr-2"></i>{m.loginSSO()}
+				<p class="sr-only" role="status">{leaving ? `${m.loading()}…` : ''}</p>
+				<button
+					class="btn preset-tonal-primary font-semibold w-full max-lg:min-h-11"
+					aria-disabled={leaving}
+					onclick={triggerSSO}
+				>
+					<i class="fa-solid {leaving ? 'fa-circle-notch fa-spin' : 'fa-key'} mr-2"></i>{leaving
+						? `${m.loading()}…`
+						: m.loginSSO()}
 				</button>
 			{/if}
 		{/if}

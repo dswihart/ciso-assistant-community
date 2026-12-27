@@ -100,26 +100,26 @@
 	<!-- Header -->
 	<div class="flex items-center justify-between">
 		<div>
-			<h1 class="text-3xl font-bold text-surface-950-50">DORA Register of Information</h1>
-			<p class="mt-2 text-surface-600-400">Validation check before generating the report</p>
+			<h1 class="text-3xl font-bold text-surface-950-50">{m.doraRegisterOfInformation()}</h1>
+			<p class="mt-2 text-surface-600-400">{m.forkDoraIntro()}</p>
 		</div>
 		<a href="/reports" class="text-blue-600 hover:text-blue-800 flex items-center gap-2">
 			<i class="fa-solid fa-arrow-left"></i>
-			Back to Reports
+			{m.forkDoraBack()}
 		</a>
 	</div>
 
 	<!-- Summary Card -->
 	<div class="bg-surface-50-950 rounded-xl shadow-sm border border-surface-200-800 p-6">
-		<h2 class="text-xl font-semibold text-surface-950-50 mb-4">Validation Summary</h2>
-		<div class="grid grid-cols-4 gap-4">
+		<h2 class="text-xl font-semibold text-surface-950-50 mb-4">{m.forkDoraSummary()}</h2>
+		<div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
 			<div
 				class="text-center p-4 rounded-lg bg-surface-50-950 border border-red-300 dark:border-red-800"
 			>
 				<div class="text-3xl font-bold text-red-600 dark:text-red-400">
 					{lintResults.summary.errors}
 				</div>
-				<div class="text-sm text-red-600 dark:text-red-400 mt-1">Errors</div>
+				<div class="text-sm text-red-600 dark:text-red-400 mt-1">{m.errors()}</div>
 			</div>
 			<div
 				class="text-center p-4 rounded-lg bg-surface-50-950 border border-yellow-300 dark:border-yellow-800"
@@ -127,7 +127,7 @@
 				<div class="text-3xl font-bold text-yellow-600 dark:text-yellow-400">
 					{lintResults.summary.warnings}
 				</div>
-				<div class="text-sm text-yellow-600 dark:text-yellow-400 mt-1">Warnings</div>
+				<div class="text-sm text-yellow-600 dark:text-yellow-400 mt-1">{m.warnings()}</div>
 			</div>
 			<div
 				class="text-center p-4 rounded-lg bg-surface-50-950 border border-blue-300 dark:border-blue-800"
@@ -135,7 +135,7 @@
 				<div class="text-3xl font-bold text-blue-600 dark:text-blue-400">
 					{lintResults.summary.info}
 				</div>
-				<div class="text-sm text-blue-600 dark:text-blue-400 mt-1">Info</div>
+				<div class="text-sm text-blue-600 dark:text-blue-400 mt-1">{m.forkDoraInfo()}</div>
 			</div>
 			<div
 				class="text-center p-4 rounded-lg bg-surface-50-950 border border-green-300 dark:border-green-800"
@@ -143,19 +143,19 @@
 				<div class="text-3xl font-bold text-green-600 dark:text-green-400">
 					{lintResults.summary.ok}
 				</div>
-				<div class="text-sm text-green-600 dark:text-green-400 mt-1">Passed</div>
+				<div class="text-sm text-green-600 dark:text-green-400 mt-1">{m.forkDoraPassed()}</div>
 			</div>
 		</div>
 	</div>
 
 	<!-- Validation Results -->
 	<div class="bg-surface-50-950 rounded-xl shadow-sm border border-surface-200-800 p-6">
-		<h2 class="text-xl font-semibold text-surface-950-50 mb-4">Validation Details</h2>
+		<h2 class="text-xl font-semibold text-surface-950-50 mb-4">{m.forkDoraDetails()}</h2>
 
 		<div class="space-y-3">
 			{#if errors.length > 0}
 				<div class="space-y-2">
-					<h3 class="text-sm font-semibold text-red-600 uppercase tracking-wide">Errors</h3>
+					<h3 class="text-sm font-semibold text-red-600 uppercase tracking-wide">{m.errors()}</h3>
 					{#each errors as result}
 						{@const editUrl = getEditUrl(result)}
 						<div
@@ -168,7 +168,9 @@
 								<div class="font-medium text-sm">{result.category}</div>
 								<div class="text-sm mt-1">{result.message}</div>
 								{#if result.field}
-									<div class="text-xs mt-1 opacity-75">Field: {result.field}</div>
+									<div class="text-xs mt-1 opacity-75">
+										{m.forkDoraField({ name: result.field })}
+									</div>
 								{/if}
 							</div>
 							{#if editUrl}
@@ -177,7 +179,7 @@
 									class="flex-shrink-0 px-3 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 bg-surface-100-900 hover:bg-surface-200-800 rounded-md transition-colors flex items-center gap-2"
 								>
 									<i class="fa-solid fa-pencil"></i>
-									Fix
+									{m.forkDoraFix()}
 								</a>
 							{/if}
 						</div>
@@ -187,7 +189,9 @@
 
 			{#if warnings.length > 0}
 				<div class="space-y-2">
-					<h3 class="text-sm font-semibold text-yellow-600 uppercase tracking-wide">Warnings</h3>
+					<h3 class="text-sm font-semibold text-yellow-600 uppercase tracking-wide">
+						{m.warnings()}
+					</h3>
 					{#each warnings as result}
 						{@const editUrl = getEditUrl(result)}
 						<div
@@ -200,7 +204,9 @@
 								<div class="font-medium text-sm">{result.category}</div>
 								<div class="text-sm mt-1">{result.message}</div>
 								{#if result.field}
-									<div class="text-xs mt-1 opacity-75">Field: {result.field}</div>
+									<div class="text-xs mt-1 opacity-75">
+										{m.forkDoraField({ name: result.field })}
+									</div>
 								{/if}
 							</div>
 							{#if editUrl}
@@ -209,7 +215,7 @@
 									class="flex-shrink-0 px-3 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 bg-surface-100-900 hover:bg-surface-200-800 rounded-md transition-colors flex items-center gap-2"
 								>
 									<i class="fa-solid fa-pencil"></i>
-									Review
+									{m.review()}
 								</a>
 							{/if}
 						</div>
@@ -219,7 +225,9 @@
 
 			{#if infos.length > 0}
 				<div class="space-y-2">
-					<h3 class="text-sm font-semibold text-blue-600 uppercase tracking-wide">Info</h3>
+					<h3 class="text-sm font-semibold text-blue-600 uppercase tracking-wide">
+						{m.forkDoraInfo()}
+					</h3>
 					{#each infos as result}
 						{@const editUrl = getEditUrl(result)}
 						<div
@@ -232,7 +240,9 @@
 								<div class="font-medium text-sm">{result.category}</div>
 								<div class="text-sm mt-1">{result.message}</div>
 								{#if result.field}
-									<div class="text-xs mt-1 opacity-75">Field: {result.field}</div>
+									<div class="text-xs mt-1 opacity-75">
+										{m.forkDoraField({ name: result.field })}
+									</div>
 								{/if}
 							</div>
 							{#if editUrl}
@@ -241,7 +251,7 @@
 									class="flex-shrink-0 px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors flex items-center gap-2"
 								>
 									<i class="fa-solid fa-eye"></i>
-									View
+									{m.view()}
 								</a>
 							{/if}
 						</div>
@@ -252,7 +262,7 @@
 			{#if oks.length > 0}
 				<div class="space-y-2">
 					<h3 class="text-sm font-semibold text-green-600 uppercase tracking-wide">
-						Passed Checks
+						{m.forkDoraPassedChecks()}
 					</h3>
 					{#each oks as result}
 						{@const editUrl = getEditUrl(result)}
@@ -266,7 +276,9 @@
 								<div class="font-medium text-sm">{result.category}</div>
 								<div class="text-sm mt-1">{result.message}</div>
 								{#if result.field}
-									<div class="text-xs mt-1 opacity-75">Field: {result.field}</div>
+									<div class="text-xs mt-1 opacity-75">
+										{m.forkDoraField({ name: result.field })}
+									</div>
 								{/if}
 							</div>
 							{#if editUrl}
@@ -275,7 +287,7 @@
 									class="flex-shrink-0 px-3 py-1.5 text-xs font-medium text-surface-600-400 hover:text-surface-950-50 bg-surface-50-950 hover:bg-surface-100-900 rounded-md transition-colors flex items-center gap-2"
 								>
 									<i class="fa-solid fa-eye"></i>
-									View
+									{m.view()}
 								</a>
 							{/if}
 						</div>
@@ -288,12 +300,12 @@
 	<!-- Export Options -->
 	{#if availableIdentifiers.length > 0}
 		<div class="bg-surface-50-950 rounded-xl shadow-sm border border-surface-200-800 p-6">
-			<h2 class="text-xl font-semibold text-surface-900-100 mb-4">Export Options</h2>
+			<h2 class="text-xl font-semibold text-surface-900-100 mb-4">{m.forkDoraOptions()}</h2>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 				<!-- Identifier selector -->
 				<div>
 					<label for="identifier-type" class="block text-sm font-medium text-surface-700-300 mb-2">
-						Entity Identifier
+						{m.forkDoraEntity()}
 					</label>
 					<select
 						id="identifier-type"
@@ -307,14 +319,14 @@
 						{/each}
 					</select>
 					<p class="mt-1 text-xs text-surface-600-400">
-						Used for ZIP file naming and entity identification in the report.
+						{m.forkDoraEntityHelp()}
 					</p>
 				</div>
 
 				<!-- Level selector -->
 				<div>
 					<label class="block text-sm font-medium text-surface-700-300 mb-2">
-						Reporting Level
+						{m.forkDoraLevel()}
 					</label>
 					<div class="flex gap-4">
 						<label class="flex items-center gap-2 cursor-pointer">
@@ -325,7 +337,7 @@
 								bind:group={selectedLevel}
 								class="h-4 w-4 text-blue-600 border-surface-300-700 focus:ring-blue-500"
 							/>
-							<span class="text-sm text-surface-700-300">Individual (IND)</span>
+							<span class="text-sm text-surface-700-300">{m.forkDoraIndividual()}</span>
 						</label>
 						<label class="flex items-center gap-2 cursor-pointer">
 							<input
@@ -335,18 +347,18 @@
 								bind:group={selectedLevel}
 								class="h-4 w-4 text-blue-600 border-surface-300-700 focus:ring-blue-500"
 							/>
-							<span class="text-sm text-surface-700-300">Consolidated (CON)</span>
+							<span class="text-sm text-surface-700-300">{m.forkDoraConsolidated()}</span>
 						</label>
 					</div>
 					<p class="mt-1 text-xs text-surface-600-400">
-						Individual or consolidated reporting scope.
+						{m.forkDoraLevelHelp()}
 					</p>
 				</div>
 
 				<!-- Naming Convention selector -->
 				<div>
 					<label class="block text-sm font-medium text-surface-700-300 mb-2">
-						Naming Convention
+						{m.forkDoraNaming()}
 					</label>
 					<div class="flex gap-4">
 						<label class="flex items-center gap-2 cursor-pointer">
@@ -357,7 +369,7 @@
 								bind:group={selectedNamingConvention}
 								class="h-4 w-4 text-blue-600 border-surface-300-700 focus:ring-blue-500"
 							/>
-							<span class="text-sm text-surface-700-300">NBB format</span>
+							<span class="text-sm text-surface-700-300">{m.forkDoraNbb()}</span>
 						</label>
 						<label class="flex items-center gap-2 cursor-pointer">
 							<input
@@ -367,11 +379,11 @@
 								bind:group={selectedNamingConvention}
 								class="h-4 w-4 text-blue-600 border-surface-300-700 focus:ring-blue-500"
 							/>
-							<span class="text-sm text-surface-700-300">EBA standard</span>
+							<span class="text-sm text-surface-700-300">{m.forkDoraEba()}</span>
 						</label>
 					</div>
 					<p class="mt-1 text-xs text-surface-600-400">
-						ZIP file naming format expected by your competent authority.
+						{m.forkDoraNamingHelp()}
 					</p>
 				</div>
 			</div>
@@ -379,7 +391,7 @@
 			<!-- Filename preview -->
 			{#if filenamePreview}
 				<div class="mt-4 p-3 bg-surface-50-950 rounded-lg border border-surface-200-800">
-					<div class="text-xs font-medium text-surface-600-400 mb-1">Filename preview</div>
+					<div class="text-xs font-medium text-surface-600-400 mb-1">{m.forkDoraPreview()}</div>
 					<code class="text-sm text-surface-800-200 break-all">{filenamePreview}</code>
 				</div>
 			{/if}
@@ -392,10 +404,10 @@
 			<div>
 				{#if canGenerate}
 					<p class="text-sm text-surface-600-400">
-						All validation checks passed. You can now generate the DORA ROI report.
+						{m.forkDoraReady()}
 					</p>
 				{:else}
-					<p class="text-sm text-red-600">Please fix all errors before generating the report.</p>
+					<p class="text-sm text-red-600">{m.forkDoraNotReady()}</p>
 				{/if}
 			</div>
 			<button
@@ -406,7 +418,7 @@
 					: 'bg-surface-300-700 text-surface-600-400 cursor-not-allowed'}"
 			>
 				<i class="fa-solid fa-download mr-2"></i>
-				Generate Report
+				{m.generateReport()}
 			</button>
 		</div>
 	</div>

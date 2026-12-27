@@ -4,6 +4,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import tailwindcss from '@tailwindcss/vite';
+import { textUnits } from './src/lib/fork/screens/textUnits';
 
 export default defineConfig({
 	plugins: [
@@ -20,6 +21,7 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	css: { postcss: { plugins: [textUnits] } },
 	environments: {
 		ssr: {
 			build: {

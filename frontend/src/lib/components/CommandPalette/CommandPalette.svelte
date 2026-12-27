@@ -11,6 +11,7 @@
 	} from '../ChatWidget/chatStore.svelte';
 	import { m } from '#paraglide/messages.js';
 	import Kbd from '#lib/components/utils/Kbd.svelte';
+	import { keepFocus } from '#lib/fork/screens/keepFocus.js'; // fork
 	import { createIntentHref } from '#lib/utils/create-intent.js';
 	import {
 		awaitingArgument,
@@ -23,6 +24,7 @@
 
 	let opened = $state(false);
 	let searchInput: HTMLElement | null = $state(null);
+	let palette: HTMLElement | null = $state(null);
 
 	const featureFlags = $derived(page.data?.featureflags ?? {});
 
@@ -102,10 +104,9 @@
 			selected = 0;
 		}
 	});
+	// fork: starts in the search field, stays in the dialog and gives the focus back.
 	$effect(() => {
-		if (opened) {
-			searchInput?.focus();
-		}
+		if (opened && palette) return keepFocus(palette);
 	});
 
 	export function toggle() {
@@ -173,6 +174,10 @@
 			}
 			scrollToSelected();
 		} else if (e.key === 'Enter') {
+			// fork: the close button has its own Enter. And closing gives the focus back to the button that
+			// opened the palette: the same Enter would press it and open the palette again.
+			if (e.target instanceof HTMLButtonElement && palette?.contains(e.target)) return;
+			e.preventDefault();
 			if (selected < items.length) {
 				execute(items[selected]);
 			} else if (mode === 'search' && searchText.trim()) {
@@ -188,7 +193,8 @@
 {#if opened}
 	<!-- Backdrop -->
 	<div
-		class="fixed inset-0 z-[9999] flex items-start justify-center pt-[15vh] bg-black/50 backdrop-blur-sm"
+		bind:this={palette}
+		class="fixed inset-0 z-[9999] flex items-start justify-center pt-[15vh] max-lg:pt-4 bg-black/50 backdrop-blur-sm"
 		data-testid="command-palette"
 		role="presentation"
 		onclick={(e) => {
@@ -198,34 +204,54 @@
 	>
 		<!-- Palette container -->
 		<div
+			role="dialog"
+			aria-modal="true"
+			aria-label={m.searchPagesAndObjects()}
 			class="w-full max-w-lg mx-4 overflow-hidden rounded-xl bg-surface-50-950 shadow-2xl ring-1 ring-black/10 animate-in"
 		>
 			<!-- Search input -->
 			<div class="flex items-center gap-3 px-4 border-b border-surface-200-800">
 				<i class="fa-solid {MODE_ICONS[mode]} text-surface-400-600 text-sm"></i>
 				<input
-					class="w-full bg-transparent py-3.5 text-sm text-surface-900-100 placeholder-surface-400-600 outline-none border-none ring-0 focus:outline-none focus:border-none focus:ring-0 shadow-none"
+					class="w-full bg-transparent py-3.5 text-sm text-surface-900-100 placeholder-surface-600-400 outline-none border-none ring-0 focus:outline-none focus:border-none focus:ring-0 shadow-none"
 					type="text"
 					bind:value={searchText}
 					bind:this={searchInput}
+					role="combobox"
+					aria-expanded={items.length > 0}
+					aria-autocomplete="list"
+					aria-controls="command-palette-list"
+					aria-activedescendant={items.length > 0 ? `command-palette-${selected}` : undefined}
+					aria-label={m.searchPagesAndObjects()}
 					placeholder={m.searchPagesAndObjects()}
 				/>
 				<button
 					onclick={() => (opened = false)}
-					class="shrink-0 rounded-md border border-surface-200-800 bg-surface-100-900 px-1.5 py-0.5 text-[10px] font-medium text-surface-600-400 hover:bg-surface-200-800 cursor-pointer"
+					aria-label={m.close()}
+					class="shrink-0 max-lg:min-h-11 max-lg:min-w-11 rounded-md border border-surface-200-800 bg-surface-100-900 px-1.5 py-0.5 text-[10px] font-medium text-surface-600-400 hover:bg-surface-200-800 cursor-pointer"
 				>
 					ESC
 				</button>
 			</div>
 
 			<!-- Results -->
-			<div class="max-h-72 overflow-y-auto overscroll-contain">
+			<p class="sr-only" role="status">
+				{items.length > 0 ? m.forkResults({ count: items.length }) : m.commandPaletteNoResults()}
+			</p>
+			<div
+				class="max-h-[min(18rem,60dvh)] max-lg:max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain"
+			>
 				{#if items.length > 0}
-					<div class="px-2 pb-2">
+					<div
+						class="px-2 pb-2"
+						id="command-palette-list"
+						role="listbox"
+						aria-label={m.searchPagesAndObjects()}
+					>
 						{#each items as item, index (`${item.group}:${item.href ?? item.label}`)}
 							{@const startsGroup = index === 0 || items[index - 1].group !== item.group}
 							{#if startsGroup}
-								<div class="px-3 py-2">
+								<div class="px-3 py-2" role="presentation">
 									<span
 										class="text-[11px] font-semibold uppercase tracking-wider text-surface-400-600 px-1"
 										>{GROUP_LABELS[item.group]()}</span
@@ -233,6 +259,10 @@
 								</div>
 							{/if}
 							<button
+								id="command-palette-{index}"
+								role="option"
+								aria-selected={selected === index}
+								tabindex="-1"
 								class="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors cursor-pointer
 									{selected === index
 									? 'bg-violet-50 text-violet-900'
@@ -250,7 +280,7 @@
 											: 'text-surface-400-600'}"
 									></i>
 								{/if}
-								<span class="shrink-0">{item.label}</span>
+								<span class="lg:shrink-0 min-w-0 break-words">{item.label}</span>
 								{#if item === verbCommand && argument.trim()}
 									<span
 										class="min-w-0 flex-1 truncate rounded bg-violet-100 px-1.5 py-0.5 text-[11px] text-violet-700"
@@ -288,7 +318,7 @@
 
 			<!-- Footer -->
 			<div
-				class="flex items-center justify-between border-t border-surface-100-900 bg-surface-100-900/80 px-4 py-2 text-[11px] text-surface-400-600"
+				class="flex max-lg:hidden items-center justify-between border-t border-surface-100-900 bg-surface-100-900/80 px-4 py-2 text-[11px] text-surface-400-600"
 			>
 				<div class="flex items-center gap-3">
 					<span class="flex items-center gap-1">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import type { PageData } from './$types';
 	import { pageTitle } from '#lib/utils/stores.js';
 	import TimelineTable from '#lib/components/BIA/TimelineTable.svelte';
@@ -8,7 +9,7 @@
 	}
 
 	let { data }: Props = $props();
-	pageTitle.set('Visual Analysis');
+	pageTitle.set(m.visualAnalysis());
 </script>
 
 <TimelineTable data={data.data} />

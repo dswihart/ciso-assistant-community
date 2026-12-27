@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unitWord } from '#lib/fork/screens/widgetWords.js'; // fork
 	import { formatMetricNumber } from '#lib/utils/metrics.js';
 	import { sampleMoment } from '#lib/utils/derived-metrics.js';
 	import { escapeHtml } from '#lib/utils/helpers.js';
@@ -29,7 +30,7 @@
 	const isQualitative = $derived(metricDefinition?.category === 'qualitative');
 	const unitName = $derived(metricDefinition?.unit?.name || '');
 	// Display symbol for unit (e.g., '%' instead of 'percentage')
-	const unitSymbol = $derived(unitName === 'percentage' ? '%' : unitName);
+	const unitSymbol = $derived(unitName === 'percentage' ? '%' : unitWord(unitName));
 
 	onMount(() => {
 		let dispose: (() => void) | undefined;

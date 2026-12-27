@@ -1,3 +1,5 @@
+import { TEXT_SIZE_CHANGED } from './textSize.js';
+
 // The header of the Enterprise Edition has no mark. It stands in the pinned box after the sidebar.
 const HEADER = '[data-app-header], .sidebar ~ .sticky';
 
@@ -23,8 +25,11 @@ export function watchPinnedHeader(report: (height: number) => void): () => void 
 	const observer = new ResizeObserver(measure);
 	for (const el of document.querySelectorAll(HEADER)) observer.observe(el);
 	window.addEventListener('resize', measure);
+	// With large text the header is not pinned.
+	window.addEventListener(TEXT_SIZE_CHANGED, measure);
 	return () => {
 		observer.disconnect();
 		window.removeEventListener('resize', measure);
+		window.removeEventListener(TEXT_SIZE_CHANGED, measure);
 	};
 }

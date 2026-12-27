@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
+	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { formFieldProxy, type SuperForm } from 'sveltekit-superforms';
 
 	interface Props {
@@ -37,6 +38,7 @@
 
 	label = label ?? field;
 
+	const inputId = $derived(`form-input-${field.replaceAll('_', '-')}`);
 	const { value, errors, constraints } = formFieldProxy(form, valuePath);
 	$effect(() => {
 		cachedValue = $value;
@@ -53,16 +55,17 @@
 	>
 		{#if label !== undefined}
 			{#if $constraints?.required}
-				<label class="text-sm font-semibold" for={field}
+				<label class="text-sm font-semibold" for={inputId}
 					>{label} <span class="text-red-500">*</span></label
 				>
 			{:else}
-				<label class="text-sm font-semibold" for={field}>{label}</label>
+				<label class="text-sm font-semibold" for={inputId}>{label}</label>
 			{/if}
 		{/if}
 		<div class="control">
 			{#if checkboxComponent === 'checkbox'}
 				<input
+					id={inputId}
 					name={field}
 					type="checkbox"
 					class="checkbox"
@@ -75,6 +78,7 @@
 				/>
 			{:else if checkboxComponent === 'switch'}
 				<Switch
+					ids={{ hiddenInput: inputId }}
 					name={field}
 					class={classes}
 					data-testid="form-input-{field.replaceAll('_', '-')}"
@@ -98,7 +102,7 @@
 	{#if $errors}
 		<div>
 			{#each $errors as error}
-				<p class="text-error-500 text-xs font-medium">{error}</p>
+				<p class="text-error-500 text-xs font-medium">{safeTranslate(error)}</p>
 			{/each}
 		</div>
 	{/if}

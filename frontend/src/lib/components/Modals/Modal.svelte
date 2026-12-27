@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { m } from '#paraglide/messages.js';
 	import {
 		dynamicTransition,
 		type Transition,
@@ -78,9 +79,9 @@
 		zIndex = 'z-999',
 		buttonNeutral = 'preset-tonal-surface border border-surface-500',
 		buttonPositive = 'preset-filled',
-		buttonTextCancel = $bindable('Cancel'),
-		buttonTextConfirm = $bindable('Confirm'),
-		buttonTextSubmit = $bindable('Submit'),
+		buttonTextCancel = $bindable(m.cancel()),
+		buttonTextConfirm = $bindable(m.confirm()),
+		buttonTextSubmit = $bindable(m.submit()),
 		regionBackdrop = '',
 		regionHeader = 'text-2xl font-bold',
 		regionBody = 'max-h-[400px] overflow-y-auto whitespace-pre-line',
@@ -140,12 +141,13 @@
 		if (!modalHeight) return;
 	}
 
-	function onBackdropInteractionBegin(event: SvelteEvent<MouseEvent, HTMLDivElement>): void {
+	// fork: where the finger comes down counts. mousedown follows only after a tap, and the pop-up can
+	// be shorter by then because a list in it has closed.
+	function onBackdropInteractionBegin(event: SvelteEvent<PointerEvent, HTMLDivElement>): void {
 		if (!(event.target instanceof Element)) return;
 		const classList = event.target.classList;
-		if (classList.contains('modal-backdrop') || classList.contains('modal-transition')) {
-			registeredInteractionWithBackdrop = true;
-		}
+		registeredInteractionWithBackdrop =
+			classList.contains('modal-backdrop') || classList.contains('modal-transition');
 	}
 
 	function onBackdropInteractionEnd(event: SvelteEvent<MouseEvent, HTMLDivElement>): void {
@@ -256,7 +258,7 @@
 			bind:this={backdropElement}
 			class="modal-backdrop {classesBackdrop} {backdropOverflow}"
 			data-testid="modal-backdrop"
-			onmousedown={onBackdropInteractionBegin}
+			onpointerdowncapture={onBackdropInteractionBegin}
 			onmouseup={onBackdropInteractionEnd}
 			use:passive={['touchstart', () => bubble('touchstart')]}
 			use:passive={['touchend', () => bubble('touchend')]}
@@ -297,7 +299,7 @@
 									type="button"
 									class="btn-icon btn-icon-sm text-surface-600-400 hover:text-surface-700-300"
 									onclick={onCloseButton}
-									aria-label="Close"
+									aria-label={m.close()}
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"

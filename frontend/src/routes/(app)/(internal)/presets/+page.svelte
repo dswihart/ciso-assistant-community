@@ -189,7 +189,7 @@
 				class="relative overflow-hidden rounded-xl border border-dashed border-surface-300-700 bg-surface-50-950/60 p-10 text-center"
 			>
 				<div class="relative z-10 flex flex-col items-center gap-2">
-					<i class="fa-solid fa-route text-3xl text-gray-300"></i>
+					<i class="fa-solid fa-route text-3xl text-surface-500"></i>
 					<p class="text-sm text-surface-500">{m.noActiveJourneys()}</p>
 				</div>
 			</div>
@@ -364,7 +364,7 @@
 				<div
 					class="flex flex-col items-center justify-center rounded-xl border border-dashed border-surface-300-700 bg-surface-50-950/60 p-10 text-center"
 				>
-					<i class="fa-solid fa-box-open text-3xl text-gray-300 mb-2"></i>
+					<i class="fa-solid fa-box-open text-3xl text-surface-500 mb-2"></i>
 					<p class="text-sm text-surface-500">{m.noPresetsAvailable()}</p>
 				</div>
 			{:else}
@@ -397,7 +397,7 @@
 									{/if}
 								</div>
 								<i
-									class="fa-solid fa-chevron-down text-[10px] text-gray-300 mt-1.5 transition-transform duration-200
+									class="fa-solid fa-chevron-down text-[10px] text-surface-500 mt-1.5 transition-transform duration-200
 									{isExpanded ? 'rotate-180' : ''}"
 								></i>
 							</button>

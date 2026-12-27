@@ -130,7 +130,7 @@
 							{#if !readonly}
 								<button
 									type="button"
-									aria-label="Remove variable"
+									aria-label={m.forkRemoveVariable()}
 									class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-error-500 hover:text-error-600 cursor-pointer text-[10px] transition-opacity shrink-0"
 									onclick={() => onRemoveVariable?.(variable.id)}
 								>
@@ -220,7 +220,7 @@
 					{#if !readonly}
 						<button
 							type="button"
-							aria-label="Remove secret"
+							aria-label={m.forkRemoveSecret()}
 							class="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-error-500 hover:text-error-600 cursor-pointer text-[10px] transition-opacity"
 							onclick={() => onRemoveSecret?.(secret.id)}
 						>

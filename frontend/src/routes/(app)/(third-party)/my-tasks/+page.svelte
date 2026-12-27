@@ -82,7 +82,10 @@
 				<tbody>
 					{#each tasks as task (task.id)}
 						{@const href = taskHref(task)}
-						<tr class="border-b border-surface-100-900" class:opacity-60={!isOpenTask(task)}>
+						<tr
+							class="border-b border-surface-100-900"
+							class:text-surface-600-400={!isOpenTask(task)}
+						>
 							<td class="py-2">
 								{#if href}
 									<a {href} class="font-medium text-primary-500 hover:underline">{task.name}</a>

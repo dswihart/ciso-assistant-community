@@ -14,3 +14,6 @@ pnpm exec playwright test -c playwright.mobile.config.ts
 - Routes: `routes.ts`. Detail ids are resolved at runtime from the list page's first row; no rows means skipped.
 - Re-run a subset without wiping screenshots: `MOBILE_KEEP=1`.
 - Filter: `--project pixel-7`, `-g "list:"`, `-g "detail:"`, `-g "modal:"`, `-g "sidebar"`.
+
+`links.mobile.ts` has assertions and writes data. It runs only with the ids of demo records, on `desktop-1280`:
+`SAVES_REQUIREMENT=<id> SAVES_RISK=<id>`. The audit and the risk assessment must not be locked.

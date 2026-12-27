@@ -529,7 +529,7 @@
 		// fork: typed text without Save would go away with the item.
 		if (saver.texts.size && !confirm(m.forkWorkReplace())) return;
 		currentIndex = index;
-		if ($isBelowLg) tocCollapsed = true;
+		if (narrow) tocCollapsed = true;
 		window.scrollTo({ top: 0 });
 	}
 
@@ -941,7 +941,7 @@
 				return {
 					index,
 					id: item.data.id,
-					title: item.data.name || 'Splash',
+					title: item.data.name || m.builderSplashMode(),
 					result: '__splash__'
 				};
 			}
@@ -984,7 +984,10 @@
 	let tocCollapsed = $state(false);
 	// On a phone the questions come first. The contents open on demand, above them.
 	let tocAsked = $state(false);
-	const tocShown = $derived(!tocCollapsed && (tocAsked || !$isBelowLg));
+	// Larger text on a tablet held sideways leaves as little room as a phone.
+	let rowWidth = $state(0);
+	const narrow = $derived($isBelowLg || (rowWidth > 0 && !fitsBeside(rowWidth)));
+	const tocShown = $derived(!tocCollapsed && (tocAsked || !narrow));
 	let tocFilterResult = $state<string | null>(null);
 	let tocFilterReview = $state<string | null>(null);
 	const resultCounts = $derived(
@@ -1035,12 +1038,16 @@
 	import CommentsPanel from '#lib/components/CommentsPanel/CommentsPanel.svelte';
 	import CommitmentPanel from '#lib/components/CommitmentPanel/CommitmentPanel.svelte';
 	import { onMount, untrack } from 'svelte';
+	import { fitsBeside } from '#lib/fork/screens/beside.js';
 	import { keepFocus } from '#lib/fork/screens/keepFocus.js';
 	import { watchPinnedHeader } from '#lib/fork/screens/pinnedHeader.js';
-	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { isBelowLg, isBelowXl } from '#lib/utils/viewport.js';
 	// Where the sticky header parks, and how tall it is: the ToC column hangs below it.
 	let stickyTop = $state(0);
 	let headerHeight = $state(0);
+	// Below xl the header scrolls away, so the ToC column hangs below the app bar only. Above the
+	// questions it scrolls with the page and needs no room for the header either.
+	const tocTop = $derived(stickyTop + ($isBelowXl || narrow ? 0 : headerHeight));
 
 	onMount(() => {
 		document.addEventListener('keydown', handleKeydown);
@@ -1073,7 +1080,7 @@
 	>
 		<!-- Header, as in table-mode: navigation and actions above, ToC and progress below. -->
 		<div
-			class="sticky max-lg:static z-20 -mx-6 max-lg:-mx-3 max-lg:px-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 py-2.5 lg:backdrop-blur"
+			class="sticky max-xl:static z-20 -mx-6 max-lg:-mx-3 max-lg:px-3 flex flex-col gap-2 border-b border-surface-200-800 bg-surface-50-950/80 px-6 py-2.5 lg:backdrop-blur"
 			style="top: {stickyTop}px"
 			bind:clientHeight={headerHeight}
 		>
@@ -1314,15 +1321,19 @@
 				</p>
 			</div>
 		{/if}
-		<div class="flex flex-row items-start gap-4 max-lg:flex-col max-lg:items-stretch">
+		<div
+			class="flex gap-4 max-lg:flex-col max-lg:items-stretch {narrow
+				? 'flex-col items-stretch'
+				: 'flex-row items-start'}"
+			bind:clientWidth={rowWidth}
+		>
 			{#if tocShown}
 				<!-- Table of contents column (child of the card, toggled from the header) -->
 				<div
-					class="w-72 flex-shrink-0 self-start sticky overflow-y-auto border-r border-surface-200-800 pr-2 max-lg:static max-lg:w-full max-lg:border-r-0 max-lg:border-b {tocAsked
-						? ''
-						: 'max-lg:hidden'}"
-					style="top: {stickyTop + headerHeight}px; max-height: calc(100vh - {stickyTop +
-						headerHeight}px - 1rem)"
+					class="flex-shrink-0 self-start overflow-y-auto border-surface-200-800 pr-2 max-lg:static max-lg:w-full max-lg:border-r-0 max-lg:border-b {narrow
+						? 'w-full border-b'
+						: 'w-72 sticky border-r'} {tocAsked ? '' : 'max-lg:hidden'}"
+					style="top: {tocTop}px; max-height: calc(100vh - {tocTop}px - 1rem)"
 				>
 					<div class="px-2 py-2 flex flex-wrap gap-1 border-b border-surface-200-800">
 						{#each resultCounts as opt}
@@ -2181,7 +2192,7 @@
 						>
 							<i class="fa-solid fa-clipboard-check text-2xl text-surface-300-700"></i>
 						</div>
-						<p class="text-surface-400-600">{m.noAuditAssignments()}</p>
+						<p class="text-surface-400-600">{m.forkAssignmentEmpty()}</p>
 					</div>
 				{/if}
 			</div>

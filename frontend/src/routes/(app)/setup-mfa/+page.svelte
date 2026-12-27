@@ -85,7 +85,7 @@
 			});
 
 			const formData = new FormData();
-			formData.set('name', webAuthnName || 'Security Key');
+			formData.set('name', webAuthnName || m.forkSecurityKey());
 			formData.set('credential', JSON.stringify(credential));
 
 			const response = await fetch('?/registerWebAuthn', {
@@ -236,7 +236,7 @@
 				class={field}
 				type="text"
 				bind:value={webAuthnName}
-				placeholder="Security Key"
+				placeholder={m.forkSecurityKey()}
 				maxlength="100"
 			/>
 		</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { flowWords } from '#lib/fork/screens/flowWords.js'; // fork
 	import { m } from '#paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { setContext, tick, untrack } from 'svelte';
@@ -737,6 +738,7 @@
 				onmoveend={saveViewport}
 				snapGrid={[10, 10]}
 				minZoom={0.3}
+				ariaLabelConfig={flowWords()}
 				proOptions={{ hideAttribution: true }}
 				defaultEdgeOptions={{
 					type: 'logic',
@@ -771,7 +773,7 @@
 						<div class="flex items-start gap-2">
 							<button
 								type="button"
-								aria-label="Toggle help"
+								aria-label={m.forkToggleHelp()}
 								class="nopan nodrag w-6 h-6 rounded-full preset-tonal flex items-center justify-center cursor-pointer hover:brightness-90 transition-colors"
 								onclick={() => (showHelp = !showHelp)}
 							>

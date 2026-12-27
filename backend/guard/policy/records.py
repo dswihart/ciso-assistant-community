@@ -54,6 +54,12 @@ _catalogue_changes: ContextVar[bool] = ContextVar(
 class Refused(ValidationError):
     """A rule of this file said no. The text is one that a person can act on."""
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # A save hands on nothing but the first argument. As a bare text it would become a list,
+        # and the pages can only show an answer that says where the text belongs.
+        self.args = ({"non_field_errors": self.messages}, *self.args[1:])
+
 
 def refuse(code: str, text: str) -> None:
     if settings.GUARD_REPORT_ONLY:

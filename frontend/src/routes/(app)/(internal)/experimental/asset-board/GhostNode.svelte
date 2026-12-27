@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { Handle, Position } from '@xyflow/svelte';
 	import { getContext } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -38,9 +39,9 @@
 	{#if data.hidden}
 		<div class="flex items-center gap-2 text-surface-500">
 			<i class="fa-solid fa-lock text-[11px]"></i>
-			<div class="text-[12px] font-semibold leading-tight">Hidden asset</div>
+			<div class="text-[12px] font-semibold leading-tight">{m.forkHiddenAsset()}</div>
 		</div>
-		<div class="text-[10px] text-surface-500 mt-1">In a domain you cannot view</div>
+		<div class="text-[10px] text-surface-500 mt-1">{m.forkHiddenAssetWhere()}</div>
 	{:else}
 		<div class="flex items-center gap-1.5 min-w-0">
 			<span
@@ -64,8 +65,8 @@
 			<a
 				href="?folder={data.folderId}"
 				data-sveltekit-reload
-				aria-label="Open its domain board"
-				title="Open {data.folderName} board"
+				aria-label={m.forkOpenItsBoard()}
+				title={m.forkOpenNamedBoard({ name: data.folderName ?? '' })}
 				class="w-4 h-4 rounded-full bg-warning-400 hover:bg-warning-500 text-white flex items-center justify-center cursor-pointer shadow"
 				onmousedown={(e) => e.stopPropagation()}
 			>
@@ -74,8 +75,8 @@
 			{#if data.pinned && !data.linked}
 				<button
 					type="button"
-					aria-label="Remove from board"
-					title="Remove from board"
+					aria-label={m.forkRemoveFromBoard()}
+					title={m.forkRemoveFromBoard()}
 					class="w-4 h-4 rounded-full bg-surface-300 hover:bg-surface-400 text-surface-800 flex items-center justify-center cursor-pointer shadow"
 					onclick={(e) => {
 						e.stopPropagation();

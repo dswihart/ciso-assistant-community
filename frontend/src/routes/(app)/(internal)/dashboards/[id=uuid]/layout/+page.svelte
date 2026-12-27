@@ -6,6 +6,7 @@
 	import { invalidate, goto } from '$app/navigation';
 	import { getModalStore } from '#lib/components/Modals/stores.js';
 	import { getToastStore } from '#lib/components/Toast/stores.js';
+	import { chartTypeName } from '#lib/fork/screens/widgetWords.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -54,20 +55,6 @@
 		text: { width: 2, height: 1 }
 	};
 
-	// Chart type labels for display
-	const chartTypeLabels: Record<string, string> = {
-		kpi_card: 'KPI Card',
-		gauge: 'Gauge',
-		sparkline: 'Sparkline',
-		line: 'Line',
-		area: 'Area',
-		bar: 'Bar',
-		table: 'Table',
-		donut: 'Donut',
-		pie: 'Pie',
-		text: 'Text'
-	};
-
 	// Get effective chart type display (accounting for breakdown fallbacks)
 	function getEffectiveChartTypeDisplay(widget: any): string {
 		// Check if this is a breakdown metric
@@ -81,13 +68,13 @@
 				widget.chart_type === 'bar' ||
 				widget.chart_type === 'table'
 			) {
-				return widget.chart_type_display || chartTypeLabels[widget.chart_type] || widget.chart_type;
+				return chartTypeName(widget.chart_type, widget.chart_type_display);
 			}
 			// Other types (kpi_card, gauge) fall back to donut for breakdowns
-			return chartTypeLabels['donut'] || 'Donut';
+			return chartTypeName('donut');
 		}
 
-		return widget.chart_type_display || chartTypeLabels[widget.chart_type] || widget.chart_type;
+		return chartTypeName(widget.chart_type, widget.chart_type_display);
 	}
 
 	// Get minimum dimensions for a widget based on its chart type
@@ -323,7 +310,7 @@
 
 <div class="p-4 space-y-4">
 	<!-- Header -->
-	<div class="flex justify-between items-center max-lg:flex-col max-lg:items-start max-lg:gap-2">
+	<div class="flex flex-wrap justify-between items-center gap-2 max-lg:flex-col max-lg:items-start">
 		<div class="flex items-center gap-4 max-lg:flex-wrap max-lg:min-w-0">
 			<a href="/dashboards/{dashboard.id}" class="btn preset-tonal">
 				<i class="fa-solid fa-arrow-left"></i>
@@ -331,7 +318,7 @@
 			</a>
 			<h1 class="text-2xl font-bold">{m.edit()}: {dashboard.name}</h1>
 		</div>
-		<div class="flex items-center gap-2 max-lg:flex-wrap">
+		<div class="flex flex-wrap items-center gap-2">
 			<button class="btn btn-quiet" onclick={openAddBuiltinWidgetModal}>
 				<i class="fa-solid fa-chart-simple text-indigo-500"></i>
 				{m.addBuiltinWidget()}
@@ -485,9 +472,14 @@
 							<!-- Position info -->
 							<div
 								class="absolute bottom-1 left-1 text-xs text-surface-400-600 opacity-0 group-hover:opacity-100"
-								title="Position: {widget.position_x},{widget.position_y} | Size: {widget.width}x{widget.height} | Min: {getMinDimensions(
-									widget.chart_type
-								).width}x{getMinDimensions(widget.chart_type).height}"
+								title={m.forkWidgetPlace({
+									x: widget.position_x,
+									y: widget.position_y,
+									width: widget.width,
+									height: widget.height,
+									minWidth: getMinDimensions(widget.chart_type).width,
+									minHeight: getMinDimensions(widget.chart_type).height
+								})}
 							>
 								{widget.width}x{widget.height} (min: {getMinDimensions(widget.chart_type)
 									.width}x{getMinDimensions(widget.chart_type).height})
@@ -536,7 +528,7 @@
 									document.addEventListener('mouseup', onMouseUp);
 								}}
 								role="slider"
-								aria-label="Resize widget"
+								aria-label={m.forkResizeWidget()}
 								tabindex="0"
 							>
 								<i

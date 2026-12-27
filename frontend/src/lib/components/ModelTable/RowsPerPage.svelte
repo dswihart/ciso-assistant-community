@@ -45,7 +45,7 @@
 	const options = [5, 10, 20, 50, 100];
 </script>
 
-<aside class="flex items-center">
+<div class="flex items-center max-lg:flex-wrap">
 	{m.show()}
 	<select
 		class="select bg-surface-50-950 w-fit mx-1 max-lg:min-h-11"
@@ -60,4 +60,4 @@
 		{/each}
 	</select>
 	{m.entries()}
-</aside>
+</div>

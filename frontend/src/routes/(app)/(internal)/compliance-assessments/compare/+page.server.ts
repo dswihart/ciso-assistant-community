@@ -1,3 +1,4 @@
+import { m } from '#paraglide/messages.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -30,6 +31,9 @@ export const load = (async ({ fetch, url }) => {
 		baseAudit: comparisonData.base,
 		compareAudit: comparisonData.compare,
 		differences: comparisonData.differences,
-		title: `Compare: ${comparisonData.base.name} vs ${comparisonData.compare.name}`
+		title: m.forkCompareTitle({
+			base: comparisonData.base.name,
+			compare: comparisonData.compare.name
+		})
 	};
 }) satisfies PageServerLoad;

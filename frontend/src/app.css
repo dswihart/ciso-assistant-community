@@ -18,6 +18,7 @@
 
 /* Mobile layout is screen-only: a printed page is narrower than lg, and printing from a desktop
    must keep the desktop layout. */
+@custom-variant max-xl (@media screen and (width < 80rem));
 @custom-variant max-lg (@media screen and (width < 64rem));
 
 /*

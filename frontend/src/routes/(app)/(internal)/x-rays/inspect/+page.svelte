@@ -51,7 +51,7 @@
 	<div class="w-full" style="height: {treeMinHeight};">
 		{#key data.includeEnclaves}
 			<TreeChart
-				title="Organisation overview"
+				title={m.forkGraphOrganisation()}
 				tree={data.data}
 				name="org_tree"
 				height="h-full"

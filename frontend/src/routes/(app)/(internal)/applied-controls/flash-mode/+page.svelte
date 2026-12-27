@@ -219,7 +219,7 @@
 					<button
 						class="font-semibold hover:bg-surface-100-900 px-2 py-1 rounded cursor-pointer border border-transparent hover:border-surface-300-700 transition-colors flex items-center space-x-1"
 						onclick={() => (showNavigation = !showNavigation)}
-						title="Click to jump to specific item (or press G)"
+						title={m.forkJumpHelp()}
 					>
 						<span>{currentIndex + 1}/{appliedControls.length}</span>
 						<i class="fa-solid fa-chevron-down text-xs opacity-60"></i>
@@ -231,7 +231,7 @@
 							class="absolute top-full right-0 mt-2 bg-surface-50-950 border border-surface-300-700 rounded-lg shadow-lg p-4 z-10 min-w-64"
 						>
 							<div class="flex flex-col space-y-3">
-								<div class="text-sm font-medium">Jump to item:</div>
+								<div class="text-sm font-medium">{m.forkJumpTo()}</div>
 								<div class="flex space-x-2">
 									<input
 										id="jumpInput"
@@ -239,7 +239,7 @@
 										type="number"
 										min="1"
 										max={appliedControls.length}
-										placeholder="Item number"
+										placeholder={m.forkJumpNumber()}
 										class="flex-1 px-2 py-1 border border-surface-300-700 rounded text-sm"
 										onkeydown={(e) => {
 											if (e.key === 'Enter') {
@@ -252,11 +252,11 @@
 										class="px-3 py-1 bg-blue-500 dark:bg-blue-600 text-white rounded text-sm hover:bg-blue-600"
 										onclick={handleJumpSubmit}
 									>
-										Go
+										{m.forkJumpGo()}
 									</button>
 								</div>
 								<div class="text-xs text-surface-600-400">
-									Press G to toggle, Enter to jump, Esc to close
+									{m.forkJumpKeys()}
 								</div>
 							</div>
 						</div>
@@ -271,9 +271,9 @@
 						<button
 							onclick={navigateToEdit}
 							class="font-semibold text-xl hover:text-primary-600 cursor-pointer flex-shrink-0 text-center"
-							title="Click to edit this applied control"
+							title={m.forkEditThisControl()}
 						>
-							{currentAppliedControl.name || 'Unnamed Applied Control'}
+							{currentAppliedControl.name || m.forkUnnamedAppliedControl()}
 						</button>
 
 						<div class="flex flex-col items-center space-y-1 text-sm text-surface-600-400">

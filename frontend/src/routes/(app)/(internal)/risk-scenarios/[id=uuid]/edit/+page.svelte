@@ -8,6 +8,7 @@
 	import TextField from '#lib/components/Forms/TextField.svelte';
 	import CreateModal from '#lib/components/Modals/CreateModal.svelte';
 	import { getSecureRedirect } from '#lib/utils/helpers.js';
+	import { recordPage } from '#lib/fork/screens/recordPage.js';
 	import { modelSchema } from '#lib/utils/schemas.js';
 	import type { StrengthOfKnowledgeEntry } from '#lib/utils/types.js';
 	import type { PageData, ActionData } from './$types';
@@ -55,7 +56,7 @@
 		if (browser) {
 			var currentUrl = window.location.href;
 			var url = new URL(currentUrl);
-			var nextValue = getSecureRedirect(url.searchParams.get('next'));
+			var nextValue = getSecureRedirect(url.searchParams.get('next')) || recordPage(url.pathname);
 			if (nextValue) goto(nextValue);
 		}
 	}
@@ -517,6 +518,7 @@
 							<button
 								class="btn preset-tonal-primary shrink-0 h-10 w-10"
 								onclick={(_) => modalMeasureCreateForm('existing_applied_controls')}
+								aria-label={m.addAppliedControl()}
 								type="button"
 							>
 								<i class="fa-solid fa-plus text-sm"></i>
@@ -611,6 +613,7 @@
 							<button
 								class="btn preset-tonal-primary shrink-0 h-10 w-10"
 								onclick={(_) => modalMeasureCreateForm('applied_controls')}
+								aria-label={m.addAppliedControl()}
 								type="button"
 							>
 								<i class="fa-solid fa-plus text-sm"></i>

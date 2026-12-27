@@ -227,7 +227,8 @@
 		return () => clearTimeout(timer);
 	});
 
-	const textClass = (hex?: string) => (hex && isDark(hex) ? 'text-white' : 'text-black');
+	const textClass = (hex?: string) =>
+		!hex ? 'text-surface-950-50' : isDark(hex) ? 'text-white' : 'text-black';
 </script>
 
 {#snippet controlChips(entries: { control: ControlInfo; scenarioIds: string[] }[], tone: string)}

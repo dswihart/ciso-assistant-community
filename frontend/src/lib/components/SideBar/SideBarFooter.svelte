@@ -60,6 +60,8 @@
 	// Below lg the menu is centred on a trigger near the drawer's right edge: shift it back into the viewport.
 	$effect(() => {
 		if (!openState || !menuEl || !$isBelowLg) return;
+		menuEl.style.maxWidth = `calc(100vw - 16px)`;
+		menuEl.style.width = 'max-content';
 		menuEl.style.transform = 'translateX(-50%)';
 		const rect = menuEl.getBoundingClientRect();
 		const margin = 8;
@@ -67,9 +69,28 @@
 		if (rect.right > window.innerWidth - margin) dx = window.innerWidth - margin - rect.right;
 		if (rect.left + dx < margin) dx = margin - rect.left;
 		if (dx) menuEl.style.transform = `translateX(calc(-50% + ${dx}px))`;
-		menuEl.style.maxWidth = `calc(100vw - ${margin * 2}px)`;
 	});
+
+	// Large text or a short window: the menu may cover its button, but never leaves the window.
+	$effect(() => {
+		if (!openState || !menuEl) return;
+		const margin = 8;
+		menuEl.style.maxHeight = `calc(100dvh - ${margin * 2}px)`;
+		menuEl.style.overflowY = 'auto';
+		const rect = menuEl.getBoundingClientRect();
+		if (rect.top < margin)
+			menuEl.style.bottom = `${Math.max(margin, window.innerHeight - rect.height - margin)}px`;
+	});
+
+	function onEscape(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !openState) return;
+		event.preventDefault(); // Or the drawer would close as well.
+		openState = false;
+		triggerEl?.focus();
+	}
 </script>
+
+<svelte:window onkeydowncapture={onEscape} />
 
 <div class="border-t pt-2.5">
 	<div class="flex flex-row items-center justify-between">
@@ -96,7 +117,8 @@
 					bind:this={triggerEl}
 					class="btn bg-initial"
 					data-testid="sidebar-more-btn"
-					aria-label="More options"
+					aria-label={m.forkMoreOptions()}
+					aria-expanded={openState}
 					id="sidebar-more-btn"
 					onclick={() => (openState = !openState)}
 				>
@@ -107,12 +129,12 @@
 					<div
 						class="fixed inset-0 z-[999]"
 						onclick={() => (openState = false)}
-						onkeydown={(e) => e.key === 'Escape' && (openState = false)}
+						onkeydown={() => {}}
 					></div>
 					<div
 						bind:this={menuEl}
 						style={menuStyle}
-						class="z-[1000] card whitespace-nowrap bg-surface-50-950 py-2 w-fit shadow-lg space-y-1 rounded-lg"
+						class="z-[1000] card lg:whitespace-nowrap bg-surface-50-950 py-2 w-fit shadow-lg space-y-1 rounded-lg"
 						data-testid="sidebar-more-panel"
 					>
 						<a
@@ -127,7 +149,8 @@
 						<select
 							{value}
 							onchange={handleLocaleChange}
-							class="border-y-transparent border-x-surface-100-900 focus:border-y-transparent focus:border-x-surface-100-900 w-full px-4 py-2.5 cursor-pointer block text-sm text-surface-950-50 bg-surface-50-950 focus:ring-0"
+							aria-label={m.language()}
+							class="min-w-0 max-w-full border-y-transparent border-x-surface-100-900 focus:border-y-transparent focus:border-x-surface-100-900 w-full px-4 py-2.5 cursor-pointer block text-sm text-surface-950-50 bg-surface-50-950 focus:ring-0"
 							data-testid="language-select"
 						>
 							{#each locales as lang}
@@ -179,7 +202,7 @@
 			<button
 				class="btn bg-initial"
 				data-testid="sidebar-more-btn-disabled"
-				aria-label="More options"
+				aria-label={m.forkMoreOptions()}
 				id="sidebar-more-btn-disabled"><i class="fa-solid fa-ellipsis-vertical"></i></button
 			>
 		{/if}

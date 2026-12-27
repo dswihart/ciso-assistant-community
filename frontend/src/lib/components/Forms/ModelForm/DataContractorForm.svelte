@@ -7,6 +7,8 @@
 	import type { ModelInfo, CacheLock } from '#lib/utils/types.js';
 	import * as m from '#paraglide/messages.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
+	import { countryOptions } from '#lib/fork/screens/countryNames.js';
+	import { getLocale } from '#paraglide/runtime.js';
 
 	interface Props {
 		form: SuperValidated<any>;
@@ -60,7 +62,7 @@
 	{form}
 	translateOptions={false}
 	field="country"
-	options={model.selectOptions['country']}
+	options={countryOptions(model.selectOptions?.['country'], getLocale())}
 	cacheLock={cacheLocks['country']}
 	bind:cachedValue={formDataCache['country']}
 	label={m.country()}

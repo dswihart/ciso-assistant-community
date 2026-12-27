@@ -120,7 +120,8 @@
 		<p class="text-sm text-surface-600-400 max-w-2xl">{m.dpiaOverviewDescription()}</p>
 	</header>
 
-	<div class="grid gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+	<!-- fork: beside the table only from 2xl up, below that the last column had no room. -->
+	<div class="grid gap-8 p-6 2xl:grid-cols-[minmax(0,1fr)_18rem]">
 		<div class="flex min-w-0 flex-col gap-5">
 			<section class="flex flex-col gap-3" aria-label={m.dpias()}>
 				<div

@@ -18,6 +18,7 @@
 	import { getModelInfo, getMarkdownFields, isFieldFlagEnabled } from '#lib/utils/crud.js';
 	import { formatDate, formatDateOrDateTime } from '#lib/utils/datetime.js';
 	import { isURL } from '#lib/utils/helpers.js';
+	import { countryName, isCountryField } from '#lib/fork/screens/countryNames.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { toCamelCase } from '#lib/utils/locales.js';
 	import { countMasked, isMaskedPlaceholder } from '#lib/utils/related-visibility.js';
@@ -67,7 +68,7 @@
 		await refreshAll();
 	}
 
-	const defaultExcludes = ['id', 'str', 'path', 'sync_mappings'];
+	const defaultExcludes = ['id', 'str', 'path', 'sync_mappings', 'is_legacy_ttp'];
 
 	// Format the raw numbers of the ROSI explanation per the active locale.
 	function formatRosiExplanationParams(params: Record<string, number> | undefined) {
@@ -712,7 +713,7 @@
 			<!-- Left side - Details (conditional width) -->
 			<div
 				class="flow-root rounded-lg border border-surface-100-900 py-3 shadow-xs {hasWidgets
-					? 'flex-1 min-w-[300px]'
+					? 'flex-1 min-w-[min(300px,100%)]'
 					: 'w-full'}"
 			>
 				<dl class="-my-3 divide-y divide-surface-100-900 text-sm">
@@ -720,19 +721,16 @@
 						{@const isRelatedField = relatedFieldNames.has(key)}
 						{@const hiddenCountForValue = isRelatedField ? countMasked(value) : 0}
 						<div
-							class="grid grid-cols-1 gap-1 py-3 px-2 even:bg-surface-100-900 sm:grid-cols-5 max-lg:grid-cols-1 sm:gap-4 {index >=
-								MAX_ROWS &&
-							!expandedTable &&
-							!showAllFields
-								? 'hidden'
-								: ''}"
+							class="grid grid-cols-1 gap-1 py-3 px-2 even:bg-surface-100-900 sm:grid-cols-5 max-lg:grid-cols-1 sm:gap-4 {hasWidgets
+								? 'lg:grid-cols-[minmax(7.25rem,1fr)_repeat(4,minmax(0,1fr))] lg:print:grid-cols-5'
+								: ''} {index >= MAX_ROWS && !expandedTable && !showAllFields ? 'hidden' : ''}"
 						>
 							<!-- Keys column -->
 							<dt
-								class="font-medium text-surface-950-50 flex items-center gap-2"
+								class="min-w-0 font-medium text-surface-950-50 flex items-center gap-2 [overflow-wrap:anywhere] print:[overflow-wrap:normal]"
 								data-testid="{key.replace('_', '-')}-field-title"
 							>
-								<span>{safeTranslate(key)}</span>
+								<span class="min-w-0">{safeTranslate(key)}</span>
 								{#if getFieldConfig(key)?.tooltip}
 									{@const tooltipKey = getFieldConfig(key)?.tooltip}
 									{@const tooltipText = m[tooltipKey] ? m[tooltipKey]() : tooltipKey}
@@ -936,16 +934,16 @@
 												{/if}
 												<!-- Shortcut before DetailView refactoring -->
 											{:else if value === 'P1'}
-												<li class="fa-solid fa-flag text-red-500"></li>
+												<i class="fa-solid fa-flag text-red-500" aria-hidden="true"></i>
 												{m.p1()}
 											{:else if value === 'P2'}
-												<li class="fa-solid fa-flag text-orange-500"></li>
+												<i class="fa-solid fa-flag text-orange-500" aria-hidden="true"></i>
 												{m.p2()}
 											{:else if value === 'P3'}
-												<li class="fa-solid fa-flag text-blue-500"></li>
+												<i class="fa-solid fa-flag text-blue-500" aria-hidden="true"></i>
 												{m.p3()}
 											{:else if value === 'P4'}
-												<li class="fa-solid fa-flag text-surface-600-400"></li>
+												<i class="fa-solid fa-flag text-surface-600-400" aria-hidden="true"></i>
 												{m.p4()}
 											{:else if key === 'icon'}
 												<i class="text-lg fa {data.data.icon_fa_class}"></i>
@@ -954,6 +952,8 @@
 												<Anchor breadcrumbAction="push" href={value} target="_blank" class="anchor"
 													>{value}</Anchor
 												>
+											{:else if isCountryField(key) && /^[A-Z]{2}$/.test(value)}
+												{countryName(value, getLocale())}
 											{:else if ISO_8601_REGEX.test(value) && dateFieldsToFormat.includes(key)}
 												{formatDateOrDateTime(value, getLocale())}
 											{:else if markdownFieldSet.has(key)}
@@ -961,10 +961,11 @@
 											{:else if typeof value === 'boolean'}
 												{@const bd = booleanDisplay(value, key, data.urlModel)}
 												<i
+													aria-hidden="true"
 													class="{bd.icon} {isBooleanIneffective(key, data.urlModel, data.data)
 														? 'text-gray-400 opacity-40'
 														: bd.colorClass}"
-												></i>
+												></i><span class="sr-only">{value ? m.yes() : m.no()}</span>
 											{:else if translatedValueFieldSet.has(key)}
 												{safeTranslate(value)}
 											{:else if key === 'roc_calculation_explanation'}
@@ -986,7 +987,7 @@
 			</div>
 			<!-- Right side - Widgets area (only if widgets exist) -->
 			{#if hasWidgets}
-				<div class="flex-1 min-w-[300px] flex flex-col">
+				<div class="flex-1 min-w-[min(300px,100%)] flex flex-col">
 					<!-- Slot for widgets and metrics -->
 					<div class="h-full">
 						{@render widgets?.()}

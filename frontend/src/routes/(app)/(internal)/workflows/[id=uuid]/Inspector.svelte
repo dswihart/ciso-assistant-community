@@ -429,7 +429,7 @@
 	};
 	const outputExample = $derived(
 		nodeDomain?.type === 'subprocess'
-			? 'a child workflow variable key'
+			? m.forkChildVariable()
 			: nodeDomain?.type === 'loop'
 				? 'count'
 				: (OUTPUT_EXAMPLES[actionConfig?.type] ?? 'created_object_id')
@@ -528,8 +528,7 @@
 	// ---------- internal_event DNF filter builder ----------
 
 	const FIELD_CHIPS = ['status', 'folder', 'filtering_labels'];
-	const CHANGED_HELP =
-		'Match the transition (field just changed to this value), not the standing state.';
+	const CHANGED_HELP = m.forkChangedHelp();
 
 	// The builder edits an entries structure and writes the whole tree back on
 	// every change; rebuilt when the selected node changes (same pattern as
@@ -1321,7 +1320,7 @@
 							{/if}
 							<button
 								type="button"
-								aria-label="Remove condition"
+								aria-label={m.builderRemoveCondition()}
 								class="text-error-500 hover:text-error-600 cursor-pointer text-xs shrink-0 disabled:opacity-30 disabled:cursor-default"
 								disabled={branch.condition_groups[0].conditions.length <= 1}
 								onclick={() => removeCondition(branch, index)}
@@ -1337,8 +1336,8 @@
 						bind:value={branch.condition_groups[0].operator}
 						onchange={onChange}
 					>
-						<option value="and">AND</option>
-						<option value="or">OR</option>
+						<option value="and">{m.logicAnd()}</option>
+						<option value="or">{m.logicOr()}</option>
 					</select>
 				{/if}
 			</div>
@@ -1427,7 +1426,7 @@
 									<div class="flex flex-col shrink-0">
 										<button
 											type="button"
-											aria-label="Move branch up"
+											aria-label={m.forkBranchUp()}
 											class="text-surface-500 hover:text-surface-700-300 cursor-pointer text-[9px] leading-none disabled:opacity-30 disabled:cursor-default"
 											disabled={index === 0}
 											onclick={() => onMoveBranch?.(index, -1)}
@@ -1436,7 +1435,7 @@
 										</button>
 										<button
 											type="button"
-											aria-label="Move branch down"
+											aria-label={m.forkBranchDown()}
 											class="text-surface-500 hover:text-surface-700-300 cursor-pointer text-[9px] leading-none disabled:opacity-30 disabled:cursor-default"
 											disabled={index === branches.length - 1}
 											onclick={() => onMoveBranch?.(index, 1)}
@@ -1453,7 +1452,7 @@
 									/>
 									<button
 										type="button"
-										aria-label="Delete branch"
+										aria-label={m.forkBranchDelete()}
 										class="text-error-500 hover:text-error-600 cursor-pointer text-xs shrink-0"
 										onclick={() => onDeleteBranch?.(row.branch.id)}
 									>
@@ -1747,7 +1746,9 @@
 						/>
 						{m.upsertExisting()}
 						{#if creatableEntry?.match_on}
-							<span class="text-[10px] text-surface-500">(match on {creatableEntry.match_on})</span>
+							<span class="text-[10px] text-surface-500"
+								>{m.forkMatchOn({ field: creatableEntry.match_on })}</span
+							>
 						{/if}
 					</label>
 					{#each creatableEntry?.fields ?? [] as field (field)}
@@ -1918,7 +1919,9 @@
 							{/each}
 						</select>
 						{#if creatableEntry?.match_on}
-							<span class="text-[10px] text-surface-500">(match on {creatableEntry.match_on})</span>
+							<span class="text-[10px] text-surface-500"
+								>{m.forkMatchOn({ field: creatableEntry.match_on })}</span
+							>
 						{/if}
 					</label>
 					<label>
@@ -2104,7 +2107,7 @@
 									{/if}
 									<button
 										type="button"
-										aria-label="Remove link"
+										aria-label={m.lbMappingRemovePair()}
 										class="text-error-500 hover:text-error-600 cursor-pointer text-xs shrink-0"
 										onclick={() => removeRelationRow(name)}
 									>
@@ -2693,7 +2696,7 @@
 								/>
 								<button
 									type="button"
-									aria-label="Remove header"
+									aria-label={m.forkRemoveHeader()}
 									class="text-error-500 hover:text-error-600 cursor-pointer text-xs shrink-0"
 									onclick={() => removeHeaderRow(index)}
 								>
@@ -3218,7 +3221,7 @@
 								/>
 								<button
 									type="button"
-									aria-label="Remove"
+									aria-label={m.remove()}
 									class="text-error-500 hover:text-error-600 cursor-pointer text-xs shrink-0"
 									onclick={() => removeSetVariableRow(key)}
 								>
@@ -3321,7 +3324,7 @@
 										</select>
 										<button
 											type="button"
-											aria-label="Remove"
+											aria-label={m.remove()}
 											class="btn-icon preset-tonal w-6 h-6 text-[10px] shrink-0 hover:preset-filled-error-500"
 											onclick={() => removeComputeRow(index)}
 										>
@@ -3418,7 +3421,7 @@
 							/>
 							<button
 								type="button"
-								aria-label="Remove mapping"
+								aria-label={m.forkRemoveMapping()}
 								class="text-error-500 hover:text-error-600 cursor-pointer text-xs shrink-0"
 								onclick={() => removeOutputMapping(key)}
 							>
@@ -3659,7 +3662,7 @@
 								/>
 								<button
 									type="button"
-									aria-label="Copy webhook URL"
+									aria-label={m.forkCopyWebhook()}
 									class="btn-icon preset-tonal w-7 h-7 text-xs shrink-0"
 									onclick={copyHookUrl}
 								>
@@ -3740,7 +3743,7 @@
 							/>
 							<button
 								type="button"
-								aria-label="Remove mapping"
+								aria-label={m.forkRemoveMapping()}
 								class="text-error-500 hover:text-error-600 cursor-pointer text-xs shrink-0"
 								onclick={() => removeInputMapping(key)}
 							>

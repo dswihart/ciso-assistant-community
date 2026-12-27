@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { flowWords } from '#lib/fork/screens/flowWords.js'; // fork
 	import { setContext, tick, untrack } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import {
@@ -398,7 +399,7 @@
 				(e) => !(e.source === connection.source && e.target === connection.target)
 			);
 		} else {
-			toastStore.trigger({ message: 'Link saved', background: 'preset-tonal-success' });
+			toastStore.trigger({ message: m.forkLinkSaved(), background: 'preset-tonal-success' });
 			void refreshAll();
 		}
 	}
@@ -455,7 +456,7 @@
 		const modal: ModalSettings = {
 			type: 'component',
 			component: modalComponent,
-			title: 'Create asset'
+			title: m.forkCreateAsset()
 		};
 		modalStore.trigger(modal);
 	}
@@ -512,7 +513,7 @@
 			});
 			if (!res.ok) {
 				const err = await res.json().catch(() => ({}));
-				const msg = (err && (err.type || err.detail)) ?? 'Type change failed';
+				const msg = (err && (err.type || err.detail)) ?? m.forkAssetTypeFailed();
 				toastStore.trigger({
 					message: typeof msg === 'string' ? msg : JSON.stringify(msg),
 					background: 'preset-tonal-error'
@@ -525,7 +526,7 @@
 			const returned = body?.type;
 			if (returned && returned !== nextType) {
 				toastStore.trigger({
-					message: `Server kept type as "${returned}" — change not applied`,
+					message: m.forkAssetTypeKept({ type: returned }),
 					background: 'preset-tonal-error'
 				});
 				return false;
@@ -534,14 +535,16 @@
 				n.id === assetId ? { ...n, data: { ...n.data, type: nextType } } : n
 			);
 			toastStore.trigger({
-				message: `Type set to ${nextType === 'PR' ? 'Primary' : 'Support'}`,
+				message: m.forkAssetTypeSet({
+					type: nextType === 'PR' ? m.primary() : m.forkAssetTypeSupport()
+				}),
 				background: 'preset-tonal-success'
 			});
 			void refreshAll();
 			return true;
 		} catch {
 			toastStore.trigger({
-				message: 'Network error changing asset type',
+				message: m.forkAssetTypeNetwork(),
 				background: 'preset-tonal-error'
 			});
 			return false;
@@ -557,7 +560,7 @@
 			});
 			if (!res.ok) {
 				const err = await res.json().catch(() => ({}));
-				const msg = (err && (err.name || err.detail)) ?? 'Rename failed';
+				const msg = (err && (err.name || err.detail)) ?? m.forkAssetRenameFailed();
 				toastStore.trigger({
 					message: typeof msg === 'string' ? msg : JSON.stringify(msg),
 					background: 'preset-tonal-error'
@@ -571,7 +574,7 @@
 			return true;
 		} catch {
 			toastStore.trigger({
-				message: 'Network error renaming asset',
+				message: m.forkAssetRenameNetwork(),
 				background: 'preset-tonal-error'
 			});
 			return false;
@@ -607,7 +610,7 @@
 			const ok = await updateParents(target, (parents) => parents.filter((p) => p !== source));
 			if (ok) {
 				edges = edges.filter((e) => !(e.source === source && e.target === target));
-				toastStore.trigger({ message: 'Link removed', background: 'preset-tonal-success' });
+				toastStore.trigger({ message: m.forkLinkRemoved(), background: 'preset-tonal-success' });
 				void refreshAll();
 			}
 		}
@@ -634,6 +637,7 @@
 		zoomOnDoubleClick={false}
 		snapGrid={[10, 10]}
 		minZoom={0.3}
+		ariaLabelConfig={flowWords()}
 		proOptions={{ hideAttribution: true }}
 		defaultEdgeOptions={{
 			type: 'asset',
@@ -655,14 +659,14 @@
 						class="btn preset-tonal-warning text-sm shadow"
 						onclick={() => (searchOpen = !searchOpen)}
 					>
-						<i class="fa-solid fa-link mr-1"></i>Link external asset
+						<i class="fa-solid fa-link mr-1"></i>{m.forkLinkExternalAsset()}
 					</button>
 					<button
 						type="button"
 						class="btn preset-filled-primary-500 text-sm shadow"
 						onclick={handleCreateAtCenter}
 					>
-						<i class="fa-solid fa-plus mr-1"></i>Create asset
+						<i class="fa-solid fa-plus mr-1"></i>{m.forkCreateAsset()}
 					</button>
 				</div>
 				{#if searchOpen}
@@ -678,7 +682,7 @@
 							optionsExtraFields={[['folder', 'str']]}
 							lazy
 							portalDropdown
-							placeholder="Search assets in other domains…"
+							placeholder={m.forkSearchOtherDomains()}
 							onChange={pickExternal}
 						/>
 					</div>
@@ -700,7 +704,7 @@
 					}}
 				>
 					<span>
-						<i class="fa-solid fa-info-circle mr-1"></i>Instructions
+						<i class="fa-solid fa-info-circle mr-1"></i>{m.domainBoardHelp()}
 					</span>
 					<i class="fa-solid {instructionsOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]"
 					></i>
@@ -708,24 +712,28 @@
 				{#if instructionsOpen}
 					<div id="asset-board-instructions" class="px-3 pb-2">
 						<div class="mb-1 text-surface-600-400">
-							Convention: arrow <span class="font-mono">A → B</span> means
-							<em>A depends on B</em> (A is a parent of B).
+							{m.forkBoardHelpArrow()} <span class="font-mono">A → B</span>
+							{m.forkBoardHelpMeans()}
+							<em>{m.forkBoardHelpDepends()}</em>
+							{m.forkBoardHelpParent()}
 						</div>
 						<ul class="list-disc list-inside space-y-0.5">
-							<li>Drag bottom handle of one asset onto another to link it as a parent</li>
-							<li>Drag bottom handle onto empty canvas to create a child asset</li>
-							<li>Double-click empty canvas to create a free-standing asset</li>
-							<li>Double-click a node to open its dependency map; use the pencil to rename it</li>
+							<li>{m.forkBoardHelpLink()}</li>
+							<li>{m.forkBoardHelpChild()}</li>
+							<li>{m.forkBoardHelpFree()}</li>
+							<li>{m.forkBoardHelpOpen()}</li>
 							<li>
-								Click the <span class="font-semibold">PR/SP</span> pill to toggle the asset type
+								{m.forkBoardHelpPill()} <span class="font-semibold">PR/SP</span>
+								{m.forkBoardHelpPillType()}
 							</li>
-							<li>Hover a node and click the trash icon to delete it (with cascade preview)</li>
-							<li>Click a link to select it, then click the × at its midpoint to unlink</li>
+							<li>{m.forkBoardHelpDelete()}</li>
+							<li>{m.forkBoardHelpUnlink()}</li>
 							<li>
-								Dashed nodes live in other domains; link to them like any asset, or use
-								<span class="font-semibold">Link external asset</span> to bring one in
+								{m.forkBoardHelpDashed()}
+								<span class="font-semibold">{m.forkLinkExternalAsset()}</span>
+								{m.forkBoardHelpBring()}
 							</li>
-							<li>Positions are saved per-domain in this browser only</li>
+							<li>{m.forkBoardHelpPositions()}</li>
 						</ul>
 					</div>
 				{/if}

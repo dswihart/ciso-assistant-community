@@ -537,7 +537,7 @@
 					<i class="fa-solid fa-clipboard-list text-4xl text-surface-400-600 mb-4"></i>
 					<h3 class="text-xl font-semibold text-surface-600-400 mb-2">{m.noSelectedScenarios()}</h3>
 					<p class="text-surface-600-400 mb-4">{m.noScenariosSelectedInStudy()}</p>
-					<p class="text-sm text-surface-400-600">Select scenarios to see the executive summary.</p>
+					<p class="text-sm text-surface-400-600">{m.forkSelectScenarios()}</p>
 				</div>
 			{/if}
 		{:else}

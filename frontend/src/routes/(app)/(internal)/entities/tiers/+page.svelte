@@ -187,7 +187,9 @@
 		</a>
 	</header>
 
-	<div class="grid gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+	<div
+		class="grid max-lg:grid-cols-[minmax(0,1fr)] gap-8 p-6 max-lg:p-3 lg:grid-cols-[minmax(0,1fr)_20rem]"
+	>
 		<!-- The ladder: order is the point, so it reads top (most critical) to bottom. -->
 		<section class="relative pl-16" aria-label={m.criticality()}>
 			<p class="mb-3 -ml-16 text-[11px] font-semibold uppercase tracking-[0.14em] text-surface-500">
@@ -445,7 +447,7 @@
 					{m.tierPropagation()}
 				</h2>
 				<div
-					class="flex rounded-base border border-surface-200-800 p-0.5"
+					class="flex flex-wrap rounded-base border border-surface-200-800 p-0.5"
 					role="group"
 					aria-label={m.tierPropagation()}
 				>

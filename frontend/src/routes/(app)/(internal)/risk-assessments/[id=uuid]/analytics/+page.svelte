@@ -67,18 +67,30 @@
 						borderColor: '#334155',
 						textStyle: { color: '#f1f5f9', fontSize: 12 }
 					},
-					legend: { top: 0, textStyle: { fontSize: 11, color: '#64748b' } },
+					legend: {
+						top: 0,
+						textStyle: {
+							fontSize: 11,
+							color: document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#475569'
+						}
+					},
 					grid: { left: 45, right: 16, top: 36, bottom: 28 },
 					xAxis: {
 						type: 'category',
 						data: dates,
 						axisLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.3)' } },
-						axisLabel: { color: '#94a3b8', fontSize: 10 }
+						axisLabel: {
+							color: document.documentElement.classList.contains('dark') ? '#94a3b8' : '#475569',
+							fontSize: 10
+						}
 					},
 					yAxis: {
 						type: 'value',
 						splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.2)' } },
-						axisLabel: { color: '#94a3b8', fontSize: 10 }
+						axisLabel: {
+							color: document.documentElement.classList.contains('dark') ? '#94a3b8' : '#475569',
+							fontSize: 10
+						}
 					},
 					series
 				};
@@ -139,7 +151,7 @@
 				{:else}
 					<div class="flex flex-col items-center justify-center py-12 text-surface-500">
 						<i class="fa-solid fa-chart-area text-3xl mb-2 opacity-30"></i>
-						<p class="text-sm">{m.nothingToShowYet()}</p>
+						<p class="text-sm">{m.forkRiskTimelineEmpty()}</p>
 					</div>
 				{/if}
 			{:catch}

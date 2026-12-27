@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	let { value = $bindable(''), showInput = true }: { value: string; showInput?: boolean } =
 		$props();
 	let open = $state(false);
@@ -65,7 +66,7 @@
 		<button
 			type="button"
 			onclick={() => (open = !open)}
-			aria-label="Pick icon"
+			aria-label={m.forkIconPick()}
 			class="flex h-8 w-8 items-center justify-center rounded-md border border-surface-200-800 text-violet-500 hover:bg-surface-100-900 cursor-pointer"
 		>
 			<i class="fa-solid {value || 'fa-star'}"></i>
@@ -79,7 +80,7 @@
 			type="button"
 			class="fixed inset-0 z-40 cursor-default"
 			onclick={() => (open = false)}
-			aria-label="Close icon picker"
+			aria-label={m.forkIconClose()}
 			tabindex="-1"
 		></button>
 		<div

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unitWord } from '#lib/fork/screens/widgetWords.js'; // fork
 	import AutocompleteSelect from '../AutocompleteSelect.svelte';
 	import TextField from '#lib/components/Forms/TextField.svelte';
 	import MarkdownField from '#lib/components/Forms/MarkdownField.svelte';
@@ -184,7 +185,7 @@
 		<label for="value-input" class="text-sm font-semibold block mb-2">
 			{m.value()}
 			{#if unitName}
-				<span class="text-surface-600-400 font-normal">({unitName})</span>
+				<span class="text-surface-600-400 font-normal">({unitWord(unitName)})</span>
 			{/if}
 		</label>
 		<input

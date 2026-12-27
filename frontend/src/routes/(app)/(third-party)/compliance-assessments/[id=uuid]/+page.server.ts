@@ -69,9 +69,16 @@ export const load = (async ({ fetch, params, cookies, locals }) => {
 		fetch(`${BASE_API_URL}/${URLModel}/${params.id}/global_score/`).then((res) => res.json()),
 		fetch(`${BASE_API_URL}/${URLModel}/${params.id}/threats_metrics/`).then((res) => res.json()),
 		fetch(`${BASE_API_URL}/${URLModel}/${params.id}/frameworks/`).then((res) => res.json()),
-		superValidate({ baseline: compliance_assessment.id }, zod(ComplianceAssessmentSchema), {
-			errors: false
-		}),
+		// fork: each form has an id of its own. With the same one the form library copied the source
+		// framework of the clone into the open mapping form.
+		superValidate(
+			{
+				baseline: compliance_assessment.id,
+				perimeter: compliance_assessment.perimeter?.id
+			},
+			zod(ComplianceAssessmentSchema),
+			{ errors: false, id: 'audit-mapping' }
+		),
 		superValidate(
 			{
 				baseline: compliance_assessment.id,
@@ -79,7 +86,7 @@ export const load = (async ({ fetch, params, cookies, locals }) => {
 				perimeter: compliance_assessment.perimeter?.id
 			},
 			zod(ComplianceAssessmentSchema),
-			{ errors: false }
+			{ errors: false, id: 'audit-clone' }
 		),
 		superValidate(zod(z.object({ id: z.string().uuid() }))),
 		loadValidationFlowFormData({

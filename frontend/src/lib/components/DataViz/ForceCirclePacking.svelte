@@ -250,21 +250,21 @@
 </script>
 
 <div class="relative p-2">
-	<label for="graph-search" class="sr-only">Search</label>
+	<label for="graph-search" class="sr-only">{m.search()}</label>
 	<input
 		id="graph-search"
 		type="text"
 		class="w-full rounded-md border-surface-200-800 py-2.5 pe-10 shadow-xs"
 		bind:value={searchQuery}
 		onkeydown={handleKeyDown}
-		placeholder="Find a node ..."
+		placeholder={m.forkGraphFindNode()}
 	/>
 	<span class="absolute inset-y-0 end-0 grid w-10 place-content-center">
 		<button
 			type="button"
 			class="text-surface-600-400 hover:text-surface-700-300"
 			onclick={() => searchNode(searchQuery)}
-			aria-label="Search"
+			aria-label={m.search()}
 		>
 			<svg
 				xmlns="http://www.w3.org/2000/svg"

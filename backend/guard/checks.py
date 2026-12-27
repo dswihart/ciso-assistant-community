@@ -12,7 +12,7 @@ from django.core import checks
 from django.urls import resolve
 
 from guard import profile, upstream
-from guard.policy import doors
+from guard.policy import doors, modes
 
 # GuardConfig.ready() leaves here why guard could not start.
 start_error: Exception | None = None
@@ -36,6 +36,7 @@ def start_check(app_configs=None, **kwargs):
         (checks.Error, "guard.E005", _modules),
         (checks.Error, "guard.E006", _key_file),
         (checks.Error, "guard.E007", _single_sign_on),
+        (checks.Error, "guard.E008", modes.problems),
         (checks.Warning, "guard.W001", _report_mode),
     ):
         try:

@@ -6,6 +6,7 @@
 	import MarkdownRenderer from '#lib/components/MarkdownRenderer.svelte';
 
 	import { m } from '#paraglide/messages.js';
+	import { safeTranslate } from '#lib/utils/i18n.js';
 
 	interface Props {
 		class?: string;
@@ -45,6 +46,7 @@
 	}: Props = $props();
 
 	label = label ?? field;
+	const inputId = $derived(`form-input-${field.replaceAll('_', '-')}`);
 
 	// Form-coupled (sveltekit-superforms) vs standalone (plain bind:value).
 	// Picking one path at mount keeps the template simple.
@@ -154,17 +156,18 @@
 
 <div class={classesDisabled(disabled)}>
 	{#if label !== undefined && !hidden && label !== ''}
-		<div class="flex justify-between items-center">
+		<div class="flex justify-between items-center max-lg:flex-wrap">
 			{#if currentConstraints?.required}
-				<label class="text-sm font-semibold" for={field}
+				<label class="text-sm font-semibold" for={inputId}
 					>{label} <span class="text-red-500">*</span></label
 				>
 			{:else}
-				<label class="text-sm font-semibold" for={field}>{label}</label>
+				<label class="text-sm font-semibold" for={inputId}>{label}</label>
 			{/if}
-			<div class="flex space-x-2">
+			<div class="flex max-w-full space-x-2 max-lg:flex-wrap">
 				<button
 					type="button"
+					aria-pressed={!showPreview}
 					data-testid="markdown-edit-btn-{field}"
 					class="btn btn-sm {!showPreview ? 'preset-tonal-primary' : 'preset-tonal'}"
 					onclick={() => (showPreview = false)}
@@ -174,6 +177,7 @@
 				</button>
 				<button
 					type="button"
+					aria-pressed={showPreview}
 					class="btn btn-sm {showPreview ? 'preset-tonal-primary' : 'preset-tonal'}"
 					onclick={() => (showPreview = true)}
 				>
@@ -186,7 +190,7 @@
 	{#if currentErrors}
 		<div>
 			{#each currentErrors as error}
-				<p class="text-error-500 text-xs font-medium">{error}</p>
+				<p class="text-error-500 text-xs font-medium">{safeTranslate(error)}</p>
 			{/each}
 		</div>
 	{/if}
@@ -215,7 +219,7 @@
 				ondblclick={() => !disabled && (showPreview = false)}
 				role="button"
 				tabindex="0"
-				style="cursor: {disabled ? 'default' : 'text'}; min-width: {cols}ch;"
+				style="cursor: {disabled ? 'default' : 'text'}; min-width: min({cols}ch, 100%);"
 				onkeydown={(e) => {
 					if ((e.key === 'Enter' || e.key === ' ') && !disabled) {
 						e.preventDefault();
@@ -233,6 +237,7 @@
 			<textarea
 				class="{'input ' + _class} max-h-[75dvh] {classesTextField(currentErrors)}"
 				data-testid="form-input-{field.replaceAll('_', '-')}"
+				id={inputId}
 				name={field}
 				aria-invalid={currentErrors ? 'true' : undefined}
 				oninput={(event) => {
@@ -248,6 +253,7 @@
 			></textarea>
 		{:else}
 			<textarea
+				id={field ? inputId : undefined}
 				class="{'input ' + _class} max-h-[75dvh]"
 				oninput={(event) => {
 					adaptTextAreaSize(event.target);

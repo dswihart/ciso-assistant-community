@@ -12,11 +12,11 @@
 {#if $rowCount === undefined}
 	<div></div>
 {:else}
-	<aside class="text-sm" data-testid="row-count">
+	<div class="text-sm" data-testid="row-count">
 		{#if $rowCount?.total > 0}
 			{m.rowCount({ start: $rowCount.start, end: $rowCount.end, total: $rowCount.total })}
 		{:else}
 			{m.noEntriesFound()}
 		{/if}
-	</aside>
+	</div>
 {/if}

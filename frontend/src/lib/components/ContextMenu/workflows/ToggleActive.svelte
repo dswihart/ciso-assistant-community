@@ -30,7 +30,7 @@
 			});
 			handler.invalidate();
 		} catch (error) {
-			flash.set({ type: 'error', message: `Error updating workflow: ${String(error)}` });
+			flash.set({ type: 'error', message: m.forkWorkflowUpdateFailed({ reason: String(error) }) });
 		}
 	}
 </script>

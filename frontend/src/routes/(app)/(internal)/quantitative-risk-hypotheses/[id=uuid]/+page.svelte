@@ -56,14 +56,16 @@
 							if (result.data?.error) {
 								const errorData = result.data.message;
 								toastStore.trigger({
-									message: `Simulation Failed: ${errorData.details || errorData.error || 'Unknown error occurred'}`,
+									message: m.forkSimulationFailed({
+										reason: errorData.details || errorData.error || m.forkUnknownError()
+									}),
 									background: 'bg-red-400 text-white',
 									timeout: 2000,
 									autohide: true
 								});
 							} else if (result.data?.success) {
 								toastStore.trigger({
-									message: 'Simulation completed successfully!',
+									message: m.forkSimulationDone(),
 									background: 'bg-green-500 dark:bg-green-600 text-white',
 									autohide: true,
 									timeout: 2000
@@ -298,7 +300,7 @@
 				<h2 class="text-xl font-semibold">{m.impactDistribution()}</h2>
 				<div class="flex items-center space-x-4">
 					<div class="flex items-center space-x-2">
-						<label class="text-sm font-medium">X-axis:</label>
+						<label class="text-sm font-medium">{m.forkAxisX()}</label>
 						<button
 							onclick={() => (xAxisScale = xAxisScale === 'linear' ? 'log' : 'linear')}
 							class="px-3 py-1 text-sm rounded border {xAxisScale === 'linear'

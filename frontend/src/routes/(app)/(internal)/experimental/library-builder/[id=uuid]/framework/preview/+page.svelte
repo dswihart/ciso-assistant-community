@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import {
 		hydrateDraft,
 		buildTree,
@@ -28,7 +29,7 @@
 	const meta = $derived(editorData.editing_draft.framework_meta);
 
 	$effect(() => {
-		$pageTitle = `Preview - ${meta.name || draft.name}`;
+		$pageTitle = m.forkPreviewTitle({ name: meta.name || draft.name });
 	});
 
 	const builderHref = $derived(
@@ -179,7 +180,7 @@
 			class="text-sm text-surface-400-600 hover:text-surface-600-400 transition-colors shrink-0 flex items-center gap-1.5"
 		>
 			<i class="fa-solid fa-arrow-left"></i>
-			<span>Back to builder</span>
+			<span>{m.forkPreviewBack()}</span>
 		</a>
 
 		<div class="h-4 w-px bg-surface-200-800 shrink-0"></div>
@@ -187,7 +188,7 @@
 		<span
 			class="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700"
 		>
-			<i class="fa-solid fa-eye mr-1"></i>Preview
+			<i class="fa-solid fa-eye mr-1"></i>{m.preview()}
 		</span>
 
 		<span class="text-sm text-surface-600-400 truncate">{meta.name || draft.name}</span>
@@ -200,7 +201,7 @@
 					class="text-xs border border-surface-200-800 rounded px-1.5 py-1 focus:border-blue-500 outline-none bg-surface-50-950 cursor-pointer"
 					onchange={(e) => (previewLanguage = e.currentTarget.value || null)}
 				>
-					<option value="">Base language</option>
+					<option value="">{m.builderBaseLanguage()}</option>
 					{#each availableLanguages as lang}
 						<option value={lang}>{lang.toUpperCase()}</option>
 					{/each}
@@ -217,7 +218,7 @@
 			class="flex flex-wrap items-center gap-2 p-3 bg-surface-100-900 rounded-lg border border-surface-200-800"
 		>
 			<span class="text-xs font-medium text-surface-500 uppercase tracking-wide mr-1"
-				>Filter by implementation group</span
+				>{m.forkPreviewFilter()}</span
 			>
 			{#each igDefs as ig}
 				{@const active = selectedGroups.has(ig.ref_id)}
@@ -240,7 +241,7 @@
 					class="text-xs text-surface-400-600 hover:text-surface-600-400 ml-1"
 					onclick={() => (selectedGroups = new Set())}
 				>
-					Clear
+					{m.builderClearAction()}
 				</button>
 			{/if}
 		</div>
@@ -251,17 +252,17 @@
 		<div class="text-center text-surface-400-600 py-12">
 			<i class="fa-solid fa-folder-open text-3xl mb-3"></i>
 			{#if selectedGroups.size > 0}
-				<p>No requirements match the selected implementation groups.</p>
+				<p>{m.forkPreviewNoMatch()}</p>
 				<button
 					type="button"
 					class="text-sm mt-1 text-purple-600 hover:text-purple-800"
 					onclick={() => (selectedGroups = new Set())}
 				>
-					Clear filter
+					{m.forkPreviewClear()}
 				</button>
 			{:else}
-				<p>No items to preview.</p>
-				<p class="text-sm mt-1">Add assessable requirements or splash screens in the builder.</p>
+				<p>{m.forkPreviewEmpty()}</p>
+				<p class="text-sm mt-1">{m.forkPreviewEmptyHelp()}</p>
 			{/if}
 		</div>
 	{:else if currentItem}
@@ -282,7 +283,7 @@
 			>
 				<h3 class="text-xl font-semibold text-orange-600">
 					{node.ref_id ? `${node.ref_id} - ` : ''}{t(node.translations, 'name', node.name) ||
-						'Untitled'}
+						m.untitled()}
 				</h3>
 				{#if node.description}
 					<div class="card w-full font-light text-lg p-4 preset-tonal-primary">
@@ -296,7 +297,8 @@
 				{/if}
 				{#if igDefs.length > 0 && (node.implementation_groups ?? []).length > 0}
 					<div class="flex flex-wrap items-center gap-1.5">
-						<span class="text-xs text-surface-500 mr-1">Implementation groups:</span>
+						<span class="text-xs text-surface-500 mr-1">{m.builderImplementationGroupsLabel()}</span
+						>
 						{#each node.implementation_groups ?? [] as refId}
 							{@const chip = igChip(refId)}
 							<span
@@ -334,7 +336,7 @@
 				disabled={currentIndex === 0}
 				onclick={handlePrev}
 			>
-				<i class="fa-solid fa-chevron-left mr-1.5"></i>Previous
+				<i class="fa-solid fa-chevron-left mr-1.5"></i>{m.previous()}
 			</button>
 
 			<span class="text-sm text-surface-500">
@@ -350,7 +352,7 @@
 				disabled={currentIndex === navItems.length - 1}
 				onclick={handleNext}
 			>
-				Next<i class="fa-solid fa-chevron-right ml-1.5"></i>
+				{m.next()}<i class="fa-solid fa-chevron-right ml-1.5"></i>
 			</button>
 		</div>
 	{/if}

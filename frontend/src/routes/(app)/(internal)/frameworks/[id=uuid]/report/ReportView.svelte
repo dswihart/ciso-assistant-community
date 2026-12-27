@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { pageTitle, frameworkReportFiltersOpen as filtersOpen } from '#lib/utils/stores.js';
+	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { onMount } from 'svelte';
 	import { breadcrumbs } from '#lib/utils/breadcrumbs.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -637,6 +639,11 @@
 	// A domain under a ticked one is already in the filter.
 	const coveredByParent = (node: FolderNode) =>
 		node.ancestors.some((id) => selectedFolders.has(id));
+
+	// fork: on a phone the open filter would cover the report, so it starts closed there.
+	onMount(() => {
+		if ($isBelowLg) $filtersOpen = false;
+	});
 
 	function onWindowClick(event: MouseEvent) {
 		const menu = (event.target as Element | null)?.closest?.('[data-filter-menu]');
@@ -1873,7 +1880,7 @@
 				style={$filtersOpen ? `max-height: calc(100vh - ${stickyTop + 24}px)` : ''}
 				class="pointer-events-auto rounded-lg border border-surface-200-800 bg-surface-50-950 shadow-sm {$filtersOpen
 					? 'p-3 shadow-lg max-md:overflow-y-auto'
-					: 'w-fit max-w-full px-3 h-[38px] flex items-center'}"
+					: 'w-fit max-w-full px-3 min-h-[38px] flex items-center'}"
 			>
 				{@render filterBody($filtersOpen, () => ($filtersOpen = !$filtersOpen))}
 			</section>
@@ -2108,7 +2115,7 @@
 							<div
 								class="h-full flex items-center justify-center text-[10px] {r === 'not_applicable'
 									? 'text-white'
-									: 'text-gray-800'}"
+									: 'text-[oklch(0.2_0.03_263)]'}"
 								style="width:{w}%; background:{RESULT_COLORS[r]};"
 								title="{resultLabel(r)}: {overallDist[r]}"
 							>

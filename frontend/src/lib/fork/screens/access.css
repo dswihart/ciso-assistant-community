@@ -1,3 +1,5 @@
+@import './large-text.css';
+
 /*
   Reading and using the screens: text that is strong enough, visible field borders and the
   high-contrast mode of Windows. A layer over the theme, so that no page has to change.
@@ -199,6 +201,10 @@
 }
 
 @layer base {
+	/* The hint in an empty field that has no colour of its own for it. */
+	.dark ::placeholder {
+		color: var(--color-ink-surface);
+	}
 	/* A box with a light tint and no dark variant stays light in dark mode. Its text has to be the
 	   text of light mode then. */
 	.dark
@@ -308,7 +314,40 @@
 		):where(:not([class*='dark:hover:bg-'], [class*='dark:bg-'])) {
 		color-scheme: light;
 		color: var(--color-surface-950);
+		/* The inks are worked out once, at the top of the page. Here they need their light value again. */
+		--color-ink-surface: oklch(0.495 0.046 257.4);
+		--color-ink-primary: oklch(0.465 0.21 277);
+		--color-ink-secondary: oklch(0.465 0.2 263);
+		--color-ink-tertiary: oklch(0.435 0.17 17.4);
+		--color-ink-success: oklch(0.49 0.14 130.9);
+		--color-ink-warning: oklch(0.51 0.11 85.8);
+		--color-ink-error: oklch(0.475 0.18 25.4);
+		--color-ink-red: oklch(0.49 0.19 25.3);
+		--color-ink-orange: oklch(0.52 0.15 47.6);
+		--color-ink-amber: oklch(0.52 0.13 70);
+		--color-ink-yellow: oklch(0.51 0.11 86);
+		--color-ink-green: oklch(0.47 0.15 149.6);
+		--color-ink-emerald: oklch(0.47 0.12 162.5);
+		--color-ink-teal: oklch(0.475 0.09 182.5);
+		--color-ink-cyan: oklch(0.48 0.1 215);
+		--color-ink-sky: oklch(0.485 0.13 237);
+		--color-ink-blue: oklch(0.51 0.2 260);
+		--color-ink-indigo: oklch(0.515 0.22 277);
+		--color-ink-violet: oklch(0.525 0.24 293);
+		--color-ink-purple: oklch(0.53 0.25 304);
+		--color-ink-fuchsia: oklch(0.495 0.26 322);
+		--color-ink-pink: oklch(0.5 0.22 354);
+		--color-ink-rose: oklch(0.48 0.21 16);
+		--color-ink-gray: oklch(0.495 0.027 264);
+		--color-ink-slate: oklch(0.495 0.046 257.4);
+		--typo-anchor--color-light: oklch(0.465 0.21 277);
+		--typo-anchor--color-dark: oklch(0.465 0.21 277);
 	}
+}
+
+/* An icon drawn by hand without a colour of its own is black. It takes the colour of its text. */
+svg[viewBox='0 0 448 512']:not([fill]) {
+	fill: currentColor;
 }
 
 /* A long name or code breaks instead of making the page wider than the window. */
@@ -343,7 +382,13 @@ button.disabled {
 	opacity: 1;
 	color: var(--color-ink-surface);
 }
-.text-white {
+:is(.text-white, :has(> .text-white)) {
+	&:is(.bg-success-400, .bg-success-500, .bg-success-600) {
+		background-color: oklch(0.47 0.14 130.9);
+	}
+	&:is(.bg-warning-400, .bg-warning-500, .bg-warning-600) {
+		background-color: oklch(0.5 0.11 85.8);
+	}
 	&:is(.bg-red-400, .bg-red-500) {
 		background-color: var(--color-red-600);
 	}
@@ -398,6 +443,38 @@ button > .text-xs:is(.opacity-60, .opacity-70, .opacity-75) {
 	opacity: 1;
 }
 
+/* Dark mode only: places whose shade upstream chose for a light page. */
+.dark {
+	/* The number on a chosen filter. */
+	& [aria-pressed='true'] > .bg-white\/25 {
+		background-color: rgb(0 0 0 / 0.25);
+	}
+	/* A tile that is switched on: its fill is close to the page, so its edge is not. */
+	& [role='checkbox'][aria-checked='true'].border {
+		border-color: var(--color-primary-300);
+	}
+	/* A field that shows its edge only under the mouse, and a list whose label draws the edge. */
+	& input.border-transparent:not(:focus),
+	& label.border-surface-200-800:has(> select) {
+		border-color: oklch(60% 0.046 257.4);
+	}
+	/* Handles that are faint until the mouse is over their row. */
+	& .opacity-40.transition-opacity:not(:focus-within) {
+		opacity: 0.75;
+	}
+	& .group:hover .opacity-40.transition-opacity {
+		opacity: 1;
+	}
+	/* The ring beside a percentage. */
+	& .gauge .gauge-value {
+		stroke: var(--color-ink-primary);
+	}
+	/* A box to tick on a filled panel. */
+	& :is(.bg-indigo-700, .bg-violet-700) > * > input[type='checkbox'] {
+		border-color: #fff;
+	}
+}
+
 /* The edge of a field: 3:1 to what is around it. The last line of the list: fields that a page
    draws by hand. */
 :is(
@@ -433,6 +510,162 @@ button > .text-xs:is(.opacity-60, .opacity-70, .opacity-75) {
 	--tw-ring-shadow: inset 0 0 0 2px var(--tw-ring-color);
 }
 
+/* A field with a wrong entry: the edge says it, and the text below says why. */
+.input-error,
+:is(.input, .select, .textarea, .checkbox)[aria-invalid='true'] {
+	--tw-ring-color: var(--color-ink-error);
+	--tw-ring-shadow: inset 0 0 0 2px var(--color-ink-error);
+	border-color: var(--color-ink-error);
+}
+
+/* A pinned bar: the text that runs under it does not show through. */
+main .sticky.bg-surface-50-950\/95.backdrop-blur {
+	background-color: var(--color-surface-50-950);
+}
+
+/* A message at the top is centred with the width of its card (ToastCard.svelte), not with the fixed one
+   of svelte-sonner. With large text it would end outside the window. */
+[data-sonner-toaster][data-x-position='center'] {
+	--width: min(100vw - 2rem, 26rem) !important;
+}
+
+/* A switch that is off: its edge can be seen on every surface. */
+[data-scope='switch'][data-part='control'][data-state='unchecked'] {
+	box-shadow: inset 0 0 0 1px var(--color-surface-500);
+}
+
+/* What has the keyboard focus. The colour stands out from every surface, and inside a box that cuts
+   off its content the line runs inside. */
+:is(
+	a,
+	button,
+	summary,
+	[role='button'],
+	[role='tab'],
+	[role='radio'],
+	[role='menuitem'],
+	[role='switch'],
+	[tabindex='0']
+):focus-visible {
+	outline: 2px solid var(--color-ink-primary);
+	outline-offset: 2px;
+}
+.overflow-hidden :is(a, button, summary, [role='tab'], [tabindex='0']):focus-visible {
+	outline-offset: -2px;
+	&:is(
+		.text-white,
+		.btn-mini-primary,
+		[class*='preset-filled'],
+		.filter-chip.active,
+		.search-submit,
+		.nav-btn-next
+	) {
+		outline-color: currentColor;
+		outline-offset: -4px;
+	}
+}
+/* These bring a weaker line of their own. The doubled word makes this rule the stronger one. */
+main a:is(.stat-link, .row, .risk-box):focus-visible:focus-visible,
+div.multiselect button.remove:focus-visible:focus-visible {
+	outline: 2px solid var(--color-ink-primary);
+}
+
+/* The bar with the save buttons of a form. Text that scrolls behind it does not show through. */
+form .sticky.bottom-0:is(.backdrop-blur-sm, .backdrop-blur-md) {
+	background-color: light-dark(var(--color-surface-50), var(--color-surface-950));
+	backdrop-filter: none;
+}
+
+/* The same bar in a dialog that is higher than the window. It reaches down to the edge of the window,
+   where a strip of the next field would show below it, and has the background of the dialog. */
+@media screen and (width >= 80rem) and (height >= 37.5rem) {
+	.modal-backdrop .modal-example-form.p-4 form .sticky.bottom-0 {
+		bottom: -1rem;
+		margin-bottom: -1rem;
+		padding-bottom: 1.5rem;
+		background-color: light-dark(var(--color-surface-100), var(--color-surface-900));
+	}
+}
+
+/* A table that is wider than its box: the buttons of a row stay at its end, above the columns that
+   scroll below them. The line beside them is there only while something is hidden. It is a
+   background, because cells that share their borders have no shadow. */
+@property --pinned-line {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+@keyframes pinned-line {
+	0%,
+	99% {
+		--pinned-line: 1px;
+	}
+	100% {
+		--pinned-line: 0px;
+	}
+}
+@media screen and (width >= 64rem) {
+	table .pinned-end {
+		position: sticky;
+		inset-inline-end: 0;
+		z-index: 1;
+		background-image: linear-gradient(
+			to right,
+			var(--color-surface-400-600) var(--pinned-line),
+			transparent var(--pinned-line)
+		);
+	}
+	table td.pinned-end {
+		background-color: inherit;
+	}
+	@supports (animation-timeline: scroll()) {
+		table .pinned-end {
+			animation: pinned-line linear both;
+			animation-timeline: scroll(nearest inline);
+		}
+	}
+}
+
+/* A long cell of a table: its lower edge fades out while there is more text below. The cell is six
+   lines high, so formatted text has the lines of the cell too, and a whole line between two parts. */
+@media screen and (width >= 64rem) {
+	td > .long-cell .prose {
+		font-size: inherit;
+		line-height: inherit;
+		& :is(p, ul, ol, li, blockquote, pre, h1, h2, h3, h4, h5, h6) {
+			margin-block: 0;
+			font-size: inherit;
+			line-height: inherit;
+		}
+		& > * + * {
+			margin-block-start: 1lh;
+		}
+	}
+}
+@property --cell-fade {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+@keyframes cell-more {
+	0%,
+	95% {
+		--cell-fade: 1lh;
+	}
+	100% {
+		--cell-fade: 0px;
+	}
+}
+@media screen {
+	@supports (animation-timeline: scroll()) {
+		td > .long-cell {
+			mask-image: linear-gradient(to bottom, #000 calc(100% - var(--cell-fade)), transparent);
+			animation: cell-more linear both;
+			animation-timeline: scroll(self block);
+		}
+	}
+}
+
 /* In a layer before the utilities: among !important rules the earlier layer wins. */
 @layer base {
 	div.multiselect:focus-within {
@@ -442,14 +675,22 @@ button > .text-xs:is(.opacity-60, .opacity-70, .opacity-75) {
 	div.multiselect:not(:focus-within) {
 		--tw-ring-color: light-dark(var(--color-surface-500), oklch(60% 0.046 257.4)) !important;
 	}
+	div.multiselect:has([aria-invalid='true']) {
+		--tw-ring-color: var(--color-ink-error) !important;
+		--tw-ring-shadow: inset 0 0 0 2px var(--color-ink-error) !important;
+	}
 }
 
 /* A short window: a landscape phone, or a desktop zoomed to 200% and more. What is pinned below the
    app header would leave no room to read, so it scrolls away with the page. The header does the same
    in (app)/+layout.svelte. */
 @media screen and (height < 37.5rem) {
-	main .sticky:is([style*='top:'], .top-0.z-40) {
-		position: static;
+	main .sticky:is([style*='top:'], .top-0.z-40, .top-0.z-10:has(> div > button)),
+	form .sticky.bottom-0 {
+		/* Not "static": what is placed inside it, such as a menu, still counts from its edges. */
+		position: relative;
+		top: auto !important;
+		bottom: auto;
 		/* A blurred box would hold back what is fixed to the window inside it. */
 		backdrop-filter: none;
 	}
@@ -460,6 +701,15 @@ button > .text-xs:is(.opacity-60, .opacity-70, .opacity-75) {
 		inset-inline: 0.5rem;
 		bottom: max(0.5rem, env(safe-area-inset-bottom));
 		z-index: 40;
+	}
+	/* The menu scrolls as one piece, not only the part between the logo and the name. */
+	#app-sidebar nav nav {
+		flex: none;
+		overflow: visible;
+	}
+	[data-scope='popover'][data-part='content'] {
+		max-height: var(--available-height, 90dvh);
+		overflow-y: auto;
 	}
 	main [style*='scroll-margin-top'] {
 		scroll-margin-top: 0.5rem !important;

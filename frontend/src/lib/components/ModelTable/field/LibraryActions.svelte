@@ -89,7 +89,7 @@
 					data-testid="tablerow-import-button"
 					id="tablerow-import-button"
 					onclick={(e) => e.stopPropagation()}
-					aria-label="Load library"
+					aria-label={m.forkLoadLibrary()}
 				>
 					<i class="fa-solid fa-file-import"></i>
 				</button>
@@ -162,7 +162,7 @@
 					type="submit"
 					data-testid="tablerow-unload-button"
 					class="hover:text-red-500"
-					aria-label="Unload library"
+					aria-label={m.forkUnloadLibrary()}
 					onclick={(e) => e.stopPropagation()}
 				>
 					<i class="fa-solid fa-file-circle-minus"></i>

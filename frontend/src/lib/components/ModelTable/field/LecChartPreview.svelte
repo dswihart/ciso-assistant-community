@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { onMount } from 'svelte';
 
 	import { mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
@@ -167,6 +168,6 @@
 	<div
 		class="h-24 w-32 min-w-[128px] flex items-center justify-center text-surface-600-400 text-xs bg-surface-50-950 rounded"
 	>
-		No simulation
+		{m.forkNoSimulation()}
 	</div>
 {/if}

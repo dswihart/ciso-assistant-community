@@ -31,7 +31,7 @@
 			});
 
 			const formData = new FormData();
-			formData.set('name', name || 'Security Key');
+			formData.set('name', name || m.forkSecurityKey());
 			formData.set('credential', JSON.stringify(credential));
 
 			const response = await fetch(formAction, {
@@ -69,7 +69,7 @@
 					class="input"
 					type="text"
 					bind:value={name}
-					placeholder="Security Key"
+					placeholder={m.forkSecurityKey()}
 					maxlength="100"
 				/>
 			</label>

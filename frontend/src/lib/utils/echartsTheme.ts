@@ -1,4 +1,7 @@
 import { browser } from '$app/env';
+import { namesBelow } from '#lib/fork/screens/chartNames.js';
+import { readableLabels } from '#lib/fork/screens/chartText.js';
+import { onMatchChange } from './viewport.js';
 
 export function isDarkTheme(): boolean {
 	return browser && document.documentElement.classList.contains('dark');
@@ -13,16 +16,70 @@ interface ThemeAwareChartOptions {
 	 *  one for an expensive layout) and does not want the built-in listener too. */
 	manageResize?: boolean;
 	/** Below lg (1024px) the option is tightened: legend moves to a scrollable bottom row and
-	 *  overlapping labels are hidden. Desktop options are never touched. Set false to opt out. */
+	 *  overlapping labels are hidden. Below xl (1280px) the names in a radar and a treemap get
+	 *  more lines, and a ring leaves its title free. Desktop options are never touched. Set false
+	 *  to opt out. */
 	compact?: boolean;
 }
 
-const MOBILE_QUERY = 'screen and (max-width: 1023.98px)';
+const MOBILE_QUERY = 'screen and (width < 64rem)';
 
-export const isCompactViewport = (): boolean =>
+/** Below xl, so a tablet held sideways too: there only those names and the rings change. */
+const TABLET_QUERY = 'screen and (width < 80rem)';
+
+const matches = (query: string): boolean =>
 	typeof window !== 'undefined' &&
 	typeof window.matchMedia === 'function' &&
-	window.matchMedia(MOBILE_QUERY).matches;
+	window.matchMedia(query).matches;
+
+export const isCompactViewport = (): boolean => matches(MOBILE_QUERY);
+
+/** Breaks a name at spaces into lines of about 12 characters. A longer word keeps its own line. */
+const wrapName = (name: unknown): string =>
+	String(name ?? '')
+		.split(/\s+/)
+		.reduce<string[]>((lines, word) => {
+			const last = lines.at(-1);
+			if (last !== undefined && last.length + 1 + word.length <= 12)
+				lines[lines.length - 1] = `${last} ${word}`;
+			else lines.push(word);
+			return lines;
+		}, [])
+		.join('\n');
+
+const hasTitle = (option: any): boolean => [option.title].flat().some((title: any) => title?.text);
+
+/** Lower and smaller, so that the title stays free. Not for a ring in px: chartRoom.ts has given it
+ *  its room between the title and the legend. */
+const RING_BELOW_TITLE = { center: ['50%', '52%'], radius: ['35%', '60%'] };
+
+/** Below xl: whole names in a radar and a treemap, and no ring over its title. Works on a copy. */
+function namesOption(option: any, width: number): any {
+	const out = { ...option };
+	// The names around a radar run out of a narrow chart: smaller circle, names on several lines.
+	// A chart as wide as a tablet held upright has room for them. Beside large text a chart gets
+	// narrower than on a phone.
+	const tweakRadar = (radar: any) => ({
+		...radar,
+		radius: width < 280 ? '40%' : '50%',
+		axisName: { formatter: wrapName, ...(radar.axisName ?? {}), fontSize: 10 }
+	});
+	if (width < 640) {
+		if (Array.isArray(out.radar)) out.radar = out.radar.map(tweakRadar);
+		else if (out.radar) out.radar = tweakRadar(out.radar);
+	}
+	// Whole names on several lines in place of an ellipsis.
+	const titled = hasTitle(out);
+	const tweakSeries = (se: any) => {
+		if (se?.type === 'treemap')
+			return { ...se, label: { ...(se.label ?? {}), overflow: 'break', fontSize: 10 } };
+		const placed = typeof [se?.radius].flat()[0] === 'number';
+		return se?.type === 'pie' && titled && !placed ? { ...se, ...RING_BELOW_TITLE } : se;
+	};
+	if (Array.isArray(out.series)) out.series = out.series.map(tweakSeries);
+	else if (out.series) out.series = tweakSeries(out.series);
+	return out;
+}
 
 /** Mobile-only tweaks applied on a copy of the option; the caller's option is not mutated. */
 function compactOption(option: any): any {
@@ -60,12 +117,12 @@ function compactOption(option: any): any {
 		if (Array.isArray(out[key])) out[key] = out[key].map(tweakAxis);
 		else if (out[key]) out[key] = tweakAxis(out[key]);
 	}
-	if (Array.isArray(out.series))
-		out.series = out.series.map((se: any) =>
-			se?.type === 'pie'
-				? { ...se, labelLayout: { hideOverlap: true, ...(se.labelLayout ?? {}) } }
-				: se
-		);
+	const tweakSeries = (se: any) =>
+		se?.type === 'pie'
+			? { ...se, labelLayout: { hideOverlap: true, ...(se.labelLayout ?? {}) } }
+			: se;
+	if (Array.isArray(out.series)) out.series = out.series.map(tweakSeries);
+	else if (out.series) out.series = tweakSeries(out.series);
 	return out;
 }
 
@@ -91,14 +148,18 @@ export function mountThemeAwareChart(
 	let firstPaint = true;
 	let builtWidth = 0;
 
-	const init = () => {
-		chart = echarts.init(container, dark ? 'dark' : null, rendererOpts);
+	const init = (heightBefore = 0) => {
+		let built = buildOption();
+		namesBelow(container, compact && isCompactViewport() ? built : undefined);
+		// On paper a box can be as high as its chart. Then it is flat while the chart is made anew, and
+		// the drawing would have no height: it gets the one it had.
+		const flat = heightBefore > 0 && !container.clientHeight;
+		const size = flat ? { height: heightBefore } : {};
+		chart = echarts.init(container, dark ? 'dark' : null, { ...rendererOpts, ...size });
 		builtWidth = container.clientWidth;
-		const built = buildOption();
-		const option = {
-			...(compact && isCompactViewport() ? compactOption(built) : built),
-			backgroundColor: 'transparent'
-		};
+		if (compact && matches(TABLET_QUERY)) built = namesOption(built, builtWidth);
+		if (compact && isCompactViewport()) built = readableLabels(compactOption(built));
+		const option = { ...built, backgroundColor: 'transparent' };
 		// A theme-flip re-init must snap straight to the final frame: animating it looks
 		// janky live, and window.print() can capture the chart mid-animation (blank/partial
 		// in PDF exports). Only the very first mount keeps its entry animation.
@@ -107,16 +168,19 @@ export function mountThemeAwareChart(
 		onChart?.(chart);
 		firstPaint = false;
 	};
+	const rebuild = () => {
+		const height = container.clientHeight;
+		chart.dispose();
+		init(height);
+	};
 	init();
 	container.setAttribute('data-theme-managed', 'true');
 
 	const resize = () => {
 		// Compact options may size labels from the container: rebuild when a phone is rotated.
 		const width = container.clientWidth;
-		if (compact && isCompactViewport() && width && Math.abs(width - builtWidth) > 1) {
-			chart.dispose();
-			init();
-		} else chart?.resize();
+		if (compact && isCompactViewport() && width && Math.abs(width - builtWidth) > 1) rebuild();
+		else chart?.resize();
 	};
 	if (manageResize) window.addEventListener('resize', resize);
 
@@ -136,29 +200,24 @@ export function mountThemeAwareChart(
 		const now = isDarkTheme();
 		if (now === dark) return;
 		dark = now;
-		chart.dispose();
-		init();
+		rebuild();
 	});
 	observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-	// Crossing the lg breakpoint (rotation, split view) rebuilds so compact tweaks apply/lift.
-	const mq =
-		compact && typeof window.matchMedia === 'function'
-			? window.matchMedia(MOBILE_QUERY)
-			: undefined;
-	const onBreakpoint = () => {
-		chart.dispose();
-		init();
-	};
-	mq?.addEventListener?.('change', onBreakpoint);
+	// Crossing lg or xl (rotation, split view, larger text) rebuilds so compact tweaks apply/lift. So
+	// does a print, whose layout is the wide one.
+	const stops = compact
+		? [MOBILE_QUERY, TABLET_QUERY].map((query) => onMatchChange(query, rebuild))
+		: [];
 
 	return () => {
 		observer.disconnect();
-		mq?.removeEventListener?.('change', onBreakpoint);
+		for (const stop of stops) stop();
 		sizeObserver?.disconnect();
 		cancelAnimationFrame(pending);
 		if (manageResize) window.removeEventListener('resize', resize);
 		container.removeAttribute('data-theme-managed');
+		namesBelow(container);
 		chart.dispose();
 	};
 }

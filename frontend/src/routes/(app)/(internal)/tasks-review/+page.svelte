@@ -379,6 +379,20 @@
 		return String(parseInt(suffix.slice(1)));
 	}
 
+	const firstDay = new Intl.DateTimeFormat(getLocale(), {
+		day: 'numeric',
+		month: 'short',
+		timeZone: 'UTC'
+	});
+
+	/** The label of a period that stands alone, as in the cards of lib/fork/screens/large-text.css.
+	 *  A week has its first day: there is no month above it. */
+	function periodName(bucket: Bucket): string {
+		if (granularity === 'weekly') return firstDay.format(new Date(bucket.start));
+		const label = getBucketLabel(bucket, granularity);
+		return showBucketYear ? `${label} ${bucket.key.split('-')[0]}` : label;
+	}
+
 	const GRANULARITY_LABELS: Record<Granularity, () => string> = {
 		monthly: m.monthly,
 		weekly: m.weekly,
@@ -787,7 +801,9 @@
 />
 
 {#snippet taskHeader(rowspan: number)}
+	<!-- svelte-ignore a11y_no_redundant_roles -->
 	<th
+		role="columnheader"
 		data-task-header
 		{rowspan}
 		class="sticky left-0 z-30 p-0 align-bottom bg-surface-50-950 border-b border-r border-surface-200-800"
@@ -1140,7 +1156,7 @@
 							>{m.folder()}</label
 						>
 						<label
-							class="flex items-center gap-1 text-[11px] text-surface-600-400 whitespace-nowrap cursor-pointer"
+							class="flex items-center gap-1 text-[11px] text-surface-600-400 lg:max-xl:whitespace-normal whitespace-nowrap cursor-pointer"
 						>
 							<input
 								type="checkbox"
@@ -1314,9 +1330,14 @@
 				<div
 					class="overflow-auto max-h-[75vh]"
 					bind:clientWidth={containerWidth}
-					use:scrollToCurrentPeriod={axisKey}
+					style:scroll-padding-left="{paneWidth}px"
+					use:scrollToCurrentPeriod={`${axisKey}:${containerWidth > 0}`}
 				>
+					<!-- With large text the parts are no longer drawn as a table (large-text.css). The roles
+					     keep it one for a screen reader. -->
+					<!-- svelte-ignore a11y_no_redundant_roles -->
 					<table
+						role="table"
 						data-testid="control-plan-grid"
 						class="table-fixed border-separate border-spacing-0"
 						style:width="max(100%, {tableMinWidth}px)"
@@ -1328,12 +1349,13 @@
 							{/each}
 						</colgroup>
 						<!-- Opaque rows: a backdrop filter on a row would paint over the row-spanning task header -->
-						<thead class="sticky top-0 z-20">
+						<thead role="rowgroup" class="sticky top-0 z-20">
 							{#if granularity === 'weekly'}
-								<tr class="bg-surface-50-950">
+								<tr role="row" class="bg-surface-50-950">
 									{@render taskHeader(2)}
 									{#each monthBands(buckets) as band (band.key)}
 										<th
+											role="columnheader"
 											colspan={band.span}
 											class="px-1.5 pb-0.5 text-left text-[11px] font-semibold uppercase tracking-wider text-surface-500 border-l border-surface-200-800 whitespace-nowrap overflow-hidden
 												{view.compact ? 'pt-1' : 'pt-2.5'}"
@@ -1346,13 +1368,14 @@
 									{/each}
 								</tr>
 							{/if}
-							<tr class="bg-surface-50-950">
+							<tr role="row" class="bg-surface-50-950">
 								{#if granularity !== 'weekly'}
 									{@render taskHeader(1)}
 								{/if}
 								{#each buckets as bucket (bucket.key)}
 									{@const isCurrent = bucket.key === currentBucketKey}
 									<th
+										role="columnheader"
 										data-current-period={isCurrent ? '' : undefined}
 										aria-current={isCurrent ? 'date' : undefined}
 										class="px-0 text-center text-[11px] font-semibold uppercase tracking-wider border-b border-surface-200-800
@@ -1379,10 +1402,11 @@
 						{#each groups as group (group.key)}
 							{@const groupId = `${view.grouping}:${group.key}`}
 							{@const collapsed = collapsedGroups.has(groupId)}
-							<tbody>
+							<tbody role="rowgroup">
 								{#if view.grouping !== 'none'}
-									<tr data-group-row>
+									<tr data-group-row role="row">
 										<td
+											role="cell"
 											class="sticky left-0 z-10 p-0 bg-surface-100-900 border-b border-r border-surface-200-800"
 										>
 											<button
@@ -1402,6 +1426,7 @@
 											</button>
 										</td>
 										<td
+											role="cell"
 											colspan={buckets.length}
 											class="p-0 bg-surface-100-900 border-b border-surface-200-800"
 										></td>
@@ -1410,8 +1435,9 @@
 								{#if !collapsed}
 									{#each group.rows as row (row.task.id)}
 										{@const task = row.task}
-										<tr class="group/row">
+										<tr role="row" class="group/row">
 											<td
+												role="cell"
 												class="sticky left-0 z-10 p-0 bg-surface-50-950 border-b border-r border-surface-200-800 group-hover/row:bg-surface-100-900"
 											>
 												<div
@@ -1448,6 +1474,7 @@
 															<span
 																class="truncate text-surface-600-400"
 																class:font-mono={column.id === 'ref'}
+																data-label={column.label()}
 																title={value}>{value}</span
 															>
 														{/if}
@@ -1466,6 +1493,8 @@
 													null}
 												{@const cellShape = view.compact ? 'mx-0.5 h-4' : 'mx-0.5 h-6'}
 												<td
+													role="cell"
+													data-label={periodName(bucket)}
 													class="p-0 border-b border-surface-100-900 group-hover/row:bg-surface-100-900
 														{bucket.key === currentBucketKey ? 'bg-violet-100/60 dark:bg-violet-900/30' : ''}"
 												>

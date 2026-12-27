@@ -72,7 +72,7 @@ export const load = (async ({ fetch, params }) => {
 	return {
 		URLModel,
 		compliance_assessment,
-		title: 'Advanced Analytics',
+		title: 'advancedAnalytics',
 		stream: {
 			sectionCompliance: sectionCompliancePromise,
 			controlsCoverage: controlsCoveragePromise,

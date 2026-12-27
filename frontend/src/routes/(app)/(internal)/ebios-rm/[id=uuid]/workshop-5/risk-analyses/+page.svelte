@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import ModelTable from '#lib/components/ModelTable/ModelTable.svelte';
 	import type { PageData } from './$types';
 	import { safeTranslate } from '#lib/utils/i18n.js';
@@ -67,7 +68,7 @@
 			if (result.type === 'success' || result.data?.success) {
 				const actionData = result.data || result;
 				toastStore.trigger({
-					message: actionData.message || 'Synchronization complete',
+					message: actionData.message || m.forkSyncDone(),
 					background: 'preset-filled-success-500',
 					timeout: 5000
 				});
@@ -78,7 +79,7 @@
 			} else {
 				const actionData = result.data || result;
 				toastStore.trigger({
-					message: actionData.message || 'Synchronization failed',
+					message: actionData.message || m.forkSyncFailed(),
 					background: 'preset-filled-error-500',
 					timeout: 5000
 				});
@@ -86,7 +87,7 @@
 		} catch (error) {
 			console.error('Sync error:', error);
 			toastStore.trigger({
-				message: 'An error occurred during synchronization',
+				message: m.forkSyncError(),
 				background: 'preset-filled-error-500',
 				timeout: 5000
 			});

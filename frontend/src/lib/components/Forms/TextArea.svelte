@@ -3,6 +3,7 @@
 
 	import { formFieldProxy } from 'sveltekit-superforms';
 	import { onMount } from 'svelte';
+	import { safeTranslate } from '#lib/utils/i18n.js';
 	import type { CacheLock } from '#lib/utils/types.js';
 
 	interface Props {
@@ -39,6 +40,7 @@
 	}: Props = $props();
 
 	label = label ?? field;
+	const inputId = $derived(`form-input-${field.replaceAll('_', '-')}`);
 	const { value, errors, constraints } = formFieldProxy(form, field);
 
 	run(() => {
@@ -57,17 +59,17 @@
 <div class={classesDisabled(disabled)}>
 	{#if label !== undefined && !hidden}
 		{#if $constraints?.required}
-			<label class="text-sm font-semibold" for={field}
+			<label class="text-sm font-semibold" for={inputId}
 				>{label} <span class="text-red-500">*</span></label
 			>
 		{:else}
-			<label class="text-sm font-semibold" for={field}>{label}</label>
+			<label class="text-sm font-semibold" for={inputId}>{label}</label>
 		{/if}
 	{/if}
 	{#if $errors}
 		<div>
 			{#each $errors as error}
-				<p class="text-error-500 text-xs font-medium">{error}</p>
+				<p class="text-error-500 text-xs font-medium">{safeTranslate(error)}</p>
 			{/each}
 		</div>
 	{/if}
@@ -75,6 +77,7 @@
 		<textarea
 			class="{'input ' + _class} {classesTextField($errors)}"
 			data-testid="form-input-{field.replaceAll('_', '-')}"
+			id={inputId}
 			name={field}
 			aria-invalid={$errors ? 'true' : undefined}
 			placeholder=""

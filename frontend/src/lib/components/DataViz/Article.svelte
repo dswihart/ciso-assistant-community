@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tagWord } from '#lib/fork/screens/tagWords.js'; // fork
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
 
 	interface Props {
@@ -29,7 +30,7 @@
 					<span
 						class="whitespace-nowrap rounded-full bg-purple-100 px-2.5 py-0.5 text-xs text-purple-600"
 					>
-						{tag}
+						{tagWord(tag)}
 					</span>
 				{/each}
 			</div>

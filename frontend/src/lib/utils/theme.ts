@@ -27,6 +27,9 @@ function applyTheme(resolved: 'light' | 'dark') {
 	} else {
 		html.classList.remove('dark');
 	}
+	// fork: the bar of the browser follows the choice made in the app, not only the system.
+	for (const bar of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+		bar.content = resolved === 'dark' ? '#0f1624' : '#f8fafc';
 }
 
 export const themeMode = writable<ThemeMode>(getStoredTheme());

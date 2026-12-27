@@ -1702,7 +1702,7 @@
 							</div>
 							{#if latestSnapshot.budget}
 								<div class="text-xs text-surface-600-400 mt-2 tabular-nums">
-									of {latestSnapshot.budget}
+									{m.forkOfBudget({ budget: latestSnapshot.budget })}
 									{latestSnapshot.currency ?? ''}
 								</div>
 							{/if}

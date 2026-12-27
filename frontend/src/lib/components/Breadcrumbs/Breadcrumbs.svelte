@@ -6,6 +6,7 @@
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { pageTitle } from '#lib/utils/stores.js';
 	import { titleOf } from '#lib/fork/screens/titles.js'; // fork
+	import { belowReports } from '#lib/fork/screens/reportPath.js'; // fork
 
 	function getPageTitle(): string {
 		// Check each source in priority order
@@ -32,12 +33,9 @@
 		const currentPath = page.url.pathname;
 		const currentUrl = currentPath + page.url.search;
 		const current = $breadcrumbs;
-		const next = syncBreadcrumbsToCurrentUrl(
-			current,
-			currentPath,
-			currentUrl,
-			fallbackLabel,
-			isFreshLoad
+		const next = belowReports(
+			syncBreadcrumbsToCurrentUrl(current, currentPath, currentUrl, fallbackLabel, isFreshLoad),
+			currentPath
 		);
 		// No-op if unchanged.
 		if (
@@ -60,13 +58,13 @@
 </script>
 
 <ol
-	class="flex items-center gap-4 h-6 overflow-hidden whitespace-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&>li]:shrink-0"
+	class="flex items-center gap-4 h-6 max-lg:h-auto max-lg:min-h-6 overflow-hidden whitespace-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&>li]:shrink-0"
 >
 	{#each $breadcrumbs as c, i}
 		{#if i == $breadcrumbs.length - 1}
-			<li>
+			<li class="min-w-0">
 				<span
-					class="max-w-[64ch] overflow-hidden whitespace-nowrap text-ellipsis text-sm text-surface-600-400 font-semibold antialiased"
+					class="block max-w-[64ch] overflow-hidden whitespace-nowrap text-ellipsis text-sm text-surface-600-400 font-semibold antialiased"
 					data-testid="crumb-item"
 					title={safeTranslate(c.label)}
 				>

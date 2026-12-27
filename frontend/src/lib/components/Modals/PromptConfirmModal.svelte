@@ -95,7 +95,7 @@
 </script>
 
 {#if $modalStore[0]}
-	<div class="modal-example-form {cBase}" role="dialog" aria-modal="true">
+	<div class="modal-example-form {cBase}">
 		<div class={cHeaderRow}>
 			<header class={cHeader} data-testid="modal-title">
 				{$modalStore[0].title ?? '(title missing)'}
@@ -105,7 +105,7 @@
 				role="button"
 				tabindex="0"
 				class="flex items-center hover:text-primary-500 cursor-pointer"
-				aria-label="Close"
+				aria-label={m.close()}
 				onclick={parent.onClose}
 				onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && parent.onClose()}
 			>
@@ -118,7 +118,7 @@
 		</article>
 
 		{#if loading}
-			<div class="text-sm text-surface-600-400">Loading...</div>
+			<div class="text-sm text-surface-600-400">{m.loading()}</div>
 		{:else if errorMsg}
 			<div
 				class="p-3 rounded-md bg-error-50-950 text-error-900-100 text-sm border border-error-200-800"

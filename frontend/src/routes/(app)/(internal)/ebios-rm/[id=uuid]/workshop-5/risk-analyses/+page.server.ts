@@ -130,14 +130,18 @@ export const actions: Actions = {
 			const result = await response.json();
 			return {
 				success: true,
-				message: `Synchronization complete: ${result.updated} updated, ${result.created} created, ${result.archived} archived`,
+				message: m.forkSyncCounts({
+					updated: result.updated,
+					created: result.created,
+					archived: result.archived
+				}),
 				result
 			};
 		} else {
 			const error = await response.json();
 			return {
 				success: false,
-				message: error.error || 'Synchronization failed'
+				message: error.error || m.forkSyncFailed()
 			};
 		}
 	}

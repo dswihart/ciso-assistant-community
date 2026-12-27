@@ -31,7 +31,7 @@
 			icon: 'fa-solid fa-building-shield',
 			category: 'compliance',
 			href: '/reports/dora-roi',
-			tags: ['DORA', 'Regulation', 'Entities'],
+			tags: ['DORA', m.forkRegulation(), m.entities()],
 			flag: 'dora'
 		},
 		{
@@ -41,7 +41,7 @@
 			icon: 'fa-solid fa-clipboard-check',
 			category: 'compliance',
 			href: '/reports/soa',
-			tags: ['ISO 27001', 'Compliance', 'Controls']
+			tags: ['ISO 27001', m.compliance(), m.controls()]
 		}
 	];
 

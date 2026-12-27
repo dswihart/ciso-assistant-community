@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	export type ToastTone = 'success' | 'error' | 'warning' | 'info';
 
 	interface Props {
@@ -58,8 +59,8 @@
 	{#if !hideDismiss}
 		<button
 			type="button"
-			class="shrink-0 size-7 -my-0.5 rounded-md text-surface-500 hover:bg-surface-100-900 hover:text-surface-900-100"
-			aria-label="Dismiss toast"
+			class="shrink-0 size-7 -my-0.5 max-lg:size-11 max-lg:-my-3 rounded-md text-surface-500 hover:bg-surface-100-900 hover:text-surface-900-100"
+			aria-label={m.forkDismiss()}
 			onclick={() => closeToast?.()}><i class="fa-solid fa-xmark" aria-hidden="true"></i></button
 		>
 	{/if}

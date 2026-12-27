@@ -84,7 +84,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 	}));
 
 	return {
-		title: 'Asset whiteboard',
+		title: 'forkAssetBoard',
 		assets,
 		externalAssets,
 		hiddenAssetIds,

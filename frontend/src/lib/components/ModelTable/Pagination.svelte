@@ -92,18 +92,17 @@
 	}
 	button {
 		background: inherit;
-		height: 32px;
-		width: 32px;
+		min-height: 32px;
+		min-width: 32px;
 		color: var(--color-surface-600-400);
 		cursor: pointer;
 		font-size: 13px;
 		margin: 0;
-		padding: 0;
+		padding: 0 2px;
 		transition: all, 0.2s;
-		line-height: 32px;
+		line-height: 1.5;
 		border: 1px solid var(--color-surface-200-800);
 		border-right: none;
-		outline: none;
 	}
 	button:first-child {
 		border-radius: 4px 0 0 4px;
@@ -144,10 +143,11 @@
 			display: none;
 		}
 		.page-total {
-			display: inline-block;
+			display: inline-flex;
+			align-items: center;
 			min-width: 44px;
-			height: 44px;
-			line-height: 44px;
+			min-height: 44px;
+			line-height: 1.5;
 			padding: 0 8px 0 2px;
 			font-size: 13px;
 			text-align: left;
@@ -156,9 +156,8 @@
 			border-bottom: 1px solid var(--color-surface-200-800);
 		}
 		button {
-			height: 44px;
+			min-height: 44px;
 			min-width: 44px;
-			line-height: 44px;
 		}
 		button:first-child,
 		button:last-child {

@@ -1,0 +1,496 @@
+/*
+  Text that is much larger than usual, in a window without room for it. The size comes from the browser
+  or the phone, so no page knows it. Three parts:
+
+  1. In the narrow layout, for every text size: paddings and gaps stop growing at 1.25 times their size.
+     That layout starts below 64rem. A `rem` in a media query is the font size of the browser, so this is
+     1024px at the usual size, 1536px at 150 % and 2048px at 200 %.
+  2. Only while `data-text='large'` is on <html> (./textSize.ts sets it from 1.3 times on, when the window
+     holds less than 64rem): rows wrap, small grids become one column, and nothing is cut off.
+  3. The same mark in the wide layout. There something enlarged the text that media queries do not
+     follow: a style sheet of the user or an extension, or a zoom for text only.
+*/
+@media screen and (width < 64rem) {
+	:is(main, .modal-backdrop, #app-sidebar) {
+		/* The words get the room, not the space around them. */
+		--spacing: min(0.25rem, 5px);
+	}
+
+	:is(main, .modal-backdrop) :is(p, dd, dt, td, th, li, h1, h2, h3, h4, label, legend) {
+		overflow-wrap: break-word;
+	}
+
+	/* The charts of an audit: beside each other there is no room for their labels. */
+	main .grid:has(> .min-w-0.min-h-56) {
+		@media (width < 40rem) {
+			grid-template-columns: minmax(0, 1fr) !important;
+		}
+	}
+
+	/* A treemap and its names as a list below it (chartNames.ts): the box around them is as high as both,
+	   and the drawing as high as its number of names needs. In a dialog that fills the window they scroll. */
+	main :has(> [data-chart-names]) {
+		height: auto;
+		& > [data-theme-managed] {
+			height: clamp(28rem, var(--names) * 1.35rem, 40rem);
+		}
+	}
+	@media (width < 40rem) {
+		:root:not([data-text='large']) main :has(> [data-chart-names]) > [data-theme-managed] {
+			height: clamp(28rem, var(--names) * 2.1rem, 60rem);
+		}
+	}
+	main dialog[open]:has(> * > [data-chart-names]) {
+		display: flex;
+		flex-direction: column;
+		& > :has(> [data-chart-names]) {
+			flex: 1;
+			min-height: 0;
+			overflow-y: auto;
+		}
+	}
+	[data-chart-names] {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin-top: 0.75rem;
+		font-size: 0.875rem;
+		color: var(--color-surface-800-200);
+	}
+
+	/* A table with fixed column widths keeps room for its words and scrolls sideways in its box. */
+	main .overflow-x-auto > table.table-fixed.border-collapse.w-full {
+		min-width: 64em;
+		& > thead th {
+			padding-inline: 0.25rem;
+		}
+	}
+}
+
+@media screen {
+	[data-text='large'] {
+		:is(main, .modal-backdrop) {
+			/* A row that has no room goes on in the next line. An item never gets wider than the row. */
+			:is(.flex, .inline-flex, .max-lg\:flex):not(
+				.flex-col,
+				.max-lg\:flex-col,
+				.max-lg\:flex-col\!,
+				.max-xl\:flex-col,
+				.max-lg\:flex-nowrap,
+				.hidden,
+				:has(> .-rotate-90, > [role='radio'] + [role='radio'])
+			) {
+				flex-wrap: wrap;
+				row-gap: 0.25rem;
+				& > * {
+					max-width: 100%;
+				}
+				/* Without a width of its own such an item would shrink to one letter per line. From there it
+				   takes the free room of its line. */
+				& > :is(.flex-1, .min-w-0, .grow, .w-full):not(input, .relative, [class*='h-1']) {
+					flex-basis: min(100%, 7rem);
+					flex-grow: 1;
+				}
+				/* A text that may shrink gets no wider than its words, so what follows stays beside it. */
+				& > .min-w-0:not(.flex-1, .grow, .w-full, input, .relative, [class*='h-1']) {
+					max-width: max-content;
+				}
+			}
+			:is(.flex-col, .max-lg\:flex-col, .max-lg\:flex-col\!, .max-xl\:flex-col) > * {
+				max-width: 100%;
+			}
+			/* Two to six equal columns: one. */
+			:is(
+				.grid-cols-2,
+				.grid-cols-3,
+				.grid-cols-4,
+				.grid-cols-5,
+				.grid-cols-6,
+				.sm\:grid-cols-2,
+				.sm\:grid-cols-3,
+				.sm\:grid-cols-4,
+				.md\:grid-cols-2,
+				.md\:grid-cols-3,
+				.md\:grid-cols-4,
+				.action-grid,
+				.grid-cols-\[repeat\(4\,minmax\(0\,max-content\)\)\],
+				[class*='grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]']
+			) {
+				grid-template-columns: minmax(0, 1fr);
+				& > * {
+					grid-column: auto;
+				}
+			}
+			/* A risk matrix keeps its columns and scrolls sideways in its own box. */
+			:has(> :is([data-testid='risk-matrix'], [data-testid='trajectory-matrix'])) {
+				min-width: 0;
+				overflow-x: auto;
+			}
+			:is([data-testid='risk-matrix'], [data-testid='trajectory-matrix']) {
+				min-width: 24em;
+			}
+			/* Text that was cut to one or two lines is there in full. */
+			.truncate:not(td *, [role='grid'] *),
+			[class*='line-clamp-'] {
+				overflow: visible;
+				display: block;
+				white-space: normal;
+				overflow-wrap: anywhere;
+				-webkit-line-clamp: none;
+			}
+			.whitespace-nowrap:not(table *, [data-testid='y-label']) {
+				white-space: normal;
+			}
+			select[class*=' w-'] {
+				width: auto;
+				max-width: 100%;
+			}
+			/* A button is as high as its words need. */
+			:is(.btn, .chip, .badge, .action-tile) {
+				max-width: 100%;
+				white-space: normal;
+				overflow-wrap: break-word;
+			}
+			.btn {
+				margin-block: 2px;
+				height: auto;
+				min-height: 44px;
+				line-height: 1.2;
+			}
+			button:is(.h-8, .h-9, .h-10) {
+				height: auto;
+				min-height: 44px;
+			}
+			/* The largest headings stop where one long word fills the window. */
+			:is(.text-3xl, .text-4xl, .text-5xl, .text-6xl) {
+				font-size: min(1.875rem, 8.4vw);
+			}
+			.text-2xl {
+				font-size: min(1.5rem, 8.4vw);
+			}
+			/* Names of the weekdays in the calendar: seven side by side. */
+			.flex.justify-center > .max-lg\:inline {
+				font-size: min(0.75rem, 3.6vw);
+			}
+			/* An icon beside words keeps its width. */
+			.flex > i {
+				flex: none;
+			}
+		}
+		main .grid:has(> .min-w-0.min-h-56) {
+			grid-template-columns: minmax(0, 1fr) !important;
+		}
+		/* A file name and a percentage in a table row, and the names of the risk levels beside their description. */
+		main td .inline-block.truncate {
+			max-width: 100%;
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+		main td .w-10.whitespace-nowrap {
+			width: auto;
+		}
+		main table.w-auto.border-separate:not([data-testid]) :is(tbody, tr, td) {
+			display: block;
+		}
+		/* A chosen value in a field: its name has a line of its own, or it would be a column of letters. */
+		div.multiselect > ul.selected > li {
+			flex-wrap: wrap;
+			justify-content: flex-start !important;
+			padding-inline: 0.375rem;
+			line-height: 1.3;
+			& > span {
+				max-width: 100%;
+				white-space: normal;
+				overflow-wrap: break-word;
+			}
+			& > button.remove {
+				min-width: 44px;
+				min-height: 44px;
+				align-items: center;
+				justify-content: center;
+				font-size: inherit;
+				/* The cross fills half of its picture, and its width is on the element itself. */
+				& > svg {
+					width: 1.5em !important;
+					height: 1.5em;
+				}
+			}
+		}
+		/* A bar of shares: a share is at least as wide as its number. */
+		:is(main, .modal-backdrop)
+			.overflow-hidden:is(.rounded-full.h-4, .rounded-sm.h-5):has(> .flex[style*='width:']) {
+			flex-wrap: nowrap;
+			height: auto;
+			min-height: 1.25rem;
+			font-size: min(0.75rem, 4.6vw);
+			line-height: 1.4;
+			& > .flex {
+				min-width: max-content;
+				padding-inline: 1px;
+				font-size: inherit;
+				line-height: inherit;
+				& > span {
+					font-size: inherit;
+				}
+			}
+		}
+		/* Flash mode: the page scrolls as one piece. Inside a card of one window the answers would take
+		   all the room of the question, and the last of them would lie below the edge. */
+		main .flash-card {
+			max-height: none;
+			overflow: visible;
+			& :is(.flash-header, .nav-row) {
+				flex-wrap: wrap;
+			}
+			/* The words get the room of the edges. */
+			& > :is(.flash-header, .flash-body, .flash-controls) {
+				padding-inline: 0.375rem;
+			}
+			& :is(.content-section-label, .content-description) {
+				overflow-wrap: anywhere;
+			}
+			& > .flash-body {
+				flex: none;
+				overflow: visible;
+			}
+		}
+		main .flash-mode-container {
+			align-items: flex-start;
+			padding: 0;
+		}
+		/* The months of a task: a year needs its four digits, and the twelve letters stand side by side. */
+		main [data-testid='occurrence-history'] {
+			& td.w-9 {
+				width: 2rem;
+			}
+			& tbody th {
+				white-space: nowrap;
+			}
+			& thead th {
+				padding-inline: 0;
+				font-size: min(0.6875rem, 3.8vw);
+			}
+		}
+		/* A small table without a scroller: a long name breaks before it pushes the last button out. */
+		main table.ml-2 td {
+			overflow-wrap: anywhere;
+		}
+		/* The control plan. Beside a pinned column there is no room for the periods. So each task is a
+		   card: its name and details in full, then its periods, each with its own label. */
+		main .overflow-auto:has(> [data-testid='control-plan-grid']) {
+			max-height: none;
+			scroll-padding-left: 0 !important;
+		}
+		main [data-testid='control-plan-grid'] {
+			width: 100% !important;
+			&,
+			& :is(thead, tbody) {
+				display: block;
+			}
+			& :is(thead, .sticky) {
+				position: static;
+			}
+			& tr {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+				border-bottom: 1px solid var(--color-surface-200-800);
+			}
+			& :is(th, td).sticky {
+				grid-column: 1 / -1;
+				border: 0;
+			}
+			/* The labels of the periods stand in the cards. */
+			& thead th:not(.sticky) {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+			}
+			& [data-group-row] > td:not(.sticky),
+			& th > .absolute,
+			& [role='separator'] {
+				display: none;
+			}
+			& [data-group-row] button {
+				height: auto;
+				min-height: 44px;
+			}
+			& .sticky > .grid:not(.absolute) {
+				display: flex;
+				flex-wrap: wrap;
+				height: auto;
+				gap: 0.25rem 0.75rem;
+				padding: 0.375rem 0.5rem;
+			}
+			/* The name has a line of its own. */
+			& td.sticky > .grid > .flex {
+				flex: 1 0 100%;
+			}
+			& .truncate {
+				display: block;
+				overflow: visible;
+				white-space: normal;
+				overflow-wrap: anywhere;
+			}
+			& [data-label]:is(span)::before {
+				content: attr(data-label) ': ';
+			}
+			& span[data-label]:empty {
+				display: none;
+			}
+			& td[data-label] {
+				padding: 0 2px 0.375rem;
+				border: 0;
+				&::before {
+					content: attr(data-label);
+					display: block;
+					text-align: center;
+					font-size: 0.75rem;
+					color: var(--color-ink-surface);
+				}
+				& > * {
+					height: 44px;
+				}
+			}
+		}
+		/* Nothing is pinned over the text: a pinned part would take half of the window. */
+		form .sticky.bottom-0,
+		.sidebar ~ header [data-app-header] {
+			position: relative;
+			top: auto;
+			bottom: auto;
+		}
+		#app-sidebar nav nav {
+			flex: none;
+			overflow: visible;
+		}
+		[role='menuitem'] {
+			height: auto;
+			min-height: 44px;
+		}
+		[data-scope='popover'][data-part='content'] {
+			max-width: calc(100vw - 1rem);
+			max-height: min(80dvh, var(--available-height, 80dvh));
+			overflow-y: auto;
+		}
+		#page-title {
+			font-size: min(1.125rem, 8vw);
+			display: block;
+			-webkit-line-clamp: none;
+			overflow-wrap: anywhere;
+		}
+		/* The search palette: the words of the field get the room of its icon. */
+		[data-testid='command-palette'] [role='dialog'] > div:first-child {
+			gap: 0.25rem;
+			padding-inline: 0.25rem;
+			& > i {
+				display: none;
+			}
+			& > input {
+				padding-inline: 0.25rem;
+			}
+		}
+		/* Tab bars and segments. */
+		[role='tablist'] {
+			flex-wrap: wrap;
+			height: auto;
+			& > [role='tab'] {
+				max-width: 100%;
+				height: auto;
+				white-space: normal;
+				text-align: start;
+			}
+		}
+		/* The moving line is drawn below the whole list, so with two rows it would lie under another tab.
+		   Here the open tab has a line of its own. */
+		[data-scope='tabs'][data-part='indicator'] {
+			display: none;
+		}
+		[data-scope='tabs'][data-part='trigger'][aria-selected='true'] {
+			box-shadow: inset 0 -2px 0 currentColor;
+		}
+	}
+}
+
+@media screen and (width >= 64rem) {
+	[data-text='large'] {
+		/* The words get the room, not the space around them. */
+		:is(main, .modal-backdrop, .sidebar ~ header) {
+			--spacing: min(0.25rem, 5px);
+		}
+		/* The menu gets no wider than 384px, and header and page start where it ends. */
+		.sidebar {
+			--spacing: min(0.25rem, 6px);
+		}
+		.sidebar ~ .ml-64 {
+			margin-left: calc(64 * min(0.25rem, 6px));
+		}
+		[data-testid='sidebar-toggle-btn'][aria-expanded='true'] {
+			left: calc(61.2 * var(--spacing));
+		}
+		/* The title has a row of its own when it needs one, and the header scrolls away with the page. */
+		.sidebar ~ header {
+			position: relative;
+			& > .flex {
+				flex-wrap: wrap;
+				& :has(> #page-title) {
+					flex: 1 1 min(100%, 16rem);
+				}
+			}
+		}
+		/* The bar of a page would take half of the window. viewport.ts knows it (`isBelowXl`). */
+		main .max-xl\:static {
+			position: static;
+		}
+		/* A risk matrix: the names of the likelihood wrap and leave the room to the cells, so that a
+		   number such as RS.06 stays in one piece. The name of that side stands upright, as on a phone. */
+		[data-testid='risk-matrix'] > [data-testid^='y-axis-header'] {
+			max-width: 6.5em;
+			font-size: 0.875em;
+			overflow-wrap: break-word;
+			hyphens: auto;
+		}
+		[data-testid='y-label'] {
+			writing-mode: vertical-rl;
+			rotate: 180deg;
+		}
+		/* A longer number goes on in the next line (mobile.css). */
+		[data-testid='risk-matrix'] [data-testid='cell'] > p {
+			max-width: 100%;
+			overflow-wrap: anywhere;
+			text-align: center;
+		}
+		/* A long reference. */
+		main span.code {
+			min-width: 0;
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+		/* Two cards of a form beside each other below 64rem: the fields of the second ran out of the window. */
+		main form .flex-col.sm\:flex-row {
+			flex-direction: column;
+		}
+		/* What stands below each other in the narrow layout does so here. */
+		:is(main, .modal-backdrop) {
+			:is(.max-lg\:flex-col, .max-lg\:flex-col\!, .max-xl\:flex-col, .lg\:flex-row) {
+				flex-direction: column;
+			}
+			:is(
+				.max-lg\:w-full,
+				[class^='lg:w-'],
+				[class*=' lg:w-'],
+				[class^='xl:w-'],
+				[class*=' xl:w-']
+			) {
+				width: 100%;
+			}
+			:is([class*='lg:grid-cols-'], [class*='xl:grid-cols-']) {
+				grid-template-columns: minmax(0, 1fr);
+				& > * {
+					grid-column: auto;
+				}
+			}
+		}
+	}
+}

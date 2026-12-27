@@ -58,7 +58,7 @@
 	});
 
 	let { data }: Props = $props();
-	pageTitle.set('Business Impact Analysis Report');
+	pageTitle.set(m.forkBiaReport());
 
 	const { bia, timelineData, metrics, assets, appliedControls } = data;
 

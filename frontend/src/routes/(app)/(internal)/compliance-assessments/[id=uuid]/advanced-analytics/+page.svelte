@@ -164,19 +164,31 @@
 						borderColor: '#334155',
 						textStyle: { color: '#f1f5f9', fontSize: 12 }
 					},
-					legend: { top: 0, textStyle: { fontSize: 11, color: '#64748b' } },
+					legend: {
+						top: 0,
+						textStyle: {
+							fontSize: 11,
+							color: document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#475569'
+						}
+					},
 					grid: { left: 45, right: hasScores ? 50 : 16, top: 36, bottom: 28 },
 					xAxis: {
 						type: 'category',
 						data: dates,
 						axisLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.3)' } },
-						axisLabel: { color: '#94a3b8', fontSize: 10 }
+						axisLabel: {
+							color: document.documentElement.classList.contains('dark') ? '#94a3b8' : '#475569',
+							fontSize: 10
+						}
 					},
 					yAxis: [
 						{
 							type: 'value',
 							splitLine: { lineStyle: { color: 'rgba(148, 163, 184, 0.2)' } },
-							axisLabel: { color: '#94a3b8', fontSize: 10 }
+							axisLabel: {
+								color: document.documentElement.classList.contains('dark') ? '#94a3b8' : '#475569',
+								fontSize: 10
+							}
 						},
 						...(hasScores
 							? [
@@ -1167,7 +1179,7 @@
 														key
 													]}; {key === 'not_applicable'
 														? 'color: white;'
-														: 'color: rgba(0,0,0,0.5);'}"
+														: 'color: rgba(0,0,0,0.87);'}"
 													title="{safeTranslate(key)}: {count} ({pct.toFixed(1)}%)"
 												>
 													{#if pct > 8}{Math.round(pct)}%{/if}

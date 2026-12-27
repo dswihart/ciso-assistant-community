@@ -75,7 +75,7 @@ export const actions: Actions = {
 		);
 		redirect(
 			302,
-			getSecureRedirect(event.url.searchParams.get('next')) ?? `/users/${event.params.id}`
+			getSecureRedirect(event.url.searchParams.get('next')) || `/users/${event.params.id}`
 		);
 	}
 };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unitWord } from '#lib/fork/screens/widgetWords.js'; // fork
 	import AutocompleteSelect from '../AutocompleteSelect.svelte';
 	import HiddenInput from '../HiddenInput.svelte';
 	import TextField from '#lib/components/Forms/TextField.svelte';
@@ -492,7 +493,10 @@
 				{pickedDefinition.category === 'qualitative' ? m.level() : m.number()}</span
 			>
 			{#if pickedDefinition.unit?.name}
-				<span><span class="text-surface-500">{m.unit()}:</span> {pickedDefinition.unit.name}</span>
+				<span
+					><span class="text-surface-500">{m.unit()}:</span>
+					{unitWord(pickedDefinition.unit.name)}</span
+				>
 			{/if}
 			<span>
 				<span class="text-surface-500">{m.direction()}:</span>

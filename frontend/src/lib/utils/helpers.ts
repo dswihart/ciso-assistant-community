@@ -126,12 +126,12 @@ export function roundScore(value: number, decimals = 2): number {
 }
 
 export function formatScoreValue(
-	value: number | null,
+	value: number | null | undefined,
 	max_score: number,
 	fullDonut = false,
 	min_score = 0
 ) {
-	if (value === null) {
+	if (value == null) {
 		return 0;
 	} else if (fullDonut) {
 		return 100;
@@ -667,14 +667,19 @@ export type VisibilityPair = { auditor: RoleAccess; respondent: RoleAccess };
 export type VisibilityMap = Record<string, VisibilityPair>;
 
 const EDIT_PAIR: VisibilityPair = { auditor: 'edit', respondent: 'edit' };
+const HIDDEN_PAIR: VisibilityPair = { auditor: 'hidden', respondent: 'hidden' };
 
-/** Return the per-role visibility pair for a field. Missing → all roles edit. */
+/**
+ * Return the per-role visibility pair for a field. Missing → all roles edit, except the
+ * documentation score: the backend hides that one by default and leaves it out of its answers.
+ */
 export function resolveFieldVisibility(
 	complianceAssessment: Record<string, any> | null | undefined,
 	fieldName: string
 ): VisibilityPair {
 	const raw = complianceAssessment?.field_visibility?.[fieldName];
-	if (!raw || typeof raw !== 'object') return { ...EDIT_PAIR };
+	if (!raw || typeof raw !== 'object')
+		return { ...(fieldName === 'documentation_score' ? HIDDEN_PAIR : EDIT_PAIR) };
 	return {
 		auditor: (raw.auditor as RoleAccess) ?? 'edit',
 		respondent: (raw.respondent as RoleAccess) ?? 'edit'

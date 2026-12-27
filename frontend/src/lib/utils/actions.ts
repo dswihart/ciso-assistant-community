@@ -13,6 +13,8 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { z } from 'zod';
 import { getSecureRedirect } from './helpers';
 import { TIME_TO_READ, whyRefused } from '#lib/fork/screens/refusals.js'; // fork
+import { onlyChanged } from '#lib/fork/saves/server.js'; // fork
+import { recordPage } from '#lib/fork/screens/recordPage.js'; // fork
 
 type FormAction = 'create' | 'edit';
 
@@ -125,6 +127,7 @@ export async function defaultWriteFormAction({
 	if (!formData) {
 		return fail(400, { form: null });
 	}
+	event = await onlyChanged(event, formData);
 
 	const schema = modelSchema(urlModel!);
 	const form = await superValidate(formData, zod(schema));
@@ -209,7 +212,10 @@ export async function defaultWriteFormAction({
 	}
 	setFlash(flashParams, event);
 
-	const next = getSecureRedirect(event.url.searchParams.get('next'));
+	// fork: an edit page that was opened without "next" goes on to its record.
+	const next =
+		getSecureRedirect(event.url.searchParams.get('next')) ||
+		(action === 'edit' ? recordPage(event.url.pathname) : '');
 	if (next && doRedirect) redirect(302, next);
 
 	if (redirectToWrittenObject) {

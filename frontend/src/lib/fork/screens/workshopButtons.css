@@ -1,0 +1,31 @@
+/*
+  The report of an EBIOS RM study from 1024px on: the buttons of the five workshops are fixed at the right
+  edge of the window. The report is at most 64rem wide. Where there is not enough room beside it, it
+  leaves that room free itself. `100%` is the width of the page beside the menu. On paper there are no buttons.
+*/
+@media screen and (width >= 64rem) {
+	.workshop-report {
+		padding-right: max(2rem, 7rem - (100% - min(64rem, 100%)) / 2);
+	}
+
+	/* The header is higher where its title takes two or three lines. The page measures it (pinnedHeader.ts). */
+	.workshop-buttons {
+		top: max(9rem, calc(var(--pinned-header, 0px) + 0.5rem));
+	}
+
+	/* With large text that room would be a third of the page. The buttons are a row at the lower edge, as
+	   on a phone (textSize.ts). */
+	[data-text='large'] {
+		.workshop-report {
+			padding-right: 2rem;
+			padding-bottom: 7rem;
+		}
+		.workshop-buttons {
+			top: auto;
+			bottom: 0.5rem;
+			& > .flex {
+				flex-direction: row;
+			}
+		}
+	}
+}

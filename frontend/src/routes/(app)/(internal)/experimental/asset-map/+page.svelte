@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import LargeScreenHint from '#lib/components/LargeScreenHint/LargeScreenHint.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -89,16 +90,16 @@
 <div class="flex flex-col h-[calc(100vh-9rem)]">
 	<div class="flex flex-wrap items-center gap-3 mb-3 bg-surface-50-950 shadow-sm rounded-base p-3">
 		<h4 class="font-bold text-surface-800-200">
-			<i class="fa-solid fa-sitemap mr-2"></i>Asset dependency map
+			<i class="fa-solid fa-sitemap mr-2"></i>{m.forkAssetMap()}
 		</h4>
 		<span
 			class="text-xs text-surface-500 px-2 py-0.5 rounded bg-surface-100-900 border border-surface-200-800"
 		>
-			experimental
+			{m.forkExperimentalBadge()}
 		</span>
 		{#if focusNode}
-			<nav class="flex items-center gap-1.5 text-sm min-w-0" aria-label="Focus trail">
-				<span class="text-surface-600-400">Focus:</span>
+			<nav class="flex items-center gap-1.5 text-sm min-w-0" aria-label={m.forkMapTrail()}>
+				<span class="text-surface-600-400">{m.forkMapFocus()}</span>
 				{#each trail as crumb (crumb.id)}
 					<button
 						type="button"
@@ -125,7 +126,7 @@
 					optionsExtraFields={[['folder', 'str']]}
 					lazy
 					portalDropdown
-					placeholder="Focus on an asset…"
+					placeholder={m.forkMapFocusOn()}
 					onChange={(id) => {
 						if (id) refocus(id);
 					}}
@@ -138,33 +139,33 @@
 				class="px-3 py-1.5 {data.mode === 'chain'
 					? 'preset-filled-primary-500'
 					: 'bg-surface-100-900 text-surface-700-300'}"
-				title="Everything this asset depends on, and everything depending on it"
+				title={m.forkMapChainHelp()}
 				onclick={() => navigate({ mode: 'chain' })}
 			>
-				Dependency chain
+				{m.forkMapChain()}
 			</button>
 			<button
 				type="button"
 				class="px-3 py-1.5 {data.mode === 'connected'
 					? 'preset-filled-primary-500'
 					: 'bg-surface-100-900 text-surface-700-300'}"
-				title="Every asset reachable through links, in any direction"
+				title={m.forkMapConnectedHelp()}
 				onclick={() => navigate({ mode: 'connected' })}
 			>
-				Everything connected
+				{m.forkMapConnected()}
 			</button>
 		</div>
 		<label class="text-sm text-surface-700-300 flex items-center gap-2">
-			Reach
+			{m.reach()}
 			<select
 				value={data.maxHops}
 				onchange={(e) => navigate({ max_hops: e.currentTarget.value || null })}
 				class="rounded-lg border-surface-300-700 bg-surface-100-900 text-surface-700-300 sm:text-sm"
 			>
-				<option value="">All links</option>
-				<option value="1">1 link</option>
-				<option value="2">2 links</option>
-				<option value="3">3 links</option>
+				<option value="">{m.forkMapAllLinks()}</option>
+				<option value="1">{m.forkMapOneLink()}</option>
+				<option value="2">{m.forkMapLinks({ count: 2 })}</option>
+				<option value="3">{m.forkMapLinks({ count: 3 })}</option>
 			</select>
 		</label>
 	</div>
@@ -188,11 +189,11 @@
 					<i class="fa-solid fa-sitemap text-4xl mb-3 text-surface-300"></i>
 					<p class="text-sm">
 						{#if data.graphError === 'notFound'}
-							This asset does not exist or you cannot view it.
+							{m.forkMapNotFound()}
 						{:else if data.graphError}
-							The dependency map could not be loaded.
+							{m.forkMapNotLoaded()}
 						{:else}
-							Search for an asset above to map everything it depends on, across domains.
+							{m.forkMapStart()}
 						{/if}
 					</p>
 				</div>

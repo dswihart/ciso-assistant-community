@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { unitWord } from '#lib/fork/screens/widgetWords.js'; // fork
 	// Merge a definition into another: the metrics move, the definition goes.
 	import { goto, invalidateAll } from '$app/navigation';
 	import { m } from '#paraglide/messages.js';
@@ -144,7 +145,9 @@
 					<span class="flex-1">
 						<span class="font-semibold">{candidate.name}</span>
 						<span class="text-surface-500">
-							· {candidate.folder.name}{candidate.unit ? ` · ${candidate.unit.name}` : ''}</span
+							· {candidate.folder.name}{candidate.unit
+								? ` · ${unitWord(candidate.unit.name)}`
+								: ''}</span
 						>
 						{#if candidate.domains.length}
 							<span class="block text-xs text-surface-500"

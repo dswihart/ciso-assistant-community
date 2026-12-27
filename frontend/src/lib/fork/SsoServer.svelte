@@ -77,7 +77,7 @@
 					<div>
 						<dt class="font-semibold">{name}</dt>
 						<dd class="flex flex-wrap items-center gap-2">
-							<code class="break-all">{address}</code>
+							<code class="min-w-0 whitespace-normal break-all">{address}</code>
 							<CopyButton text={address} />
 						</dd>
 					</div>

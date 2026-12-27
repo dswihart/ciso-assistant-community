@@ -60,7 +60,7 @@
 
 <div class="grid grid-cols-12 gap-4">
 	<div
-		class="grid grid-cols-5 max-lg:grid-cols-1 bg-surface-100-900 p-4 gap-4 col-span-12 rounded-lg"
+		class="grid grid-cols-5 lg:max-xl:grid-cols-3 max-lg:grid-cols-1 bg-surface-100-900 p-4 gap-4 col-span-12 rounded-lg"
 	>
 		<Card
 			icon="fa-solid fa-gem"

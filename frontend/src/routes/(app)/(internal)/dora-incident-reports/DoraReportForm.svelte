@@ -306,7 +306,7 @@
 		const groups = new Map<string, { value: string; label: string; shortLabel: string }[]>();
 		for (const choice of allChoices.rootCauseDetailed) {
 			const parts = choice.label.split(' — ');
-			const group = parts.length > 1 ? parts[0] : 'Other';
+			const group = parts.length > 1 ? parts[0] : m.other();
 			const label = parts.length > 1 ? parts[1] : choice.label;
 			if (!groups.has(group)) groups.set(group, []);
 			groups.get(group)!.push({ ...choice, shortLabel: label });

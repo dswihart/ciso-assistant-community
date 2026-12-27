@@ -150,7 +150,7 @@
 						type="text"
 						value={text}
 						oninput={(e) => updateTranslationValue(lang, e.target.value)}
-						placeholder="Enter translation..."
+						placeholder={m.forkTranslationEnter()}
 						class="w-full px-3 py-2 border border-surface-300-700 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 					/>
 				</div>
@@ -160,7 +160,7 @@
 						type="button"
 						class="text-red-600 hover:text-red-800 hover:bg-red-50 p-1 rounded transition-colors"
 						onclick={() => removeTranslation(lang)}
-						title="Remove translation"
+						title={m.forkTranslationRemove()}
 					>
 						✕
 					</button>

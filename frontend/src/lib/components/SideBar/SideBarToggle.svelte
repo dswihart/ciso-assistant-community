@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	interface Props {
 		open: boolean;
 	}
@@ -16,7 +17,9 @@
 
 <!-- SIDEBAR TOGGLE -->
 <button
-	aria-label="Toggle sidebar"
+	aria-label={m.forkToggleSidebar()}
+	aria-expanded={open}
+	aria-controls="app-sidebar"
 	onclick={toggle}
 	class="{classesSidebarOpenButton(
 		open

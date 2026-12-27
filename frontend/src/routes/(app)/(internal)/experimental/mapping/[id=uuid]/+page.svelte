@@ -48,7 +48,7 @@
 	</div>
 	{#if view === 'graph'}
 		<div class="w-full h-screen">
-			<GraphExplorer title="Mapping Explorer" data={data.data} />
+			<GraphExplorer title={m.forkGraphMappings()} data={data.data} />
 		</div>
 	{:else}
 		{#await data.tableData}
