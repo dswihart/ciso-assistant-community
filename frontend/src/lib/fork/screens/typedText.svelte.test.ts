@@ -1,7 +1,12 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-type Way = { cancel: () => void; type: string; to: { url: URL } };
+type Way = {
+	cancel: () => void;
+	type: string;
+	from: { url: URL };
+	to: { url: URL } | null;
+};
 const { ways, goto } = vi.hoisted(() => ({
 	ways: [] as ((way: Way) => void)[],
 	goto: vi.fn()
@@ -11,8 +16,10 @@ vi.mock('$app/navigation', () => ({
 	goto
 }));
 
-import { askBeforeLeaving } from '#lib/fork/work/leaving.js';
-import { askForTypedText, leadToSignIn } from './signInAgain.js';
+import { m } from '#paraglide/messages.js';
+import { askBeforeLeaving, hasSaidLeave } from '#lib/fork/work/leaving.js';
+import { areStored } from '#lib/fork/work/typed.js';
+import { askForTypedText, leadToSignIn, whyNoTable } from './signInAgain.js';
 
 const ask = vi.fn();
 let layout: Record<string, unknown>;
@@ -38,7 +45,31 @@ const type = (element: HTMLInputElement, text: string) => {
 	element.dispatchEvent(new Event('input', { bubbles: true }));
 };
 /** A table leads to the sign-in. SvelteKit calls every part, also after one of them has said no. */
-const leaves = leadToSignIn;
+const leaves = () =>
+	leadToSignIn().catch((error) => {
+		expect(whyNoTable(error).message).toBe(m.forkWorkSignedOut());
+		return false;
+	});
+/** Every other way out, such as a link. Returns whether the page is left. */
+const goes = async (address: string | null, type = 'link', more: object = {}) => {
+	// The last answer counts only until now.
+	await Promise.resolve();
+	const cancel = vi.fn();
+	const from = { url: new URL(location.href) };
+	const to = address === null ? null : { url: new URL(address, location.href) };
+	// The window has the new address before anybody is asked.
+	if (type === 'popstate') history.replaceState(null, '', address);
+	for (const way of ways) way({ cancel, type, from, to, ...more });
+	history.replaceState(null, '', from.url);
+	return !cancel.mock.calls.length;
+};
+const card = (fields: string, name = 'tier-card') =>
+	field(`<div data-testid="${name}">${fields}</div>`);
+const choose = (list: HTMLSelectElement, value: string) => {
+	list.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+	list.value = value;
+};
+const LIST = '<select><option value="">--</option><option value="1">High</option></select>';
 
 beforeEach(() => {
 	ways.length = 0;
@@ -49,8 +80,9 @@ beforeEach(() => {
 	goto.mockReset().mockImplementation(async (address: string) => {
 		await Promise.resolve();
 		const cancel = vi.fn();
-		const url = new URL(address, location.href);
-		for (const way of ways) way({ cancel, type: 'goto', to: { url } });
+		const from = { url: new URL(location.href) };
+		const to = { url: new URL(address, location.href) };
+		for (const way of ways) way({ cancel, type: 'goto', from, to });
 		if (!cancel.mock.calls.length) history.replaceState(null, '', address);
 	});
 });
@@ -70,7 +102,6 @@ it('asks once before typed text is lost in a field that no part of the page asks
 	ask.mockReturnValue(true);
 	expect(await leaves()).toBe(true);
 	expect(ask).toHaveBeenCalledTimes(2);
-	expect(window.confirm).toBe(ask);
 });
 
 it('does not ask for a field with its old text, a search, a filter or a list of choices', async () => {
@@ -107,11 +138,102 @@ it('asks once for a part that first tries to save', async () => {
 	expect(ask).toHaveBeenCalledOnce();
 });
 
-it('leaves every other way out of a page as it is', () => {
+it('leaves every other way out of a page as it is for a field outside of the small cards', () => {
 	open();
 	type(field('<p><input></p>'), 'Words');
 	const cancel = vi.fn();
-	ways[0]({ cancel, type: 'link', to: { url: new URL('http://x/login') } });
+	const from = { url: new URL(location.href) };
+	ways[0]({ cancel, type: 'link', from, to: { url: new URL('http://x/login') } });
 	expect(ask).not.toHaveBeenCalled();
 	expect(cancel).not.toHaveBeenCalled();
+});
+
+it.each(['tier-card', 'dpia-screening-card', 'commitment-panel', 'record-value-strip'])(
+	'asks once before a link, the way back or a new load drops the note in the card %s',
+	async (name) => {
+		open();
+		const note = card('<input>', name);
+		note.focus();
+		expect(await goes('/assets')).toBe(true);
+		type(note, 'Unsent words');
+		expect(await goes('/assets')).toBe(false);
+		expect(await goes('/entities/2', 'popstate')).toBe(false);
+		expect(ask.mock.calls).toEqual([[m.forkWorkLeave()], [m.forkWorkLeave()]]);
+		// The browser asks by itself.
+		expect(await goes(null, 'leave', { willUnload: true })).toBe(false);
+		expect(ask).toHaveBeenCalledTimes(2);
+		// Another tab or filter of the same page.
+		expect(await goes('/entities/1?tab=2')).toBe(true);
+		expect(await goes('/entities/2', 'goto', { shallow: true })).toBe(true);
+		expect(ask).toHaveBeenCalledTimes(2);
+		ask.mockReturnValue(true);
+		expect(await goes('/assets')).toBe(true);
+	}
+);
+
+it('asks for a value that was only chosen in the list of a card, on every way out', async () => {
+	open();
+	card('<input>' + LIST);
+	const list = document.querySelector('select')!;
+	choose(list, '1');
+	expect(await goes('/assets')).toBe(false);
+	expect(await leaves()).toBe(false);
+	expect(ask).toHaveBeenCalledTimes(2);
+	choose(list, '');
+	expect([await goes('/assets'), await leaves()]).toEqual([true, true]);
+	expect(ask).toHaveBeenCalledTimes(2);
+});
+
+it('does not ask for a list outside of the cards, which can be a filter', async () => {
+	open();
+	field(`<p><input>${LIST}</p>`);
+	choose(document.querySelector('select')!, '1');
+	expect(await leaves()).toBe(true);
+	expect(ask).not.toHaveBeenCalled();
+});
+
+it('asks once for a card and a form or a comment together', async () => {
+	open(
+		() => true,
+		async () => {}
+	);
+	type(card('<input>'), 'Words');
+	ask.mockReturnValue(true);
+	await goto('/assets');
+	await vi.waitFor(() => expect(location.pathname).toBe('/assets'));
+	expect(ask).toHaveBeenCalledOnce();
+	await vi.waitFor(() => expect(hasSaidLeave()).toBe(false));
+});
+
+it('hands every other question on, also two at once', () => {
+	open();
+	expect([window.confirm('Delete it?'), window.confirm('Delete it?')]).toEqual([false, false]);
+	expect(ask).toHaveBeenCalledTimes(2);
+});
+
+it('does not ask for a text that the server has and that still stands in its field', async () => {
+	open();
+	const form = document.body.appendChild(document.createElement('form'));
+	form.innerHTML = '<input><textarea></textarea><input type="number">';
+	const [name, more, days] = [...form.children] as HTMLInputElement[];
+	type(name, 'Name');
+	type(more, 'Words');
+	type(days, '3');
+	// The person went on writing while it was saved.
+	type(more, 'Words and more');
+	areStored(['Name', 'Words', 3, null]);
+	expect(await leaves()).toBe(false);
+	areStored(['Words and more'], document.createElement('form'));
+	expect(await leaves()).toBe(false);
+	areStored(['Words and more'], form);
+	expect(await leaves()).toBe(true);
+	expect(ask).toHaveBeenCalledTimes(2);
+});
+
+it('does not guess which of two fields with the same text was stored', async () => {
+	open();
+	type(field('<p><input></p>'), 'Same');
+	type(field('<p><input></p>'), 'Same');
+	areStored(['Same']);
+	expect(await leaves()).toBe(false);
 });

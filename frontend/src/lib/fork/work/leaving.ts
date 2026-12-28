@@ -19,6 +19,10 @@ const parts = new Set<Work['unsaved']>();
 /** Whether a part of this page has unsaved work and asks by itself before the page is left. */
 export const asksByItself = (): boolean => [...parts].some((unsaved) => unsaved());
 
+let saidLeave = false;
+/** Whether the person has just said that the page may be left, before a part of it left in a second try. */
+export const hasSaidLeave = (): boolean => saidLeave;
+
 /** Call it while the component is being set up, as `beforeNavigate` itself. */
 export function askBeforeLeaving({ unsaved, settle, closing, dropped }: Work) {
 	let mayGo = false;
@@ -45,13 +49,18 @@ export function askBeforeLeaving({ unsaved, settle, closing, dropped }: Work) {
 		const delta = type === 'popstate' ? navigation.delta : 0;
 		navigation.cancel();
 		settle().then(async () => {
-			if (unsaved() && !confirm(m.forkWorkLeave())) return;
+			if (unsaved()) {
+				if (!confirm(m.forkWorkLeave())) return;
+				saidLeave = true;
+			}
 			dropped();
 			mayGo = true;
 			try {
 				if (delta) history.go(delta);
 				else if (to) await goto(to.url);
 			} finally {
+				// Going back in the history starts a little later.
+				setTimeout(() => (saidLeave = false), delta ? 1000 : 0);
 				// Going back in the history ends later, and nothing is unsaved until then.
 				mayGo = false;
 			}

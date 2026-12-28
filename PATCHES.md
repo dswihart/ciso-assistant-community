@@ -20,7 +20,7 @@ be merged by one person.
 edited upstream file is missing here, and when a file in the list is the same as upstream again.
 
 The number before a file is its count of upstream commits from 21 September 2026 to v4.5.0.
-373 upstream files are edited today.
+374 upstream files are edited today.
 
 ## 1. Phone layout
 
@@ -384,6 +384,8 @@ The number before a file is its count of upstream commits from 21 September 2026
   in `schemas.ts`, such as the library labels. The two pages of a user for the password and the second factor ask for
   the right to change users. While the server fails (429, or 500 and more) an edit page is an error with that
   number, because nobody knows then whether the record may be changed.
+  For a kind of record without a form the edit page of all models only looks the record up (`addressToEdit`).
+  Before, it asked the server for a form that does not exist, and each time the log had an error.
   Texts: `forkNotForEditing` and `forkAssistantOff`.
   A message on the way to such a page shows also when the address was opened directly: two layouts read it,
   and the second one wiped it out (`(internal)/+layout.server.ts`).
@@ -404,13 +406,20 @@ The number before a file is its count of upstream commits from 21 September 2026
   `handler.ts`) asks a page that needs a session, and leads to the sign-in and back. A form with unsaved entries
   asks first, and while the session lasts nothing is loaded again. Many small notes do not ask by themselves, so
   `askForTypedText` (one call in `src/routes/+layout.svelte`) asks when any field holds something that was typed
-  and is no search and no filter (`typed.ts`). It knows only this way out of a page, and one answer counts for
-  every part that asks.
+  and is no search and no filter (`typed.ts`). On every other way out, such as a link, the way back or a new load,
+  it asks only for four small cards that save with a button of their own: tier, impact assessment, commitment and
+  value of a metric. What was only chosen in a list counts there too. A text that the server has is not asked about,
+  and one answer counts for every part that asks. Who stays reads in the message of the table how to sign in again.
 - A file that is opened by its address has no layout, so `signInForFile.ts` leads to the sign-in for every address
   of the app that has no page. It is a named exception: `hooks.server.ts` has 13 upstream commits, and this is an
   import and one word there. It does so only for an address that is opened in a window, and only when the server
   says that the session has ended. A program and a call of a page keep the number they got. After the sign-in
-  comes the page of the record or the list, because a browser only saves most files.
+  comes the page of the record or the list, because a browser only saves most files. The address of that page names
+  the file, and `openFile.ts` (one call in `src/routes/+layout.svelte`) opens it. `fileAddress.ts` takes only a file
+  on the same site that belongs to this very page.
+- A message at the top of the window stands below the header, so the button for the menu is free (`messageRoom.ts`,
+  one more call in `src/routes/+layout.svelte`). Below 1024 px it comes at the top with a mouse too, where a form
+  can still scroll away from it, and a field that gets the focus does not stay behind it.
 - Six addresses that hand on a file or data answered 500 for a missing record, and answer 404 now
   (`refusedPart.ts`). For a file the server says 403 when there is no such evidence, and for suggested controls it
   fails. Then the record itself is asked for, so a hidden one and a missing one get the same answer. 401 and 403
@@ -574,14 +583,15 @@ The number before a file is its count of upstream commits from 21 September 2026
 
 ## 6. No lost work
 
-- State: made, 7 files here. Smaller hunks for it are in `DocumentEditor.svelte` and
+- State: made, 8 files here. Smaller hunks for it are in `DocumentEditor.svelte` and
   `table-mode/+page.svelte` (patch 1), and in the questionnaire page and `Question.svelte` (patch 5). The work itself stands in
   `frontend/src/lib/fork/work`. Texts: `forkWork...`.
   It breaks the first two rules: the questionnaire page has 12 upstream commits, four files here have 3 to 5,
   and the changes are more than two calls.
 - Reason: flash mode, the audit table and the questionnaire show an answer as saved only when the
   server has taken it. The document editor asks before it drops unsaved text, and it can be used on
-  after a failed check. The page of an incident asks as well before it drops a new entry of the timeline, and
+  after a failed check. The form of the timeline of an incident is emptied when the entry is stored, and not only
+  after the page has loaded again. The page of an incident asks as well before it drops a new entry, and
   the comments ask before they drop one that was not sent: a table on the same page can lead to the sign-in. Adding evidence in the audit table sends the evidence only. In flash mode the
   result can be chosen with the keyboard.
 - Undo: puts the last stored value back without loading the page again, so it works without a connection.
@@ -596,6 +606,7 @@ The number before a file is its count of upstream commits from 21 September 2026
   3  frontend/src/lib/components/Forms/TableMarkdownField.svelte
   3  frontend/src/routes/(app)/(third-party)/auditee-assessments/[id=uuid]/+page.server.ts
   2  frontend/src/routes/(app)/(third-party)/compliance-assessments/[id=uuid]/table-mode/+page.server.ts
+  2  frontend/src/lib/components/CommitmentPanel/CommitmentPanel.svelte
   1  frontend/src/lib/components/Forms/RadioGroup.svelte
   1  frontend/src/lib/components/CommentsPanel/CommentsPanel.svelte
 ```
@@ -684,8 +695,17 @@ The number before a file is its count of upstream commits from 21 September 2026
 - The experiments `questionnaire-autopilot` (`forkPilot...`), `evidence-multifile` (`forkMulti...`), `calendar-activity`
   (`forkHeat...`), `ordered-list` (`forkOrder...`) and `loss-exceedance` (`forkLoss...`) have French texts too.
   The names of people and files in the samples stay.
-- Not covered: the messages that the server part of `batch-create` writes, the sample names in
-  `domain-tree`, the chat, and every text that the server sends.
+- The messages that the server writes after a batch creation get their words from `batchWords.ts`
+  (`forkBatchNo...` and three more), and the invented organisation in `domain-tree` from
+  `sampleWords.ts` (`forkSample...`). A message that is not known there stays as the server sent it.
+- The browser speaks its own language at a field that it refuses. `refusedField.ts`, one more call in
+  `src/routes/+layout.svelte`, puts the texts `forkField...` in the place of its words for a missing value,
+  a number (also one between two steps), a date, an e-mail address and a link. What is refused stays the
+  same, and any other refusal keeps the words of the browser.
+- The page of a preset showed "[object Object]" for its profile, its translations and what it creates.
+  `plainText.ts` writes such a value out (three places in `DetailView.svelte`, patch 1). The name of the field
+  `scaffoldedObjects` and `profile` stand after the last `forkPreset...`. `threatHunting` has a French text now.
+- Not covered: the chat, and every other text that the server sends.
 - Upstream link: none yet.
 - Ends when: upstream takes these texts from its message files.
 

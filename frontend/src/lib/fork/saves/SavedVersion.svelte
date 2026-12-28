@@ -7,6 +7,7 @@
 	import type { SuperForm } from 'sveltekit-superforms';
 	import { page } from '$app/state';
 	import { pinnedHeight } from '#lib/fork/screens/pinnedHeader.js';
+	import { areStored } from '#lib/fork/work/typed.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { m } from '#paraglide/messages.js';
 	import { CHANGED, VERSION, changedFields, same, withMarkOf } from './fields';
@@ -99,6 +100,7 @@
 
 	/** The page was loaded again. What it shows of that is what the next save is compared with. */
 	function takeLoad(values: Values) {
+		areStored(Object.values(values), marker?.closest('form'));
 		const now = get(form);
 		const shown = Object.keys(values).filter((name) => same(values[name], now[name]));
 		const fresh = tag();

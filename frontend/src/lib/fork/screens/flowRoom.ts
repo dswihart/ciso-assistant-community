@@ -139,7 +139,8 @@ export function flowOption(option: any, width: number, drawn: Measure = drawnWid
 		...flow,
 		left: 0,
 		right: last + GAP,
-		top: lines * lineHeight + 10,
+		// A title of the whole chart keeps the room that the chart gave it.
+		top: titled && flow.top !== undefined ? flow.top : lines * lineHeight + 10,
 		bottom: 10,
 		nodeWidth: BAR,
 		label: {
@@ -157,4 +158,64 @@ export function flowOption(option: any, width: number, drawn: Measure = drawnWid
 			? option.series.map((one: any) => (one === flow ? roomy : one))
 			: roomy
 	};
+}
+
+/** ECharts leaves the last names so much of the width. */
+const USUAL = 0.2;
+
+/** The same in a wider window: only when a last name is longer than the room that ECharts leaves it. All
+ *  edges are named, so that the one option can take the place of the other when the chart gets another size. */
+export function flowInWindow(option: any, width: number, drawn: Measure = drawnWidth): any {
+	const [flow] = [option.series].flat();
+	if (!width || !flow?.data?.length) return option;
+	const columns = flowColumns(flow.data, flow.links ?? [], flow.nodeAlign);
+	const last = Math.max(...columns);
+	const format = flow.label?.formatter ?? ((params: any) => params.name);
+	const size = flow.label?.fontSize ?? LABEL;
+	const longest = Math.max(
+		...flow.data.map((node: any, i: number) =>
+			columns[i] === last ? drawn(String(format({ name: node.name, data: node })), size) * WIDER : 0
+		)
+	);
+	if (longest + GAP > width * USUAL) return flowOption(option, width, drawn);
+	const label = {
+		...flow.label,
+		fontSize: size,
+		lineHeight: size,
+		distance: GAP,
+		formatter: format
+	};
+	return { ...option, series: [{ ...flow, left: '5%', right: `${USUAL * 100}%`, label }] };
+}
+
+/** The flow with so much space between its bars that no name lies on the next one, also when all bars are thin,
+ *  and the height that this takes. The names have their lines already. */
+export function flowSpace(flow: any): { flow: any; height: number } {
+	const columns = flowColumns(flow.data, flow.links ?? [], flow.nodeAlign);
+	const format = flow.label?.formatter ?? ((params: any) => params.name);
+	const lineHeight = flow.label?.lineHeight ?? LABEL * 1.2;
+	const lines = flow.data.map(
+		(node: any) => String(format({ name: node.name, data: node })).split('\n').length
+	);
+	const counts = columns.map((column) => columns.filter((one) => one === column).length);
+	const next = lines.filter((_: number, i: number) => counts[i] > 1);
+	const nodeGap = Math.max(flow.nodeGap ?? 8, Math.ceil(Math.max(0, ...next) * lineHeight));
+	// The first and the last name are higher than their bars.
+	const edge = Math.ceil(((Math.max(...lines) - 1) * lineHeight) / 2);
+	const top = flow.top + edge;
+	const bottom = Math.max(flow.bottom, edge + 4);
+	const most = Math.max(...counts);
+	return {
+		flow: { ...flow, nodeGap, top, bottom },
+		height: top + bottom + (most - 1) * nodeGap + most * BAR
+	};
+}
+
+/** The option of a chart with one flow, whose box grows when its names need more height than it has. */
+export function flowInBox(option: any, box: HTMLElement): any {
+	const [one] = [option.series].flat();
+	if (!one?.data?.length) return option;
+	const { flow, height } = flowSpace(one);
+	box.style.minHeight = `${height}px`;
+	return { ...option, series: [flow] };
 }

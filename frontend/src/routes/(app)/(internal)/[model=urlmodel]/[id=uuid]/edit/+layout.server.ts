@@ -10,7 +10,7 @@ import { modelSchema } from '#lib/utils/schemas.js';
 import { m } from '#paraglide/messages.js';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import { savedVersion } from '#lib/fork/saves/server.js';
-import { recordToEdit } from '#lib/fork/screens/recordToEdit.js';
+import { addressToEdit, recordToEdit } from '#lib/fork/screens/recordToEdit.js';
 import { TIME_TO_READ } from '#lib/fork/screens/refusals.js';
 
 export const load: LayoutServerLoad = async (event) => {
@@ -21,7 +21,10 @@ export const load: LayoutServerLoad = async (event) => {
 		? `${BASE_API_URL}/${model.endpointUrl}/${event.params.id}/object/`
 		: `${BASE_API_URL}/${event.params.model}/${event.params.id}/object/`;
 	const saveVersion = await savedVersion(event.fetch, objectEndpoint);
-	const object = await recordToEdit(await event.fetch(objectEndpoint), event);
+	const object = await recordToEdit(
+		await event.fetch(addressToEdit(objectEndpoint, URLModel)),
+		event
+	);
 
 	// Block editing for validation flows
 	if (URLModel === 'validation-flows') {

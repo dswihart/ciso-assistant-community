@@ -4,6 +4,7 @@ import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from '$app/state';
 import SavedVersion from './SavedVersion.svelte';
+import { hasTyped, watchTyping } from '#lib/fork/work/typed.js';
 import { CHANGED, VERSION } from './fields';
 
 // As in SvelteKit: a new value of one of these is noticed.
@@ -165,6 +166,29 @@ describe('a dialog that links a new record to the one on the page', () => {
 		await settled();
 		form.update((now) => ({ ...now, assets: null }));
 		expect(posted()).toEqual({ changed: ['assets'], version: undefined });
+	});
+
+	it('calls a text no longer unsaved that a new load has, and still any other', async () => {
+		const { target } = setUp();
+		const stop = watchTyping();
+		target.insertAdjacentHTML('beforeend', '<input><textarea></textarea>');
+		const [name, note] = target.querySelectorAll<HTMLInputElement>('input, textarea');
+		name.focus();
+		name.value = 'Smoke';
+		expect(hasTyped()).toBe(true);
+		const load = async () => {
+			const data = { ...LOADED, name: 'Smoke' };
+			page.data = { form: { id: 'f', data, valid: true } } as any;
+			await tick();
+			await tick();
+		};
+		await load();
+		expect(hasTyped()).toBe(false);
+		note.focus();
+		note.value = 'More';
+		await load();
+		expect(hasTyped()).toBe(true);
+		stop();
 	});
 
 	it('takes the fields over that a new load and the form agree on', async () => {

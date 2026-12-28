@@ -2,6 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { discardBody } from '#lib/utils/responses.js';
+import { pageWithFile } from './fileAddress.js';
 
 const COOKIES = ['token', 'allauth_session_token'];
 
@@ -23,18 +24,6 @@ async function hasEnded(event: RequestEvent): Promise<boolean> {
 	return answer?.status === 401;
 }
 
-const PARTS = 'export|download|dump-db|saml|api';
-
-/**
- * The page that a file belongs to: that of its record, or the list. The sign-in leads there, and not to
- * the file itself: a browser only saves most files, and the sign-in would stay on the screen.
- */
-export const pageOfFile = (path: string): string =>
-	path
-		.replace(/^\/data-breaches\/notification\//, '/data-breaches/')
-		.replace(/(\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(\/read(?=\/))?)\/.*$/i, '$1')
-		.replace(new RegExp(`(.)/(${PARTS})(/.*)?$`), '$1');
-
 /**
  * Leads to the sign-in when somebody opens the address of a file after the session has ended. A page
  * has layouts that do this, and a file has none, so it answered with an error. Many files answer 400
@@ -45,7 +34,7 @@ export const signInForFile: Handle = async ({ event, resolve }) => {
 	if (answer.status < 400 || !event.route.id?.startsWith('/(app)/')) return answer;
 	if (!isOpened(event.request) || !(await hasEnded(event))) return answer;
 	await discardBody(answer);
-	const next = encodeURIComponent(pageOfFile(event.url.pathname) + event.url.search);
+	const next = encodeURIComponent(pageWithFile(event.url));
 	const headers = new Headers({ Location: `/login?next=${next}` });
 	// The sign-in page takes the old ones for a session, and forgets the way back.
 	for (const name of COOKIES)

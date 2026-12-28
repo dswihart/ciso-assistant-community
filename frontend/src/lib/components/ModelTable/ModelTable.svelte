@@ -61,6 +61,7 @@
 	import { m } from '#paraglide/messages.js';
 	import { isBelowLg } from '#lib/utils/viewport.js';
 	import { isOnlyRead } from '#lib/fork/screens/onlyRead.js';
+	import { whyNoTable } from '#lib/fork/screens/signInAgain.js';
 	import HeadingText from '#lib/fork/results/HeadingText.svelte';
 	import { getLocale } from '#paraglide/runtime.js';
 	import type { SvelteEvent } from '#lib/utils/types.js';
@@ -560,7 +561,7 @@
 				onError: (error) => {
 					failed = true;
 					console.error(error);
-					toastStore.trigger({ message: m.anErrorOccurred(), preset: 'error' });
+					toastStore.trigger({ ...whyNoTable(error), preset: 'error' }); // fork
 				}
 			}).finally(() => {
 				inFlight -= 1;

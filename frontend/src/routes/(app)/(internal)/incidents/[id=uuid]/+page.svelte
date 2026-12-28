@@ -19,7 +19,7 @@
 	import RowCount from '#lib/components/ModelTable/RowCount.svelte';
 	import Pagination from '#lib/components/ModelTable/Pagination.svelte';
 	import { listViewFields } from '#lib/utils/table.js';
-	import { goto as _goto } from '$app/navigation';
+	import { goto as _goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { formatDateOrDateTime } from '#lib/utils/datetime.js';
 	import { getLocale } from '#paraglide/runtime.js';
@@ -39,6 +39,7 @@
 	import { countMasked } from '#lib/utils/related-visibility.js';
 	import { askBeforeLeaving } from '#lib/fork/work/leaving.js'; // fork
 	import { newEntry } from '#lib/fork/work/newEntry.js'; // fork
+	import { whyNoTable } from '#lib/fork/screens/signInAgain.js'; // fork
 
 	import { canPerformAction } from '#lib/utils/access-control.js';
 	import {
@@ -74,7 +75,8 @@
 	const _form = superForm(timelineForm, {
 		dataType: 'json',
 		enctype: 'application/x-www-form-urlencoded',
-		invalidateAll,
+		// fork: the form is emptied at once and does not wait until the page has loaded again
+		invalidateAll: false,
 		applyAction: true,
 		resetForm: true,
 		validators: zod(schema),
@@ -82,15 +84,17 @@
 		validationMethod: 'auto',
 		onSubmit: (): void => typedEntry.send($formStore),
 		onUpdate: ({ form, result }) => {
-			if (form.valid && result.type === 'success') typedEntry.accept();
+			if (!form.valid || result.type !== 'success') return;
+			typedEntry.accept($formStore);
+			void refreshAll();
 		},
 		onUpdated: () => {
-			typedEntry.empty();
 			createModalCache.deleteCache(model.urlModel);
 			_form.form.update((current) => ({
 				...current,
 				evidences: undefined,
-				timestamp: new Date().toISOString()
+				timestamp: new Date().toISOString(),
+				...typedEntry.begun() // fork
 			}));
 			refreshKey = !refreshKey;
 		}
@@ -129,7 +133,7 @@
 			fields: listViewFields['timeline-entries'].body.filter((v) => v !== field.field),
 			onError: (error) => {
 				console.error(error);
-				toastStore.trigger({ message: m.anErrorOccurred(), preset: 'error' });
+				toastStore.trigger({ ...whyNoTable(error), preset: 'error' }); // fork
 			}
 		})
 	);

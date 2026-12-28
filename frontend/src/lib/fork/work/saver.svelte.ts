@@ -3,6 +3,7 @@
 
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { send } from './send';
+import { areStored } from './typed';
 
 export interface Change {
 	/** The record. Changes of one record are sent one after the other. */
@@ -39,6 +40,10 @@ function put(record: Values, values: Values) {
 		record[name] = isMap ? { ...record[name], ...value } : value;
 	}
 }
+
+/** Every text in the values of a change, also those of the single answers. */
+const textsOf = (value: unknown): unknown[] =>
+	value && typeof value === 'object' ? Object.values(value).flatMap(textsOf) : [value];
 
 export class Saver {
 	#items = new SvelteMap<string, Item>();
@@ -178,6 +183,7 @@ export class Saver {
 		if (!sent) return false;
 		const stored = this.#stored.get(item.id);
 		if (sent.ok && stored) put(stored, item.values);
+		if (sent.ok) areStored(textsOf(item.values));
 
 		if (!isNewest()) {
 			// This one is stored now, so the newer one goes back to it and no further.

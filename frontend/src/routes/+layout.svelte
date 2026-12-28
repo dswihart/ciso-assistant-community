@@ -9,16 +9,26 @@
 	import { browser } from '$app/env';
 	import { m } from '#paraglide/messages.js';
 	import { watchHeadings } from '#lib/fork/screens/headingOrder.js';
+	import { watchRefusedFields } from '#lib/fork/screens/refusedField.js';
 	import { watchSaveBar } from '#lib/fork/screens/saveBar.js';
 	import { watchTextSize } from '#lib/fork/screens/textSize.js';
 	import { TIME_TO_READ } from '#lib/fork/screens/refusals.js';
 	import { askForTypedText } from '#lib/fork/screens/signInAgain.js';
+	import { watchMessageRoom } from '#lib/fork/screens/messageRoom.js';
+	import { openFileAfterSignIn } from '#lib/fork/screens/openFile.js';
 
 	askForTypedText();
+	openFileAfterSignIn();
 
 	onMount(() => {
 		document.body.dataset.hydrated = 'true';
-		const stops = [watchTextSize(), watchHeadings(), watchSaveBar()];
+		const stops = [
+			watchTextSize(),
+			watchHeadings(),
+			watchSaveBar(),
+			watchMessageRoom(),
+			watchRefusedFields()
+		];
 		return () => stops.forEach((stop) => stop());
 	});
 
@@ -104,6 +114,9 @@
 		flash.set(undefined);
 	});
 
+	// fork: below the header (messageRoom.ts), or below the camera of a phone
+	const TOAST_TOP = 'max(env(safe-area-inset-top, 0px) + 16px, var(--header-end, 0px) + 8px)';
+
 	interface Props {
 		children?: import('svelte').Snippet;
 	}
@@ -139,8 +152,8 @@
 <Toaster
 	containerAriaLabel={m.notifications()}
 	position={$isToastOnTop ? 'top-center' : 'bottom-right'}
-	offset={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)', bottom: 96, right: 24 }}
-	mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
+	offset={{ top: TOAST_TOP, bottom: 96, right: 24 }}
+	mobileOffset={{ top: TOAST_TOP }}
 	visibleToasts={3}
 	gap={10}
 />

@@ -3,6 +3,8 @@
 	import { onMount } from 'svelte';
 
 	import { isCompactViewport, mountThemeAwareChart } from '#lib/utils/echartsTheme.js';
+	import { onNewSize } from '#lib/fork/screens/chartRoom.js'; // fork
+	import { flowInBox, flowInWindow } from '#lib/fork/screens/flowRoom.js'; // fork
 	import { safeTranslate } from '#lib/utils/i18n.js';
 
 	interface SankeyNode {
@@ -68,12 +70,8 @@
 			if (!active) return;
 			const el = document.getElementById(chart_id);
 			if (!el) return;
-			dispose = mountThemeAwareChart(echarts, el, () => {
+			const build = () => {
 				const compact = isCompactViewport();
-				// Small screens: each label has to fit the gap between two node columns.
-				const gap = (el.clientWidth - 16 - 3 * 12) / 2;
-				const compactLabel = (share: number, position = 'right') =>
-					compact ? { label: { position, width: Math.max(gap * share - 8, 40) } } : {};
 				const option = {
 					title: {
 						text: title,
@@ -103,13 +101,10 @@
 							type: 'sankey',
 							top: title ? 48 : 16,
 							bottom: 16,
+							// On small screens echartsTheme.ts gives each name its room.
 							...(compact
 								? {
-										left: 8,
-										right: 8,
 										label: {
-											fontSize: 10,
-											overflow: 'truncate',
 											// The column already tells the kind of node: drop the "Processing: " prefix.
 											formatter: (params: { name: string }) => params.name.replace(/^[^:]*: /, '')
 										}
@@ -133,21 +128,18 @@
 							levels: [
 								{
 									depth: 0,
-									...compactLabel(1),
 									itemStyle: {
 										color: '#3B82F6' // Personal Data - Blue
 									}
 								},
 								{
 									depth: 1,
-									...compactLabel(0.5),
 									itemStyle: {
 										color: '#8B5CF6' // Processing - Purple
 									}
 								},
 								{
 									depth: 2,
-									...compactLabel(0.5, 'left'),
 									itemStyle: {
 										color: '#10B981' // Legal Basis - Green
 									}
@@ -157,7 +149,17 @@
 					]
 				};
 
-				return option;
+				el.style.minHeight = '';
+				return compact ? option : flowInBox(flowInWindow(option, el.clientWidth), el);
+			};
+			dispose = mountThemeAwareChart(echarts, el, build, {
+				onChart: (chart) => {
+					if (!isCompactViewport()) return onNewSize(chart, build);
+					// The names have got their lines only now.
+					const { series } = flowInBox({ series: chart.getOption().series }, el);
+					chart.resize();
+					chart.setOption({ series });
+				}
 			});
 		})();
 		return () => {

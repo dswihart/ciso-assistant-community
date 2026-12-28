@@ -5,6 +5,7 @@ import {
 	legendRows,
 	onNewSize,
 	ringRoom,
+	titleLines,
 	wholePercent
 } from './chartRoom';
 
@@ -33,8 +34,20 @@ it('breaks a name at spaces, and a longer word inside', () => {
 	expect(brokenLines('Payment page skimming through a script', 96)).toBe(
 		'Payment page\nskimming through\na script'
 	);
-	expect(brokenLines('Authentification', 60)).toBe('Authentifi\ncation');
+	expect(brokenLines('Authentification', 60)).toBe('Authenti-\nfication');
+	expect(brokenLines('Recruitment', 48)).toBe('Recruit-\nment');
+	expect(brokenLines('部分的に準拠', 36)).toBe('部分的\nに準拠');
 	expect(brokenLines(undefined, 60)).toBe('');
+});
+
+it('says how much higher a title in several lines is', () => {
+	const title = 'Activité de l’année en cours (2026)';
+	expect(titleLines(title, 600, 16, false)).toEqual({ text: title, more: 0 });
+	const narrow = titleLines(title, 200, 16, false);
+	expect(narrow.text.split('\n')).toHaveLength(2);
+	expect(narrow.more).toBe(20);
+	expect(titleLines('', 200, 16, false)).toEqual({ text: '', more: 0 });
+	expect(titleLines(title, 0, 16, false).text).toBe(title);
 });
 
 describe('ringRoom', () => {

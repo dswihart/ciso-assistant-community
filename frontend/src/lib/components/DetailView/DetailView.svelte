@@ -21,6 +21,7 @@
 	import { countryName, isCountryField } from '#lib/fork/screens/countryNames.js';
 	import { annualCost } from '#lib/fork/results/annualCost.js';
 	import { isOnlyRead } from '#lib/fork/screens/onlyRead.js';
+	import { isFlat, plainText } from '#lib/fork/screens/plainText.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { toCamelCase } from '#lib/utils/locales.js';
 	import { countMasked, isMaskedPlaceholder } from '#lib/utils/related-visibility.js';
@@ -826,7 +827,7 @@
 														{#each Object.entries(value) as [lang, translation]}
 															<div class="flex flex-row gap-2">
 																<strong>{lang}:</strong>
-																<span>{safeTranslate(translation)}</span>
+																<span>{plainText(translation)}</span>
 															</div>
 														{/each}
 													</div>
@@ -903,7 +904,7 @@
 																{:else if val.str}
 																	{safeTranslate(val.str)}
 																{:else}
-																	{safeTranslate(val)}
+																	{plainText(val)}
 																{/if}
 															</li>
 														{/each}
@@ -975,6 +976,8 @@
 												{safeTranslate(value)}
 											{:else if key === 'roc_calculation_explanation'}
 												{safeTranslate(value.key, formatRosiExplanationParams(value.params))}
+											{:else if isFlat(value)}
+												{plainText(value)}
 											{:else if !['name', 'ref_id'].includes(key) && m[toCamelCase(value.str || value.name)]}
 												{safeTranslate((value.str || value.name) ?? value)}
 											{:else}

@@ -59,7 +59,7 @@ export const isBelowLg = isBelow(1024);
  */
 export const isBelowXl = derived([isBelow(1280), isTextLarge], ([below, large]) => below || large);
 /**
- * Where a message comes at the top: in the narrow layout of svelte-sonner, up to 600px, and on every
- * phone and tablet. At the bottom it would lie on the save buttons.
+ * Where a message comes at the top: below the breakpoint `lg`, and on every phone and tablet. At the bottom
+ * it would lie on the last fields and the save buttons of a form, and there is no more room to scroll.
  */
-export const isToastOnTop = matches(`${below(601)}, screen and (pointer: coarse)`);
+export const isToastOnTop = matches(`${below(1024)}, screen and (pointer: coarse)`);

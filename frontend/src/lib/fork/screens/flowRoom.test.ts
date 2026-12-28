@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { flowColumns, flowNames, flowOption } from './flowRoom';
+import { flowColumns, flowInBox, flowInWindow, flowNames, flowOption, flowSpace } from './flowRoom';
 
 /** Every letter is half as wide as high. */
 const measure = (text: string, size: number) => (text.length * size) / 2;
@@ -115,5 +115,67 @@ describe('a flow chart on a phone', () => {
 		const theme = readFileSync('src/lib/utils/echartsTheme.ts', 'utf8');
 		expect(theme).toContain('built = flowOption(readable, builtWidth);');
 		expect(theme).toContain('listBelow(container, flowNames(readable));');
+	});
+});
+
+describe('a flow chart in a wider window', () => {
+	const data = [
+		{ name: 'Address', depth: 0 },
+		{ name: 'Processing: Newsletter', depth: 1 },
+		{ name: 'Legal basis: Contract performance', depth: 2 }
+	];
+	const links = [
+		{ source: 0, target: 1, value: 1 },
+		{ source: 1, target: 2, value: 1 }
+	];
+	const option = { title: { text: 'Flow' }, series: [{ type: 'sankey', top: 48, data, links }] };
+	const last = measure(data[2].name, 12);
+
+	it('leaves the last names the room that they need', () => {
+		const { series, title } = flowInWindow(option, 780, measure);
+		expect(series[0].right).toBeGreaterThanOrEqual(last + series[0].label.distance);
+		expect(series[0].top).toBe(48);
+		expect(title).toBe(option.title);
+	});
+
+	it('has the usual edges where they fit', () => {
+		const [flow] = flowInWindow(option, 1600, measure).series;
+		expect(flow).toMatchObject({ left: '5%', right: '20%', top: 48 });
+		expect(flow.label.formatter({ name: data[2].name })).toBe(data[2].name);
+		expect(flowInWindow(option, 0, measure)).toBe(option);
+	});
+
+	it('is the data flow of the privacy page, which names no edges for a phone', () => {
+		const chart = readFileSync('src/lib/components/Chart/GDPRSankeyChart.svelte', 'utf8');
+		expect(chart).toContain(
+			'compact ? option : flowInBox(flowInWindow(option, el.clientWidth), el)'
+		);
+		expect(chart).not.toMatch(/\b(left|right): 8/);
+	});
+});
+
+describe('a flow chart with many names', () => {
+	const kinds = Array.from({ length: 30 }, (_, i) => ({ name: `Kind of data number ${i}` }));
+	const data = [...kinds, { name: 'Newsletter' }];
+	const links = kinds.map((_, i) => ({ source: i, target: 30, value: 1 }));
+	const one = { type: 'sankey', top: 48, bottom: 16, nodeGap: 10, data, links };
+	const label = {
+		lineHeight: 14,
+		formatter: ({ name }: any) => name.replace('number', '\nnumber')
+	};
+
+	it('has a bar and the lines of one name between two names', () => {
+		const { flow, height } = flowSpace({ ...one, label });
+		expect(flow.nodeGap).toBe(28);
+		expect(height - flow.top - flow.bottom).toBeGreaterThan(29 * 28);
+		expect(flowSpace({ ...one, label: { lineHeight: 10 } }).flow.nodeGap).toBe(10);
+	});
+
+	it('makes a low box higher', () => {
+		const box = document.createElement('div');
+		flowInBox({ series: [{ ...one, label }] }, box);
+		expect(parseInt(box.style.minHeight)).toBeGreaterThan(29 * 28);
+		const none = { series: [] };
+		expect(flowInBox(none, box)).toBe(none);
 	});
 });

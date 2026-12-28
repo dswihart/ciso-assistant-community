@@ -34,6 +34,7 @@
 		type TreeNode
 	} from './tree';
 	import { averageWords, statusWord, treeError } from '#lib/fork/screens/domainTreeWords.js';
+	import { sampleInOwnWords } from '#lib/fork/screens/sampleWords.js';
 
 	$pageTitle = m.forkLabTree();
 
@@ -91,7 +92,7 @@
 		ig = '';
 		section = null;
 	});
-	const feed = $derived(data.feed ?? generateFeed(seed, size));
+	const feed = $derived(data.feed ?? sampleInOwnWords(generateFeed(seed, size)));
 	const hasScores = $derived(
 		feed.audits.some((a) => a.score !== null) || feed.counts.some((t) => t[COUNT.scored] > 0)
 	);

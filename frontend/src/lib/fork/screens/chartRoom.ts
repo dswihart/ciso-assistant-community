@@ -1,10 +1,12 @@
 /** Room for the parts of a chart: the title above, the legend below, the figure in the middle.
  *  ECharts places each part by itself, so in a small box they lie on each other. */
 
+import { labelScale } from './chartText.js';
+
 /** Height of the title with its margin, in px. */
 const TITLE = 36;
 /** Height of one row of the legend, in px. */
-const LEGEND_ROW = 24;
+export const LEGEND_ROW = 24;
 
 /** About the width of a text in px. Letters of Chinese, Japanese and Korean are as wide as high. */
 export const textWidth = (text: unknown, size = 12): number =>
@@ -20,8 +22,19 @@ export function drawnWidth(text: unknown, size = 12, weight = 'normal'): number 
 	return pen.measureText(String(text ?? '')).width || textWidth(text, size);
 }
 
-/** Breaks a text at spaces into lines of that width in px. A longer word breaks inside. ECharts does
- *  this for most texts, but it only shortens the names around a radar. */
+const VOWEL = /[aeiouyà-æè-ïò-öù-ýœ]/i;
+
+/** Where a word of so many fitting letters is broken: before a consonant with a vowel after it, if there
+ *  is one near the end of the line, and with three letters or more in the next one. */
+function breakAt(letters: string[], most: number): number {
+	const last = letters.length >= 6 ? Math.min(most, letters.length - 3) : most;
+	for (let n = last; n >= Math.max(3, last - 3); n -= 1)
+		if (!VOWEL.test(letters[n]) && letters[n] !== 'h' && VOWEL.test(letters[n + 1] ?? '')) return n;
+	return Math.max(1, last);
+}
+
+/** Breaks a text at spaces into lines of that width in px. A longer word breaks inside, with a hyphen.
+ *  ECharts does this for most texts, but it only shortens the names around a radar. */
 export function brokenLines(
 	text: unknown,
 	width: number,
@@ -38,10 +51,17 @@ export function brokenLines(
 			continue;
 		}
 		while (measure(word, size) > width) {
-			let n = [...word].length;
-			while (n > 1 && measure([...word].slice(0, n).join(''), size) > width) n -= 1;
-			lines.push([...word].slice(0, n).join(''));
-			word = [...word].slice(n).join('');
+			const letters = [...word];
+			const start = (n: number) => {
+				const text = letters.slice(0, n).join('');
+				return /\p{Script=Latin}$/u.test(text) ? `${text}-` : text;
+			};
+			let n = letters.length - 1;
+			while (n > 1 && measure(start(n), size) > width) n -= 1;
+			if (n < 1) break;
+			n = breakAt(letters, n);
+			lines.push(start(n));
+			word = letters.slice(n).join('');
 		}
 		if (word) lines.push(word);
 	}
@@ -61,6 +81,20 @@ export function legendRows(names: unknown[], width: number): number {
 		used += item + 10;
 	}
 	return rows;
+}
+
+/** A bold title in lines of that width, and how much higher it is than one line. The labels of a chart in
+ *  the narrow layout grow with the text (chartText.ts), and so does its title. */
+export function titleLines(
+	title: string,
+	width: number,
+	size: number,
+	grows: boolean
+): { text: string; more: number } {
+	if (!title || !(width > 0)) return { text: title, more: 0 };
+	const drawn = size * (grows ? labelScale() : 1);
+	const text = brokenLines(title, width, drawn, (part, px) => drawnWidth(part, px, 'bold'));
+	return { text, more: Math.ceil((text.split('\n').length - 1) * drawn * 1.2) };
 }
 
 export const legendHeight = (names: unknown[], width: number): number =>

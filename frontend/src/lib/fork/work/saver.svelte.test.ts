@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Saver, type Change } from './saver.svelte';
+import { hasTyped, watchTyping } from './typed';
 
 vi.mock('#paraglide/messages.js', () => ({
 	m: {
@@ -40,6 +41,20 @@ describe('Saver', () => {
 		const saved = vi.fn();
 		expect(await saver.save(change({ result: 'compliant' }, { saved }))).toBe(true);
 		expect([saver.unsaved, saver.savedOnce, saved.mock.calls.length]).toEqual([false, true, 1]);
+	});
+
+	it('says that a typed text is stored, also one of several answers, and only after a good save', async () => {
+		const stop = watchTyping();
+		const field = document.body.appendChild(document.createElement('textarea'));
+		field.focus();
+		field.value = 'Seen on site';
+		server.mockResolvedValueOnce(answer(400));
+		await saver.save(change({ answers: { q: 'Seen on site' } }));
+		expect(hasTyped()).toBe(true);
+		await saver.retry();
+		expect(hasTyped()).toBe(false);
+		field.remove();
+		stop();
 	});
 
 	// The answer to a refused save is HTTP 200 as well.

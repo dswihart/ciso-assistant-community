@@ -27,6 +27,26 @@ REPAIRS = ("large_costs", "export_currency")
 UPSTREAM_FIELD = {"max_digits": 12, "decimal_places": 2, "read_only": True}
 # More than the largest number that a cost can hold.
 DIGITS = 320
+# The Excel plan of an audit has no heading at all when it has no control. With one it has these.
+AUDIT_HEADINGS = (
+    "name",
+    "description",
+    "observation",
+    "category",
+    "csf_function",
+    "priority",
+    "status",
+    "progress",
+    "eta",
+    "expiry_date",
+    "effort",
+    "impact",
+    "cost",
+    "covered_requirements",
+    "tasks",
+    "associated_evidences",
+    "evidence_attachments",
+)
 
 SERIALIZERS = ("AppliedControlReadSerializer", "ActionPlanSerializer")
 EXPORTS = (
@@ -47,7 +67,7 @@ def is_on(repair: str) -> bool:
     return repair in getattr(settings, "GUARD_REPAIRS", ())
 
 
-def _left_out(repair: str, **about) -> None:
+def left_out(repair: str, **about) -> None:
     logger.warning("guard.repair_left_out", repair=repair, **about)
 
 
@@ -78,7 +98,7 @@ def _replace_the_field(repairs) -> bool:
         ):
             done = False
             for repair in repairs:
-                _left_out(repair, name=name)
+                left_out(repair, name=name)
             continue
         ours = YearlyCost(**{**UPSTREAM_FIELD, "max_digits": digits})
         for one in _family(cls):
@@ -99,13 +119,13 @@ def _all_controls_at_once() -> None:
     name = "AppliedControlBulkReadSerializer"
     cls = upstream.optional("core.serializers", name)
     if cls is None:
-        return _left_out("large_costs", name=name)
+        return left_out("large_costs", name=name)
     if getattr(cls.__init__, "guard_repair", False):
         return
     before = cls.__init__
     # Making one would ask the database, and that may not be there yet.
     if "_annual_cost_repr" not in before.__code__.co_names:
-        return _left_out("large_costs", name=name)
+        return left_out("large_costs", name=name)
 
     @functools.wraps(before)
     def init(self, *args, **kwargs):
@@ -142,7 +162,7 @@ def _with_currency(export):
             response = export(view, request, pk)
         finally:
             _written.reset(token)
-        if response.status_code != 200 or not written:
+        if response.status_code != 200:
             return response
         add = _to_csv if response["Content-Type"].startswith("text/csv") else _to_excel
         try:
@@ -150,7 +170,7 @@ def _with_currency(export):
             response.content = add(response.content, costs, _currencies(written))
         except Exception as error:
             # The file of upstream is whole. Without the currency it is still of use.
-            _left_out("export_currency", name=export.__name__, error=str(error))
+            left_out("export_currency", name=export.__name__, error=str(error))
         return response
 
     wrapped.guard_repair = True
@@ -190,6 +210,11 @@ def _to_excel(content: bytes, costs, currencies) -> bytes:
     book = load_workbook(io.BytesIO(content))
     sheet = book.worksheets[0]
     header = [cell.value for cell in sheet[1]]
+    if not costs and header == [None]:
+        header = list(AUDIT_HEADINGS)
+        for i, name in enumerate(header, start=1):
+            sheet.cell(row=1, column=i, value=name)
+            sheet.column_dimensions[get_column_letter(i)].width = 20
     place = _place(
         header,
         lambda at: [row[at].value for row in sheet.iter_rows(min_row=2)],
@@ -213,7 +238,7 @@ def _to_excel(content: bytes, costs, currencies) -> bytes:
 def _repair_exports() -> None:
     gone = [name for name in HELPERS if upstream.optional("core.utils", name) is None]
     if gone:
-        return _left_out("export_currency", name=", ".join(gone))
+        return left_out("export_currency", name=", ".join(gone))
     for owner, name in EXPORTS:
         cls = upstream.optional("core.views", owner)
         export = getattr(cls, name, None)
@@ -224,7 +249,7 @@ def _repair_exports() -> None:
             "request",
             "pk",
         ]:
-            _left_out("export_currency", name=f"{owner}.{name}")
+            left_out("export_currency", name=f"{owner}.{name}")
             continue
         setattr(cls, name, _with_currency(export))
 
@@ -241,4 +266,4 @@ def connect() -> None:
         if "export_currency" in repairs and whole:
             _repair_exports()
     except Exception as error:
-        _left_out(", ".join(repairs), error=str(error))
+        left_out(", ".join(repairs), error=str(error))

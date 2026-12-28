@@ -1,7 +1,8 @@
 import { beforeEach, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { THIRD_PARTY_URL_MODEL, URL_MODEL } from '#lib/utils/types.js';
-import { pageOfFile, signInForFile } from './signInForFile';
+import { fileOf, pageOfFile } from './fileAddress';
+import { signInForFile } from './signInForFile';
 
 const id = '3f0a4a1e-6d1c-4b0e-9f0e-0a4b8f6f1c11';
 const address = `https://localhost/evidences/${id}/attachment?v=2&w=3`;
@@ -36,13 +37,43 @@ async function ask(
 	} as never);
 	return [answer.status, answer.headers.get('location')];
 }
-const signIn = [302, `/login?next=${encodeURIComponent(`/evidences/${id}?v=2&w=3`)}`];
+const file = `/evidences/${id}/attachment?v=2&w=3`;
+const home = `/evidences/${id}?v=2&w=3#file=${encodeURIComponent(file)}`;
+const signIn = [302, `/login?next=${encodeURIComponent(home)}`];
 
 it('leads somebody who opens a file to the sign-in, and then to the page of the file', async () => {
 	expect(await ask(401, window)).toEqual(signIn);
 	// Most files say 400 for every refusal.
 	expect(await ask(400, window)).toEqual(signIn);
 	expect(await ask(401, window, { token: undefined })).toEqual(signIn);
+});
+
+it('opens the file from its own page, and no other address', () => {
+	const from = (hash: string, path = `/evidences/${id}`) =>
+		fileOf(new URL(`https://localhost${path}#file=${hash}`));
+	expect(fileOf(new URL(home, address))).toBe('https://localhost' + file);
+	expect(from(encodeURIComponent('/assets/export?a=1'), '/assets')).toBe(
+		'https://localhost/assets/export?a=1'
+	);
+	expect(from(encodeURIComponent('/.//elsewhere.example/export'), '//elsewhere.example')).toBe(
+		'https://localhost//elsewhere.example/export'
+	);
+	for (const other of [
+		'https://elsewhere.example' + file,
+		'//elsewhere.example' + file,
+		'\\\\elsewhere.example' + file,
+		'https://localhost:8000' + file,
+		'javascript:void(0)',
+		'data:text/html,x',
+		'/logout',
+		'/assets/export',
+		`/evidences/${id}`,
+		`/evidences/${id}/../../logout`,
+		''
+	])
+		expect(from(encodeURIComponent(other)), other).toBeUndefined();
+	expect(from('%E0%A4%A')).toBeUndefined();
+	expect(fileOf(new URL(`https://localhost/evidences/${id}#other`))).toBeUndefined();
 });
 
 it('leaves the number to a program and to a call of a page', async () => {

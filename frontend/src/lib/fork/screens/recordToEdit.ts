@@ -14,6 +14,13 @@ const hasForm = (model: string) =>
 	!isOnlyRead(model) && Object.keys(modelSchema(model).shape).length > 0;
 
 /**
+ * Where an edit page asks for its record. The server has a form only for some kinds of records, and
+ * it fails when the form of another kind is asked for. Such a record is only looked up.
+ */
+export const addressToEdit = (address: string, model: string): string =>
+	hasForm(model) ? address : address.replace(/\/object\/$/, '/');
+
+/**
  * The record for an edit page, from the answer of the server. Not every record has a form: the app
  * writes the history of a tier and the commitments itself, and an actor stands for a user, a team or
  * an entity. For these the server answers with an error, and so it does for a record that is gone.

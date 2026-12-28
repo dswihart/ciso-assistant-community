@@ -19,6 +19,20 @@
 	:is(main, .modal-backdrop) :is(p, dd, dt, td, th, li, h1, h2, h3, h4, label, legend) {
 		overflow-wrap: break-word;
 	}
+	/* The smallest phones, and larger ones with large text: a long word is wider than the window, so it
+	   breaks with a hyphen where it may. In a wider window whole words fit, and none is broken. */
+	@media (width <= 20rem) {
+		:is(main, .modal-backdrop, header) :is(h1, h2, h3, h4) {
+			hyphens: auto;
+			hyphenate-limit-chars: 10 4 4;
+		}
+	}
+
+	/* The widgets of a dashboard stand below each other here, so a low one gets a height for its chart.
+	   Not the many small charts of one card. */
+	main [data-paper-span] > * > [data-theme-managed] {
+		min-height: 160px;
+	}
 
 	/* The charts of an audit: beside each other there is no room for their labels. */
 	main .grid:has(> .min-w-0.min-h-56) {
@@ -221,6 +235,11 @@
 		/* A card of a dashboard: the title takes more lines, so the chart keeps a height of its own. */
 		main [data-paper-span] > :has(> [data-theme-managed]) {
 			min-height: min(12rem, 60vw);
+		}
+		/* The name of a step on the dashed edge of its part: it is two or three times as high there, and lay
+		   over the first label. Here it stands above it. */
+		:is(main, .modal-backdrop) .relative > :is(p, span).absolute.-top-3 {
+			position: static;
 		}
 		/* The target below a number stands inside the card (as on paper, paperDashboard.css). */
 		main [data-paper-span] > :has(> .h-full + .text-center) {

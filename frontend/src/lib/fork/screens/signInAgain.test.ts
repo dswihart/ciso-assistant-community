@@ -4,6 +4,9 @@ const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
 
 import { loadTableData } from '#lib/components/ModelTable/handler.js';
+import { m } from '#paraglide/messages.js';
+import { whyNoTable } from './signInAgain.js';
+import { TIME_TO_READ } from './refusals.js';
 
 const table = async (onError = vi.fn()) => {
 	const state = { offset: 0, rowsPerPage: 10, setTotalRows: vi.fn() } as never;
@@ -32,10 +35,15 @@ it('leads to the sign-in once for all tables of a page, without an error message
 	expect(goto).toHaveBeenCalledExactlyOnceWith('/login?next=%2Fassets%3Ffolder%3D1');
 });
 
-it('shows the error when somebody stays because of unsaved entries', async () => {
+it('says how to go on when somebody stays because of unsaved entries', async () => {
 	answer(401, 'ended');
 	goto.mockImplementation(async () => {});
-	expect(await table()).toHaveBeenCalledOnce();
+	const onError = await table();
+	expect(onError).toHaveBeenCalledOnce();
+	expect(whyNoTable(onError.mock.calls[0][0])).toEqual({
+		message: m.forkWorkSignedOut(),
+		timeout: TIME_TO_READ
+	});
 });
 
 it('shows the error and stays while the session lasts, or when nobody knows', async () => {
@@ -45,7 +53,9 @@ it('shows the error and stays while the session lasts, or when nobody knows', as
 		[503, 'ended']
 	] as const) {
 		answer(status, session);
-		expect(await table()).toHaveBeenCalledOnce();
+		const onError = await table();
+		expect(onError).toHaveBeenCalledOnce();
+		expect(whyNoTable(onError.mock.calls[0][0])).toEqual({ message: m.anErrorOccurred() });
 	}
 	expect(goto).not.toHaveBeenCalled();
 });

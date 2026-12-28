@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { unitWord } from '#lib/fork/screens/widgetWords.js'; // fork
+	import { onNewSize } from '#lib/fork/screens/chartRoom.js'; // fork
+	import { optionInCard, withHidden } from '#lib/fork/screens/widgetRoom.js'; // fork
 	import { sampleMoment } from '#lib/utils/derived-metrics.js';
 	import { escapeHtml, roundScore } from '#lib/utils/helpers.js';
 	import { onMount } from 'svelte';
@@ -272,8 +274,18 @@
 			const container = document.getElementById(chartId);
 			if (!container) return;
 
-			const disposeChart = mountThemeAwareChart(echarts, container, () => getChartOption(echarts), {
-				onChart: (c: any) => (chartInstance = c)
+			const option = () => optionInCard(container, getChartOption(echarts), isCompactViewport());
+			const disposeChart = mountThemeAwareChart(echarts, container, option, {
+				onChart: (c: any) => {
+					chartInstance = c;
+					if (isCompactViewport()) return;
+					// Anew, because the legend can change its side.
+					onNewSize(c, () => {
+						const next = withHidden(option(), c);
+						c.clear();
+						return { ...next, backgroundColor: 'transparent', animation: false };
+					});
+				}
 			});
 
 			// the helper only watches window resize; this also catches container-only changes
@@ -364,10 +376,10 @@
 					}
 				: baseYAxis;
 
-		// On small screens there is no room past the end of the line: put the label above it.
+		// There is no room past the end of the line: put the label above it.
 		const targetLabel = {
 			formatter: `${m.target()}: ${targetValue}`,
-			...(isCompactViewport() ? { position: 'insideEndTop' } : {})
+			position: 'insideEndTop'
 		};
 
 		// For breakdown metrics, render as a time series, pie or donut

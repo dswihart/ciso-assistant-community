@@ -107,6 +107,8 @@ describe('a message comes at the top', () => {
 		['a tablet', 820, true, true],
 		['a tablet held sideways', 1180, true, true],
 		['a narrow window with a mouse', 600, false, true],
+		['a window with a mouse that has the button for the menu', 1023, false, true],
+		['a window with a mouse and the menu at its side', 1024, false, false],
 		['a window with a mouse', 1280, false, false]
 	])('%s', async (_, width, finger, top) => {
 		expect(await onTop(width, finger)).toBe(top);

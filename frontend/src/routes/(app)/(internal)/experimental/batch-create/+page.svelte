@@ -4,6 +4,7 @@
 	import * as m from '#paraglide/messages.js';
 	import { getLocale } from '#paraglide/runtime.js';
 	import { getToastStore } from '#lib/components/Toast/stores.js';
+	import { batchError, batchType } from '#lib/fork/screens/batchWords.js';
 	import type { PageData } from './$types';
 
 	interface Props {
@@ -62,7 +63,7 @@
 			}
 		} else if (form?.error) {
 			toastStore.trigger({
-				message: form.error
+				message: batchError(form.error)
 			});
 		}
 	});
@@ -300,7 +301,7 @@
 										<span class="text-surface-600-400 text-xs">({item.ref_id})</span>
 									{/if}
 									{#if item.type}
-										<span class="text-surface-600-400">({item.type})</span>
+										<span class="text-surface-600-400">({batchType(item.type)})</span>
 									{/if}
 									{#if item.parent}
 										<span class="text-surface-400-600 text-xs"
@@ -328,7 +329,7 @@
 										<span class="text-surface-600-400 text-xs">({item.ref_id})</span>
 									{/if}
 									{#if item.type}
-										<span class="text-surface-600-400">({item.type})</span>
+										<span class="text-surface-600-400">({batchType(item.type)})</span>
 									{/if}
 								</div>
 							{/each}
@@ -345,7 +346,7 @@
 							<div class="text-sm p-2 bg-surface-50-950 rounded">
 								<span class="font-mono">{error.line}</span>
 								<span class="text-red-600">
-									- {JSON.stringify(error.errors || error.error)}
+									- {batchError(error.errors || error.error)}
 								</span>
 							</div>
 						{/each}
@@ -353,7 +354,7 @@
 				{/if}
 			{:else}
 				<div class="alert alert-error preset-filled-error-500 mb-4">
-					<div>{form?.error || m.forkErrorOccurred()}</div>
+					<div>{batchError(form?.error)}</div>
 				</div>
 			{/if}
 		{:else}

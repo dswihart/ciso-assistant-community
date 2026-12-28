@@ -1,7 +1,7 @@
 import { TEXT_SIZE_CHANGED } from './textSize.js';
 
 // The header of the Enterprise Edition has no mark. It stands in the pinned box after the sidebar.
-const HEADER = '[data-app-header], .sidebar ~ .sticky';
+export const HEADER = '[data-app-header], .sidebar ~ .sticky';
 
 /**
  * How many pixels at the top of the window stay covered by the app header.

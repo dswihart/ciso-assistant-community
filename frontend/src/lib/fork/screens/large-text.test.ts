@@ -57,6 +57,28 @@ describe('large text', () => {
 		expect(card).toMatch(/data-paper-span=[\s\S]*<div class="flex-1 min-h-0">/);
 	});
 
+	it('sets the name of a step above the first label of its part', () => {
+		const step = ':is(main, .modal-backdrop) .relative > :is(p, span).absolute.-top-3';
+		expect(rule(step)).toContain('position: static;');
+		const form = 'src/lib/components/Forms/ModelForm/StakeholderForm.svelte';
+		expect(readFileSync(form, 'utf8').match(/<p\s+class="absolute -top-3 /g)).toHaveLength(2);
+	});
+
+	it('gives a low chart its height in the narrow layout', () => {
+		const narrow = css.slice(0, css.indexOf("[data-text='large'] {"));
+		const low = 'main [data-paper-span] > * > [data-theme-managed]';
+		expect(narrow).toContain(`${low} { min-height: 160px; }`);
+		// Each of the many small charts of one card stays as low as it is.
+		document.body.innerHTML = `<main><div data-paper-span="6"><div><b data-theme-managed></b></div>
+			<div><div><div><i data-theme-managed></i></div></div></div></div></main>`;
+		expect([...document.querySelectorAll(low)].map((one) => one.localName)).toEqual(['b']);
+		document.body.innerHTML = '';
+	});
+
+	it('breaks a long word of a heading with a hyphen, only where the window is very narrow', () => {
+		expect(css).toMatch(/width <= 20rem\) \{ [^{]*:is\(h1, h2, h3, h4\) \{ hyphens: auto;/);
+	});
+
 	it('gives four wide pages the layout of a narrow window, where only the text was enlarged', () => {
 		const wide = css.slice(css.indexOf('@media screen and (width >= 64rem)'));
 		const read = (path: string) => readFileSync(`src/${path}`, 'utf8');

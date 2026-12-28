@@ -20,6 +20,7 @@ class GuardConfig(AppConfig):
                 recurring,
                 risk_reduction,
                 saves,
+                small_repairs,
             )
 
             # Upstream asks every model how its rows belong to a domain. These belong to none, and
@@ -34,6 +35,7 @@ class GuardConfig(AppConfig):
             risk_reduction.connect()
             provider.connect()
             costs.connect()
+            small_repairs.connect()
             services.connect()  # around the rules above
         except Exception as error:
             # Without its rules the app does not start. Only `manage.py check` goes on,

@@ -1,5 +1,6 @@
 import { isDarkTheme } from '#lib/utils/echartsTheme.js';
 import { textWidth } from './chartRoom.js';
+import { usualOption } from './widgetRoom.js';
 
 /**
  * A dashboard on paper. Its look there is in paperDashboard.css.
@@ -383,7 +384,7 @@ function addDrawings(echarts: any, grid: HTMLElement) {
 		const part = inside > 0 ? Math.min(1, box.clientWidth / inside) : 1;
 		const drawings: HTMLElement[] = [];
 		try {
-			const option = chart.getOption();
+			const option = usualOption(box, chart) ?? chart.getOption();
 			for (const name of ['upright', 'sideways'] as const) {
 				const paper = PAPER_WIDTHS[name];
 				const width =

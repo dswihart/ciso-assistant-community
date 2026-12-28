@@ -70,9 +70,9 @@ for _database in DATABASES.values():  # noqa: F405
 #   GUARD_RULES["guard.locked_audit"] = "enforce"
 GUARD_RULES = dict.fromkeys(_RULES, "report")
 
-# Repairs of what upstream answers: guard/policy/costs.py. Without its name one is off, and
-# upstream's answer is back.
-GUARD_REPAIRS = ("large_costs", "export_currency")
+# Repairs of what upstream answers: guard/policy/costs.py and guard/policy/small_repairs.py. Without
+# its name one is off, and upstream's answer is back.
+GUARD_REPAIRS = ("large_costs", "export_currency", "tier_search", "import_cents")
 
 # True only in settings_upstream_tests: a refusal is logged as guard.would_refuse and let through.
 GUARD_REPORT_ONLY = False

@@ -1,3 +1,4 @@
+import { endOfMessages } from './messageRoom';
 import { pinnedHeight } from './pinnedHeader';
 import { watchSavePress } from './savePress';
 
@@ -75,9 +76,13 @@ function isPinned(element: Element): boolean {
 	return pinned;
 }
 
-/** The highest line at which this element can be seen: below the header, or where its dialog begins. */
+/**
+ * The highest line at which this element can be seen: below the header and the messages under it, or where
+ * its dialog begins.
+ */
 function highestLine(element: Element): number {
-	if (!element.closest(DIALOG)) return isPinned(element) ? 0 : pinnedHeight();
+	if (!element.closest(DIALOG))
+		return isPinned(element) ? 0 : Math.max(pinnedHeight(), endOfMessages(element));
 	return Math.max(0, scrollerOf(element, () => true).getBoundingClientRect().top);
 }
 

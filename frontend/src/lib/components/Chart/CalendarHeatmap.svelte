@@ -4,6 +4,7 @@
 	import { mountThemeAwareChart, isCompactViewport } from '#lib/utils/echartsTheme.js';
 	import { m } from '#paraglide/messages.js';
 	import { getLocale } from '#paraglide/runtime.js';
+	import { titleLines } from '#lib/fork/screens/chartRoom.js'; // fork
 
 	interface Props {
 		name: string;
@@ -55,9 +56,11 @@
 						new Date(2024, 0, 7 + i).toLocaleDateString(locale, { weekday: 'short' })
 					);
 
+					// A long title goes on in the next line, and the calendar starts below it.
+					const heading = titleLines(title, el.clientWidth - 20, 16, isCompactViewport());
 					const option = {
 						title: {
-							text: title,
+							text: heading.text,
 							textStyle: {
 								fontWeight: 'bold',
 								fontSize: 16
@@ -89,7 +92,7 @@
 							show: false
 						},
 						calendar: {
-							top: title ? 100 : 70,
+							top: (title ? 100 : 70) + heading.more,
 							left: 40,
 							right: 30,
 							bottom: 20,

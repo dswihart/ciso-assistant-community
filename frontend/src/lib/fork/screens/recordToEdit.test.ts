@@ -40,7 +40,7 @@ const refusal = (status: number) => Response.json({ detail: 'No.' }, { status })
 async function open(
 	load: any,
 	path: string,
-	answer: () => Response,
+	answer: (address: string) => Response,
 	{
 		focus = '',
 		flags = {} as Record<string, boolean>,
@@ -56,7 +56,7 @@ async function open(
 			cookies: { get: (name: string) => (name === 'focus_folder_id' ? focus : undefined) },
 			locals: { getFeatureFlags: async () => flags, getUser: async () => person },
 			fetch: async (address: string) =>
-				address.includes(`/${id}/`) ? answer() : Response.json({ results: [] })
+				address.includes(`/${id}/`) ? answer(address) : Response.json({ results: [] })
 		});
 	} catch (thrown: any) {
 		if (thrown?.status === 302) return thrown.location;
@@ -65,6 +65,40 @@ async function open(
 }
 
 beforeEach(() => void setFlash.mockReset());
+
+it.each([
+	'actors',
+	'commitments',
+	'entity-tier-changes',
+	'solution-tier-changes',
+	'dpia-requirement-changes',
+	'library-filtering-labels'
+])('does not ask the server for the form of %s, which it does not have', async (model) => {
+	const asked: string[] = [];
+	const answer = (address: string) => {
+		asked.push(address);
+		return Response.json({ id });
+	};
+	expect(await open(every, `/${model}/${id}/edit`, answer)).toBe(`/${model}/${id}`);
+	expect(asked.length).toBeGreaterThan(0);
+	expect(asked.filter((address) => address.endsWith('/object/'))).toEqual([]);
+	expect(setFlash.mock.calls[0][0].message).toBe('forkNotForEditing');
+});
+
+it('asks the server for the form of a record that has one', async () => {
+	const asked: string[] = [];
+	const answer = (address: string) => {
+		asked.push(address);
+		return Response.json({ id, name: 'Head office', folder: id });
+	};
+	await open(every, `/perimeters/${id}/edit`, answer);
+	expect(asked.some((address) => address.endsWith(`/perimeters/${id}/object/`))).toBe(true);
+});
+
+it('says when a record without a form is gone', async () => {
+	expect(await open(every, `/actors/${id}/edit`, () => refusal(404))).toBe('/actors');
+	expect(setFlash.mock.calls[0][0].message).toBe('objectNotFound');
+});
 
 it.each([
 	'actors',
