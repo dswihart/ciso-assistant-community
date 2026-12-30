@@ -24,6 +24,7 @@
 	}
 
 	async function modalBuildInfo() {
+		const openDialog = modalStore.triggerLater();
 		const res = await fetch('/fe-api/build').then((res) => res.json());
 		const modal: ModalSettings = {
 			type: 'component',
@@ -32,7 +33,7 @@
 			body: JSON.stringify(res)
 		};
 		openState = false;
-		modalStore.trigger(modal);
+		openDialog(modal);
 	}
 
 	let enableMoreBtn = $state(false);

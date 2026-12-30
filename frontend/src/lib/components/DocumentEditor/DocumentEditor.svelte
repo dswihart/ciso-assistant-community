@@ -81,7 +81,8 @@
 	let saving = $state(false);
 	let saved = $state(false);
 	let saveTimeout: ReturnType<typeof setTimeout> | null = null;
-	let showPreview = $state(false);
+	// Reviewers read the document: they should not land on the Markdown.
+	let showPreview = $state(data.currentRevision?.status === 'in_review');
 	let previewContent = $state('');
 	let showDiff = $state(false);
 	let diffResult = $state('');
@@ -217,7 +218,7 @@
 		availableLocales = data.availableLocales || [];
 		currentLocale = data.document?.locale || data.userLocale || 'en';
 		showTemplateSelector = !data.document;
-		showPreview = false;
+		showPreview = data.currentRevision?.status === 'in_review';
 		showDiff = false;
 		previewContent = '';
 		const status = data.currentRevision?.status;
@@ -378,15 +379,32 @@
 			document = docData;
 			currentLocale = locale;
 			previewContent = '';
-			showPreview = false;
 			showDiff = false;
 			await refreshData();
+			showPreview = currentRevision?.status === 'in_review';
 			// Acquire lock if editable
 			if (isDraft || isChangeRequested) {
 				await checkAndAcquireLock();
 			}
 		}
 		showLocalePicker = false;
+	}
+
+	// Falls back to English on the backend
+	let templatesRequest = 0;
+	async function loadTemplates(lang: string) {
+		const request = ++templatesRequest;
+		// Never offer the templates of another language while loading, or after a failure
+		templates = [];
+		templateSearch = '';
+		try {
+			const res = await proxyGet({ _action: 'templates', lang, document_type: documentType });
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const loaded = await res.json();
+			if (request === templatesRequest) templates = loaded;
+		} catch {
+			if (request === templatesRequest) notifyError(m.anErrorOccurred());
+		}
 	}
 
 	async function startAddTranslation() {
@@ -402,19 +420,7 @@
 			hasLock = false;
 			stopHeartbeat();
 		}
-		// Fetch templates for the target locale (falls back to English on the backend)
-		try {
-			const res = await proxyGet({
-				_action: 'templates',
-				lang: newTranslationLocale,
-				document_type: documentType
-			});
-			if (res.ok) {
-				templates = await res.json();
-			}
-		} catch {
-			// Keep existing templates as fallback
-		}
+		await loadTemplates(newTranslationLocale);
 		// Show template selector for the new locale
 		addingTranslationLocale = newTranslationLocale;
 		showTemplateSelector = true;
@@ -538,6 +544,9 @@
 		});
 		if (res.ok) {
 			changeSummary = '';
+			previewContent = '';
+			showDiff = false;
+			showPreview = true;
 			await refreshData();
 		}
 	}
@@ -585,6 +594,7 @@
 			document_id: document.id
 		});
 		if (res.ok) {
+			showPreview = false;
 			await refreshData();
 			await checkAndAcquireLock();
 		}
@@ -1322,6 +1332,19 @@
 				{/if}
 
 				{#if !addingTranslationLocale}
+					<label class="label mb-3 max-w-xs">
+						<span class="text-sm font-medium">{m.documentLanguage()}</span>
+						<select
+							class="select"
+							bind:value={currentLocale}
+							onchange={() => loadTemplates(currentLocale)}
+							data-testid="document-language-select"
+						>
+							{#each Object.entries(LOCALE_MAP) as [code, info] (code)}
+								<option value={code}>{info.flag || ''} {code.toUpperCase()}</option>
+							{/each}
+						</select>
+					</label>
 					<label class="label mb-3 max-w-xs">
 						<span class="text-sm font-medium">{m.initialVersion()}</span>
 						<input

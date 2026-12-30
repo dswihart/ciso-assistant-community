@@ -36,9 +36,11 @@
 		...rest
 	}: Props = $props();
 
+	// Generated: the same field can be on the page twice (a modal over a form)
+	const inputId = $props.id();
+
 	label = label ?? field;
 
-	const inputId = $derived(`form-input-${field.replaceAll('_', '-')}`);
 	const { value, errors, constraints } = formFieldProxy(form, valuePath);
 	$effect(() => {
 		cachedValue = $value;

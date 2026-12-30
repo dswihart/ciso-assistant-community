@@ -223,7 +223,7 @@ Permission: `add_<model>`, plus `change_<model>` when **Update when it already e
 
 Reference fields accept an id, a urn, or a name. Names resolve in the workflow's subtree and the root only.
 
-Some objects live in their parent's domain rather than the workflow's: a purpose belongs to its processing, a risk scenario to its risk assessment, an external rating to its entity. **Update when it already exists** matches in the domain the object will land in, so a workflow in a parent domain still finds the object it created last time.
+Some objects live in their parent's domain rather than the workflow's: a purpose belongs to its processing, a risk scenario to its risk assessment, an external rating to its entity, a contract to its provider. **Update when it already exists** matches in the domain the object will land in, so a workflow in a parent domain still finds the object it created last time.
 
 | Model | Fields | References |
 |---|---|---|
@@ -234,6 +234,9 @@ Some objects live in their parent's domain rather than the workflow's: a purpose
 | `vulnerability` | name, description, ref_id, status, severity | |
 | `security_exception` | name, description, ref_id, severity, expiration_date | |
 | `entity` | name, description, ref_id, mission, reference_link | |
+| `solution` | name, description, ref_id, reference_link | **provider_entity**, recipient_entity |
+| `representative` | **email**, ref_id, first_name, last_name, phone, role, description | **entity**. Matched by entity and email. An email already used by another entity's representative fails the step |
+| `contract` | name, description, ref_id, status, start_date, end_date | **provider_entity**, beneficiary_entity. Names are unique per domain: a name already used by another provider's contract fails the step |
 | `findings_assessment` | name, description, ref_id | |
 | `finding` | name, description, ref_id, severity, status | findings_assessment |
 | `compliance_assessment` | name, description, ref_id | perimeter, framework, implementation_groups. With a framework, the audit is built with its requirements. Upsert not available |
@@ -260,7 +263,7 @@ Some objects live in their parent's domain rather than the workflow's: a purpose
 
 **Bold** marks a field the object cannot be stored without: publishing refuses a step that leaves one empty, rather than letting the run write a blank. An object whose name the model requires needs one too, unless **Update when it already exists** is on — where the name is optional on the object itself (a managed document, a privacy record), the step may leave it empty.
 
-Choice fields (status, severity, type, legal_basis) must receive one of the object's accepted values. Anything else fails the step permanently. `timeline_entry` accepts only `detection`, `mitigation` and `observation` as its type: `severity_changed` and `status_changed` record a change someone made to the incident, so a run may not write them.
+Choice fields (status, severity, type, legal_basis) must receive one of the object's accepted values. Anything else fails the step permanently. `timeline_entry` accepts only `detection`, `mitigation`, `observation` and `decision` as its type: `severity_changed` and `status_changed` record a change someone made to the incident, so a run may not write them.
 
 Four of these are where a run files what an external system reported, and each is worth knowing about:
 

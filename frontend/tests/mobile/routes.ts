@@ -142,6 +142,7 @@ export const THIRD_PARTY_MODELS = [
 /** Pages with no dynamic segment (outside the generic [model] list page). */
 export const STATIC_ROUTES: string[] = [
 	'/',
+	'/projects/security',
 	'/analytics',
 	'/analytics/composer',
 	'/analytics/gdpr',

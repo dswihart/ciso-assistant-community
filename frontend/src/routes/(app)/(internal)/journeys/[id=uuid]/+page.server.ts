@@ -35,6 +35,7 @@ export const load: PageServerLoad = async (event) => {
 		journey: dashboard.journey,
 		steps: dashboard.steps,
 		stats: dashboard.stats,
+		permissions: dashboard.permissions as string[],
 		createForms,
 		title: 'journeyDashboard'
 	};

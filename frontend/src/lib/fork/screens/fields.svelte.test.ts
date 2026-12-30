@@ -63,7 +63,10 @@ describe('the name of a field', () => {
 	])('of the kind %s comes from its label', async (kind, Field, role) => {
 		render(Field as any, { props: { form, field: 'due_in_days', label: 'Due in' } });
 		if (kind === 'formatted text') await fireEvent.click(screen.getByText('edit'));
-		expect(screen.getByRole(role, { name: 'Due in' }).id).toBe('form-input-due-in-days');
+		const input = screen.getByRole(role, { name: 'Due in' });
+		// The id of a checkbox is generated: a dialog can show the same field as the form under it.
+		if (kind === 'checkbox') expect(input.dataset.testid).toBe('form-input-due-in-days');
+		else expect(input.id).toBe('form-input-due-in-days');
 	});
 
 	it('of the kind duration is its unit, and the group has the label', () => {

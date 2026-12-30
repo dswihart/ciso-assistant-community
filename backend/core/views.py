@@ -316,7 +316,13 @@ from core import mailer
 
 import structlog
 
-from core.quick_form_apply import always_reviewed, project, targets_of
+from core.quick_form_apply import (
+    always_reviewed,
+    form_guide,
+    library_forms,
+    project,
+    targets_of,
+)
 from core.quick_form_facts import facts_for, freeze_facts
 from core.quick_form_targets import get_target
 
@@ -3366,6 +3372,31 @@ class AssetViewSet(IntegrationLinkViewSetMixin, ExportMixin, BaseModelViewSet):
     ordering = ["folder__name", "name"]
     autocomplete_fields = ["type"]
 
+    @action(detail=True, methods=["get"], url_path="sign-offs")
+    def sign_offs(self, request, pk=None):
+        """The project gates whose approval request covers this asset."""
+        flows = ValidationFlow.containing(self.get_object()).filter(
+            pk__in=RoleAssignment.get_viewable_object_ids(request.user, ValidationFlow)
+        )
+        steps = PresetJourneyStep.objects.filter(
+            validation_flow__in=flows,
+            pk__in=RoleAssignment.get_viewable_object_ids(
+                request.user, PresetJourneyStep
+            ),
+        )
+        return Response(
+            self._mask_related_objects(
+                GateSignOffReadSerializer(
+                    steps.select_related(
+                        "journey__project__folder", "validation_flow__requester"
+                    ).order_by("-journey__applied_at", "order"),
+                    many=True,
+                    context=self.get_serializer_context(),
+                ),
+                model=PresetJourneyStep,
+            )
+        )
+
     def get_queryset(self) -> models.query.QuerySet:
         qs = (
             super()
@@ -3401,10 +3432,13 @@ class AssetViewSet(IntegrationLinkViewSetMixin, ExportMixin, BaseModelViewSet):
             return AssetListSerializer
         return super().get_serializer_class(**kwargs)
 
-    def _get_fieldsrelated_map(self, serializer):
+    def _get_fieldsrelated_map(self, serializer, *, model=None):
         """`children_assets` names every asset below this one, including ones the
         user cannot see: it is masked like the direct links."""
-        return {**super()._get_fieldsrelated_map(serializer), "children_assets": Asset}
+        return {
+            **super()._get_fieldsrelated_map(serializer, model=model),
+            "children_assets": Asset,
+        }
 
     def retrieve(self, request, *args, **kwargs):
         """Populate `optimized_data` for the single retrieved asset so the
@@ -6671,6 +6705,11 @@ class AppliedControlFilterSet(GenericFilterSet):
         queryset=RiskScenario.objects.all(),
         label="Linked risk scenarios",
     )
+    linked_risk_assessments = df.ModelMultipleChoiceFilter(
+        method="filter_linked_risk_assessments",
+        queryset=RiskAssessment.objects.all(),
+        label="Linked risk assessments",
+    )
     asset_assessments = df.ModelMultipleChoiceFilter(
         field_name="assetassessment",
         queryset=AssetAssessment.objects.all(),
@@ -6690,6 +6729,7 @@ class AppliedControlFilterSet(GenericFilterSet):
         "risk_scenarios": RiskScenario,
         "risk_scenarios_e": RiskScenario,
         "linked_risk_scenarios": RiskScenario,
+        "linked_risk_assessments": RiskAssessment,
         "asset_assessments": AssetAssessment,
         "business_impact_analyses": BusinessImpactAnalysis,
     }
@@ -6760,6 +6800,15 @@ class AppliedControlFilterSet(GenericFilterSet):
             riskscenario__in=value
         ).values("appliedcontrol_id")
         return queryset.filter(Q(id__in=additional) | Q(id__in=existing))
+
+    def filter_linked_risk_assessments(self, queryset, name, value):
+        if not value:
+            return queryset
+        # A scenario has the folder of its assessment, already checked as viewable.
+        scenarios = RiskScenario.objects.filter(risk_assessment__in=value)
+        if not scenarios.exists():
+            return queryset.none()
+        return self.filter_linked_risk_scenarios(queryset, name, scenarios)
 
     def filter_business_impact_analyses(self, queryset, name, value):
         if not value:
@@ -10146,7 +10195,8 @@ class ValidationFlowViewSet(BaseModelViewSet):
     @action(detail=False, methods=["post"], url_path="check-approvers")
     def check_approvers(self, request):
         """Which of these users and teams could not approve these objects, because they
-        cannot view them all. Only says so about objects the caller can view."""
+        cannot view them all. Only says so about objects the caller can view. `step`: a
+        journey gate, to check its default approvers too."""
         if not isinstance(request.data, dict):
             raise DRFValidationError({"error": "invalidRequest"})
         uuids = serializers.ListField(child=serializers.UUIDField(), max_length=1000)
@@ -10154,6 +10204,18 @@ class ValidationFlowViewSet(BaseModelViewSet):
             kind: uuids.run_validation(request.data.get(kind) or [])
             for kind in ("users", "teams")
         }
+        fixed = {"user": set(), "team": set()}
+        if step_id := request.data.get("step"):
+            from core import gates
+
+            step = PresetJourneyStep.objects.filter(
+                Q(pk=serializers.UUIDField().run_validation(step_id)),
+                pk__in=RoleAssignment.get_viewable_object_ids(
+                    request.user, PresetJourneyStep
+                ),
+            ).first()
+            if step:
+                fixed = gates.approver_ids(gates.default_approvers(step, request.user))
         linked = {}
         for name in ValidationFlow.ITEM_TYPES:
             wanted = uuids.run_validation(request.data.get(name) or [])
@@ -10184,8 +10246,10 @@ class ValidationFlowViewSet(BaseModelViewSet):
 
         def visible(model, pks):
             return model.objects.filter(
-                pk__in=RoleAssignment.get_viewable_object_ids(request.user, model)
-            ).filter(pk__in=pks)
+                Q(pk__in=RoleAssignment.get_viewable_object_ids(request.user, model))
+                & Q(pk__in=pks)
+                | Q(pk__in=fixed[model._meta.model_name])
+            )
 
         return Response(
             {
@@ -14799,6 +14863,7 @@ class EvidenceRevisionViewSet(BaseModelViewSet):
 
     model = EvidenceRevision
     filterset_fields = ["evidence", "review_status"]
+    search_fields = ["observation", "original_filename", "evidence__name"]
     ordering = ["-version"]
 
     def get_queryset(self):
@@ -15311,6 +15376,23 @@ class PresetViewSet(BaseModelViewSet):
             return preset, Response(status=status.HTTP_403_FORBIDDEN)
         return preset, None
 
+    @action(detail=True, methods=["get", "put"], url_path="default-approvers")
+    def default_approvers(self, request, pk=None):
+        """Who approves each gate of the journeys started from this preset. PUT sets
+        them for one gate, exceptions per domain included."""
+        preset = self.get_object()
+        if not request.user.is_admin():
+            raise PermissionDenied()
+        context = self.get_serializer_context()
+        if request.method == "GET":
+            return Response(DefaultApproversSerializer(preset, context=context).data)
+        serializer = DefaultApproversSerializer(
+            preset, data=request.data, context=context
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
     @action(
         detail=True,
         methods=["post"],
@@ -15328,6 +15410,13 @@ class PresetViewSet(BaseModelViewSet):
         # Use get_object() so the queryset filters by view_preset RBAC —
         # prevents UUID-guessing applies of presets the user can't view.
         preset = self.get_object()
+
+        if preset.for_projects:
+            # Without a project it has no tier: no step would ever fit.
+            return Response(
+                {"error": "Start it from the Security tab of a project."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         from library.preset_executor import PresetExecutor
 
@@ -15384,6 +15473,19 @@ class JourneyViewSet(BaseModelViewSet):
     model = PresetJourney
     filterset_fields = ["folder", "preset", "project"]
     search_fields = ["name", "description"]
+    PAGE_PERMISSIONS = (
+        "add_validationflow",
+        "change_presetjourneystep",
+        "change_folder",
+        "delete_presetjourney",
+    )
+
+    def perform_destroy(self, instance):
+        from core import gates
+
+        with transaction.atomic():
+            gates.release(instance.steps.all(), instance.folder, self.request.user)
+            super().perform_destroy(instance)
 
     @action(detail=True, methods=["get"])
     def dashboard(self, request, pk=None):
@@ -15394,7 +15496,9 @@ class JourneyViewSet(BaseModelViewSet):
         )
 
         steps = PresetJourneyStepReadSerializer(
-            journey.steps.prefetch_related("produced_links__content_type"),
+            journey.steps.select_related("validation_flow__requester").prefetch_related(
+                "produced_links__content_type"
+            ),
             many=True,
             context={"request": request},
         ).data
@@ -15407,6 +15511,17 @@ class JourneyViewSet(BaseModelViewSet):
                 "journey": journey_data,
                 "steps": steps,
                 "stats": stats,
+                # Told here: the page may not know the journey's folder, when it was
+                # just created or is out of the reader's sight.
+                "permissions": [
+                    codename
+                    for codename in self.PAGE_PERMISSIONS
+                    if RoleAssignment.is_access_allowed(
+                        user=request.user,
+                        perm=Permission.objects.get(codename=codename),
+                        folder=journey.folder,
+                    )
+                ],
             }
         )
 
@@ -15525,6 +15640,100 @@ class JourneyStepViewSet(BaseModelViewSet):
     model = PresetJourneyStep
     filterset_fields = ["journey", "status"]
     search_fields = ["title", "description"]
+    # Asking for an approval does not change the journey: seeing the step and being
+    # allowed to add a validation request, checked by its serializer, are enough.
+    permission_overrides = {"request_approval": "view_presetjourneystep"}
+
+    def perform_destroy(self, instance):
+        from core import gates
+
+        with transaction.atomic():
+            gates.release(
+                PresetJourneyStep.objects.filter(pk=instance.pk),
+                instance.journey.folder,
+                self.request.user,
+            )
+            super().perform_destroy(instance)
+
+    @action(detail=True, methods=["get", "put"], url_path="request-approval")
+    def request_approval(self, request, pk=None):
+        """GET: what to show before asking. PUT: ask, with the fields of a validation
+        request: `approver` or `stages`, `request_notes`, `validation_deadline` and
+        the linked objects. Without any, all the linked work the caller may view."""
+        from core import gates
+
+        step = self.get_object()
+        context = self.get_serializer_context()
+        serializer = ValidationFlowWriteSerializer(context=context)
+        work, hidden = gates.split_visible(
+            gates.linked_work(step.journey), serializer._viewable_ids
+        )
+        fixed = gates.default_approvers(step, request.user)
+        if request.method == "GET":
+            return Response(
+                {
+                    "default_approvers": gates.name_approvers(fixed),
+                    "suggested_approver": None
+                    if fixed
+                    else gates.suggested_approver(step, request.user),
+                    "open_steps": gates.open_earlier_steps(step),
+                    "linked_work": gates.describe(work),
+                    "hidden_work": hidden,
+                    **gates.not_covered(step.journey, request.user),
+                }
+            )
+
+        if not isinstance(request.data, dict):
+            raise DRFValidationError({"error": "invalidRequest"})
+        fields = ("approver", "stages", "request_notes", "validation_deadline")
+        data = {
+            name: request.data[name]
+            for name in (*fields, *ValidationFlow.ITEM_TYPES)
+            if name in request.data
+        }
+        if fixed:
+            if data.get("approver") or data.get("stages"):
+                raise DRFValidationError({"stages": "journeyGateApproversFixed"})
+            data.pop("approver", None)
+            data["stages"] = fixed
+            context["approvers_fixed"] = True
+        elif not data.get("approver") and not data.get("stages"):
+            raise DRFValidationError({"stages": "validationStageRequired"})
+        if not data.keys() & ValidationFlow.ITEM_TYPES.keys():
+            data |= {name: [obj.pk for obj in objs] for name, objs in work.items()}
+        with transaction.atomic():
+            # Two people may ask at once.
+            step = get_object_or_404(
+                PresetJourneyStep.objects.select_for_update(), pk=step.pk
+            )
+            if (
+                step.kind != PresetJourneyStep.Kind.GATE
+                or step.status not in gates.OPEN_STATUSES
+                or (step.validation_flow and step.validation_flow.is_open)
+            ):
+                raise DRFValidationError({"error": "journeyGateCannotRequestApproval"})
+            serializer = ValidationFlowWriteSerializer(
+                data=data | {"folder": step.journey.folder_id}, context=context
+            )
+            if fixed and not serializer.is_valid() and "stages" in serializer.errors:
+                # The requester can do nothing about them.
+                raise DRFValidationError(
+                    {"error": "journeyGateDefaultApproversUnavailable"}
+                )
+            serializer.is_valid(raise_exception=True)
+            step.validation_flow = serializer.save(lock_on_accept=False)
+            step.approvers_fixed = bool(fixed)
+            step.status = PresetJourneyStep.Status.IN_PROGRESS
+            step.save(
+                update_fields=[
+                    "validation_flow",
+                    "approvers_fixed",
+                    "status",
+                    "updated_at",
+                ]
+            )
+            step.journey.save(update_fields=["updated_at"])
+        return Response(PresetJourneyStepReadSerializer(step, context=context).data)
 
     # PUT/PATCH/DELETE map to the step's change permission, POST would ask for `add`.
     @action(detail=True, methods=["put"], name="Link or unlink a deliverable")
@@ -17124,9 +17333,9 @@ class ComplianceAssessmentViewSet(
             pdf = _render_report_pdf_with_logo_fallback(template, payload, images)
 
         response = HttpResponse(pdf, content_type="application/pdf")
-        safe_name = slugify(audit.name) or "audit"
-        response["Content-Disposition"] = (
-            f'attachment; filename="{safe_name}_{profile}.pdf"'
+        today = timezone.now().astimezone(tz).date().isoformat()
+        response["Content-Disposition"] = safe_filename_header(
+            "attachment", f"{audit.name}-{profile}-{today}.pdf"
         )
         return response
 
@@ -18883,7 +19092,7 @@ class ComplianceAssessmentViewSet(
                     {"error": "Permission denied"}, status=status.HTTP_403_FORBIDDEN
                 )
             (index_content, evidences, archive_names) = generate_html(
-                compliance_assessment
+                compliance_assessment, request.user
             )
             zip_name = f"{sanitize_filename(compliance_assessment.name)}-{sanitize_filename(compliance_assessment.framework.name)}-{datetime.now():%Y-%m-%d-%H-%M}.zip"
 
@@ -21336,8 +21545,11 @@ def build_evidence_archive_names(evidences: Sequence[Evidence]) -> dict:
 
 def generate_html(
     compliance_assessment: ComplianceAssessment,
+    user: User,
 ) -> Tuple[str, list[Evidence], dict]:
+    """Build the audit report, limited to the controls and evidences `user` can view."""
     selected_evidences = []
+    viewable = ViewableFilter(user)
 
     requirement_nodes = (
         RequirementNode.objects.filter(framework=compliance_assessment.framework)
@@ -21415,6 +21627,7 @@ def generate_html(
             "assessment": None,
             "controls_count": 0,
             "evidences_count": 0,
+            "has_hidden": False,
         }
         toc.append(toc_entry)
         children_nodes = [
@@ -21445,25 +21658,38 @@ def generate_html(
                 node_data["answers"] = answer_rows(assessment, missing="")
                 node_data["result"] = assessment.get_result_display()
                 node_data["status"] = assessment.get_status_display()
-                direct_evidences = sorted_by_name(assessment.evidences.all())
+                linked_evidences = assessment.evidences.all()
+                direct_evidences = sorted_by_name(
+                    filter(viewable.allows, linked_evidences)
+                )
+                has_hidden = len(direct_evidences) < len(linked_evidences)
                 if direct_evidences:
                     selected_evidences += direct_evidences
                     node_data["direct_evidences"] = direct_evidences
 
-                measures = sorted_by_name(assessment.applied_controls.all())
+                linked_controls = assessment.applied_controls.all()
+                measures = sorted_by_name(filter(viewable.allows, linked_controls))
+                has_hidden |= len(measures) < len(linked_controls)
                 if measures:
                     applied_controls = []
                     for measure in measures:
-                        evidences = sorted_by_name(measure.evidences.all())
+                        control_evidences = measure.evidences.all()
+                        evidences = sorted_by_name(
+                            filter(viewable.allows, control_evidences)
+                        )
+                        control_has_hidden = len(evidences) < len(control_evidences)
+                        has_hidden |= control_has_hidden
                         applied_controls.append(
                             {
                                 "measure": measure,
                                 "evidences": evidences,
+                                "has_hidden": control_has_hidden,
                             }
                         )
                         selected_evidences += evidences
                     node_data["applied_controls"] = applied_controls
 
+                toc_entry["has_hidden"] = has_hidden
                 toc_entry["controls_count"] = len(measures)
                 toc_entry["evidences_count"] = len(
                     set(direct_evidences).union(
@@ -21501,6 +21727,7 @@ def generate_html(
         "compliance_assessment": compliance_assessment,
         "top_level_nodes": top_level_nodes_data,
         "toc": toc,
+        "has_hidden": any(entry["has_hidden"] for entry in toc),
         "assessments": assessments,
         "ancestors": ancestors,
         "archive_names": archive_names,
@@ -25441,7 +25668,7 @@ class QuickFormViewSet(BaseModelViewSet):
     # 405s the preview. Creating a quick form stays closed, below.
     http_method_names = ["get", "head", "options", "post"]
     filterset_fields = ["folder", "library"]
-    search_fields = ["name", "description", "ref_id"]
+    search_fields = ["name", "description", "use_when", "ref_id"]
 
     permission_overrides = {
         "always_review": "change_quickform",
@@ -25510,6 +25737,34 @@ class QuickFormViewSet(BaseModelViewSet):
         quick_form.enabled = value
         quick_form.save(update_fields=["enabled", "updated_at"])
         return Response({"enabled": value})
+
+    @action(detail=False, name="Forms of the libraries not loaded yet")
+    def available(self, request):
+        """For who may load them; `library` is the stored library to load."""
+        if not RoleAssignment.is_access_allowed(
+            user=request.user,
+            perm=Permission.objects.get(codename="add_loadedlibrary"),
+            folder=Folder.get_root_folder(),
+        ):
+            return Response([])
+        # The latest version of each, whatever the others say.
+        latest = {
+            stored.urn: stored
+            for stored in StoredLibrary.objects.filter(
+                content__quick_forms__isnull=False,
+                id__in=RoleAssignment.get_viewable_object_ids(
+                    request.user, StoredLibrary
+                ),
+            )
+            .exclude(urn__in=LoadedLibrary.objects.values("urn"))
+            .order_by("version")
+        }
+        forms = [
+            {"library": str(stored.id), **form}
+            for stored in latest.values()
+            for form in library_forms(stored.content)
+        ]
+        return Response(sorted(forms, key=lambda form: str(form["name"]).lower()))
 
     @action(detail=False, url_path="assess-options", name="Forms that assess an object")
     def assess_options(self, request):
@@ -25881,6 +26136,7 @@ def quick_form_response_content(response, user=None):
                 "id": str(response.quick_form_id),
                 "name": response.quick_form.get_name_translated,
                 "description": response.quick_form.get_description_translated,
+                "guide": form_guide(response.quick_form, user),
                 "outcomes_definition": response.quick_form.outcomes_definition,
                 "scores_definition": response.quick_form.scores_definition,
                 "subject_question_urn": response.quick_form.subject_question_urn,
