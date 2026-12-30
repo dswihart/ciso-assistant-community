@@ -94,8 +94,8 @@
 
 		{#if page.data?.featureflags?.policy_documents && currentRevisionContent}
 			<div class="card bg-surface-50-950 shadow rounded-lg border mt-4">
-				<div class="p-4 border-b flex max-lg:flex-wrap max-lg:gap-2 items-center justify-between">
-					<div class="flex max-lg:flex-wrap items-center space-x-3">
+				<div class="p-4 border-b flex compact:flex-wrap compact:gap-2 items-center justify-between">
+					<div class="flex compact:flex-wrap items-center space-x-3">
 						<h3 class="font-semibold text-lg">
 							<i class="fa-solid fa-file-lines mr-2 text-blue-500"></i>
 							{m.policyDocument()}

@@ -635,7 +635,7 @@ form .sticky.bottom-0:is(.backdrop-blur-sm, .backdrop-blur-md) {
 		--pinned-line: 0px;
 	}
 }
-@media screen and (width >= 64rem) {
+@media screen and (width >= 48rem) {
 	table .pinned-end {
 		position: sticky;
 		inset-inline-end: 0;
@@ -679,7 +679,7 @@ form .sticky.bottom-0:is(.backdrop-blur-sm, .backdrop-blur-md) {
 
 /* A long cell of a table: its lower edge fades out while there is more text below. The cell is six
    lines high, so formatted text has the lines of the cell too, and a whole line between two parts. */
-@media screen and (width >= 64rem) {
+@media screen and (width >= 48rem) {
 	td > .long-cell .prose {
 		font-size: inherit;
 		line-height: inherit;

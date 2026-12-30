@@ -41,6 +41,7 @@ from guard.upstream import (
     RequirementAssessment,
     RequirementNode,
     Solution,
+    ValidationFlowItem,
 )
 
 logger = structlog.get_logger(__name__)
@@ -105,10 +106,19 @@ LINKS = (
     "security_exceptions",
     "comments",
     "findings",
-    "validationflow",
+)
+IN_A_VALIDATION = Q(
+    pk__in=ValidationFlowItem.objects.filter(
+        content_type__app_label="core", content_type__model="requirementassessment"
+    ).values("object_id")
 )
 WORK = functools.reduce(
-    or_, [*VALUES.values(), *(Q(**{f"{name}__isnull": False}) for name in LINKS)]
+    or_,
+    [
+        *VALUES.values(),
+        *(Q(**{f"{name}__isnull": False}) for name in LINKS),
+        IN_A_VALIDATION,
+    ],
 )
 
 

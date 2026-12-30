@@ -407,7 +407,7 @@
 
 	<div class="card bg-surface-50-950 shadow-xs">
 		<Tabs value={activeTab} onValueChange={(e) => (activeTab = e.value)} class="w-full">
-			<Tabs.List class="border-b border-surface-200-800 px-4 max-lg:overflow-x-auto">
+			<Tabs.List class="border-b border-surface-200-800 px-4 compact:overflow-x-auto">
 				<Tabs.Trigger
 					value="overview"
 					class="px-4 py-3 text-sm font-medium text-surface-600-400 hover:text-surface-700-300 border-b-2 border-transparent transition-colors aria-[selected=true]:!text-primary-700 aria-[selected=true]:!border-primary-500"
@@ -455,7 +455,7 @@
 							{/each}
 						</select>
 					</label>
-					<div class="flex items-center gap-1 max-lg:flex-wrap">
+					<div class="flex items-center gap-1 compact:flex-wrap">
 						{#each Object.entries(resultLabels) as [value, label]}
 							<button
 								type="button"
@@ -552,9 +552,9 @@
 
 			<Tabs.Content value="assets" class="p-4">
 				<div data-testid="posture-assets-card" class="space-y-3">
-					<div class="flex items-center justify-between relative max-lg:flex-wrap max-lg:gap-2">
+					<div class="flex items-center justify-between relative compact:flex-wrap compact:gap-2">
 						<h3 class="text-lg font-semibold">{m.assets()}</h3>
-						<div class="flex items-center gap-2 max-lg:flex-wrap">
+						<div class="flex items-center gap-2 compact:flex-wrap">
 							<a
 								href="/posture-assessments/{data.data.id}/export?file_format=csv"
 								class="btn btn-sm preset-tonal"
@@ -620,7 +620,7 @@
 							</div>
 						{/if}
 					</div>
-					<div class="max-lg:overflow-x-auto">
+					<div class="compact:overflow-x-auto">
 						<table class="table-auto w-full text-sm">
 							<thead>
 								<tr class="text-left">

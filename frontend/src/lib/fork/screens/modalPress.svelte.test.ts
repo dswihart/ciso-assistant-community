@@ -7,6 +7,11 @@ import type { ModalSettings } from '#lib/components/Modals/stores.js';
 
 // jsdom has no animations. The closing pop-up waits for the end of one.
 vi.hoisted(() => {
+	window.matchMedia ??= (() => ({
+		matches: false,
+		addEventListener: () => {},
+		removeEventListener: () => {}
+	})) as unknown as typeof window.matchMedia;
 	Element.prototype.animate ??= (() => ({
 		cancel: () => {},
 		set onfinish(done: () => void) {

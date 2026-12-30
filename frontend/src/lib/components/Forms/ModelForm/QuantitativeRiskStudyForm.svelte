@@ -163,7 +163,7 @@
 
 		<div class="space-y-2">
 			<h5 class="font-medium text-surface-600-400 my-2 py-2">{m.forkTolerancePoints()}</h5>
-			<div class="grid grid-cols-2 max-lg:grid-cols-1 gap-4">
+			<div class="grid grid-cols-2 compact:grid-cols-1 gap-4">
 				<!-- Point 1 Probability as Percentage -->
 				<div class="form-control">
 					<label class="label" for="point1_probability_percent">
@@ -192,7 +192,7 @@
 					helpText={m.forkToleranceLossHelp({ number: 1 })}
 				/>
 			</div>
-			<div class="grid grid-cols-2 max-lg:grid-cols-1 gap-4">
+			<div class="grid grid-cols-2 compact:grid-cols-1 gap-4">
 				<!-- Point 2 Probability as Percentage -->
 				<div class="form-control">
 					<label class="label" for="point2_probability_percent">

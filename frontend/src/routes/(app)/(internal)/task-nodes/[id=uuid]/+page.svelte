@@ -223,18 +223,18 @@
 	{:else if taskNode.is_recurrent}
 		<!-- The task's history, with this occurrence ringed, and a way to the others -->
 		<div
-			class="flex items-center justify-between gap-4 max-lg:flex-wrap"
+			class="flex items-center justify-between gap-4 compact:flex-wrap"
 			data-testid="occurrence-navigation"
 		>
 			{@render occurrenceLink(data.previousOccurrence, m.previous(), 'fa-chevron-left', true)}
-			<div class="min-w-0 space-y-1 max-lg:order-first max-lg:w-full">
+			<div class="min-w-0 space-y-1 compact:order-first compact:w-full">
 				<OccurrenceHistory occurrences={history} markedId={taskNode.id} markedLabel={null} />
 			</div>
 			{@render occurrenceLink(data.nextOccurrence, m.next(), 'fa-chevron-right', false)}
 		</div>
 	{/if}
 	<!-- HEADER COMPACT -->
-	<div class="flex flex-row justify-between max-lg:flex-col max-lg:gap-4">
+	<div class="flex flex-row justify-between compact:flex-col compact:gap-4">
 		<!-- Task -->
 		<div class="space-y-1">
 			<p class="text-surface-700-300 text-md font-medium tracking-wide">
@@ -273,7 +273,7 @@
 		</div>
 
 		<!-- Dates -->
-		<div class="flex flex-row gap-6 max-lg:flex-wrap">
+		<div class="flex flex-row gap-6 compact:flex-wrap">
 			{#if taskNode.scheduled_date && taskNode.scheduled_date !== taskNode.due_date}
 				<div class="space-y-1 items-center flex flex-col">
 					<p id="scheduled-date" class="text-surface-600-400 text-md font-medium tracking-wide">
@@ -495,14 +495,14 @@
 					<i class="fa-solid fa-eye ml-2 text-primary-500"></i>
 				</Anchor>
 				<button
-					class="text-primary-500 max-lg:min-w-11 max-lg:min-h-11"
+					class="text-primary-500 compact:min-w-11 compact:min-h-11"
 					aria-label={m.forkMoveToExpected({ name: evidence.str })}
 					onclick={(_) => removeEvidence(evidence.id, true)}
 				>
 					<i class="fa-solid fa-square-arrow-up-right"></i>
 				</button>
 				<button
-					class="text-error-500 max-lg:min-w-11 max-lg:min-h-11"
+					class="text-error-500 compact:min-w-11 compact:min-h-11"
 					aria-label={m.forkRemoveNamed({ name: evidence.str })}
 					onclick={(_) => removeEvidence(evidence.id, false)}
 				>

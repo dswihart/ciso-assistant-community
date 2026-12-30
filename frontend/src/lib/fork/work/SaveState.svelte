@@ -42,7 +42,7 @@
 		<div
 			role="alert"
 			data-testid="save-problem"
-			class="flex flex-wrap items-start gap-3 max-lg:fixed max-lg:inset-x-2 max-lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-lg:z-40 max-lg:shadow-lg rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950 dark:text-red-200"
+			class="flex flex-wrap items-start gap-3 compact:fixed compact:inset-x-2 compact:bottom-[max(0.5rem,env(safe-area-inset-bottom))] compact:z-40 compact:shadow-lg rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950 dark:text-red-200"
 		>
 			<div class="min-w-0 flex-1 basis-60">
 				<p class="font-semibold">

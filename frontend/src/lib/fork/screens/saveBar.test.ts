@@ -312,13 +312,13 @@ it('the page numbers of a table in a form are not pinned over its save buttons',
 	const mark = "form:has([data-testid='save-button']) footer.sticky.bottom-0";
 	expect(css.split(mark)[1]).toMatch(/^ \{\s*position: static;/);
 	expect(readFileSync('src/lib/components/ModelTable/ModelTable.svelte', 'utf8')).toMatch(
-		/<footer\s+class="[^"]*\bsticky max-lg:static bottom-0\b/
+		/<footer\s+class="[^"]*\bsticky compact:static bottom-0\b/
 	);
 });
 
 // The bars have no mark of their own. When upstream changes these classes, nothing here would find them.
 it.each([
-	['lib/components/ModelTable/ModelTable.svelte', /"[^"]*\bsticky max-lg:static bottom-0\b[^"]*"/],
+	['lib/components/ModelTable/ModelTable.svelte', /"[^"]*\bsticky compact:static bottom-0\b[^"]*"/],
 	['lib/components/Forms/ModelForm.svelte', /"[^"]*\bsticky bottom-0\b[^"]*"/],
 	['routes/(app)/(internal)/risk-scenarios/[id=uuid]/edit/+page.svelte', /\bsticky bottom-0\b/],
 	[
@@ -329,7 +329,7 @@ it.each([
 	['routes/(app)/(internal)/portal-editor/[id]/+page.svelte', /"fixed inset-x-0 bottom-0\b/],
 	[
 		'routes/(app)/(internal)/experimental/data-import/+page.svelte',
-		/"card [^"]*\bsticky bottom-3\b/
+		/"card [^"]*\bsticky bottom-\[max\(0\.75rem,/
 	]
 ])('the bar of %s is found', (file, mark) => {
 	expect(readFileSync(`src/${file}`, 'utf8')).toMatch(mark);

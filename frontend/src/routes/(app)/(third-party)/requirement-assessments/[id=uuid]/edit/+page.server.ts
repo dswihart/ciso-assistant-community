@@ -249,7 +249,8 @@ export const load = (async (event) => {
 		securityExceptionCreateForm,
 		tables,
 		nextRequirementAssessmentId,
-		viewerRole: requirementsListData?.viewer_role === 'auditor' ? 'auditor' : 'respondent'
+		viewerRole: requirementsListData?.viewer_role === 'auditor' ? 'auditor' : 'respondent',
+		isSubmitted: !!requirementsListData?.submitted_ids?.includes(params.id)
 	};
 }) satisfies PageServerLoad;
 

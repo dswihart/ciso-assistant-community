@@ -5,10 +5,9 @@
 	import { m } from '#paraglide/messages.js';
 	import { getLocale, locales, setLocale } from '#paraglide/runtime.js';
 
+	import { isBelowMd } from '#lib/utils/viewport.js';
 	import { getModalStore, type ModalSettings } from '#lib/components/Modals/stores.js';
 	import { createEventDispatcher, onMount } from 'svelte';
-	import { isBelowLg } from '#lib/utils/viewport.js';
-	import { mobileNavOpen } from './mobileNav.js';
 	const dispatch = createEventDispatcher();
 
 	const modalStore = getModalStore();
@@ -52,14 +51,9 @@
 		return `position: fixed; bottom: ${window.innerHeight - rect.top + 8}px; left: ${centerX}px; transform: translateX(-50%);`;
 	});
 
-	// Closing the drawer also closes the menu, or it would still be open the next time.
+	// Below md the menu is centred on a trigger near the drawer's right edge: shift it back into the viewport.
 	$effect(() => {
-		if ($isBelowLg && !$mobileNavOpen) openState = false;
-	});
-
-	// Below lg the menu is centred on a trigger near the drawer's right edge: shift it back into the viewport.
-	$effect(() => {
-		if (!openState || !menuEl || !$isBelowLg) return;
+		if (!openState || !menuEl || !$isBelowMd) return;
 		menuEl.style.maxWidth = `calc(100vw - 16px)`;
 		menuEl.style.width = 'max-content';
 		menuEl.style.transform = 'translateX(-50%)';
@@ -134,7 +128,7 @@
 					<div
 						bind:this={menuEl}
 						style={menuStyle}
-						class="z-[1000] card lg:whitespace-nowrap bg-surface-50-950 py-2 w-fit shadow-lg space-y-1 rounded-lg"
+						class="z-[1000] card md:whitespace-nowrap bg-surface-50-950 py-2 w-fit shadow-lg space-y-1 rounded-lg"
 						data-testid="sidebar-more-panel"
 					>
 						<a
@@ -146,19 +140,22 @@
 							data-testid="profile-button"
 							><i class="fa-solid fa-address-card mr-2"></i>{m.myProfile()}</a
 						>
-						<select
-							{value}
-							onchange={handleLocaleChange}
-							aria-label={m.language()}
-							class="min-w-0 max-w-full border-y-transparent border-x-surface-100-900 focus:border-y-transparent focus:border-x-surface-100-900 w-full px-4 py-2.5 cursor-pointer block text-sm text-surface-950-50 bg-surface-50-950 focus:ring-0"
-							data-testid="language-select"
-						>
-							{#each locales as lang}
-								<option value={lang} selected={lang === getLocale()}>
-									{defaultLangLabels[lang]} ({language[LOCALE_MAP[lang].name]})
-								</option>
-							{/each}
-						</select>
+						<div class="flex items-center pl-4 hover:bg-surface-200-800">
+							<i class="fa-solid fa-language" aria-hidden="true"></i>
+							<select
+								{value}
+								onchange={handleLocaleChange}
+								class="min-w-0 max-w-full w-full cursor-pointer border-0 bg-transparent px-4 py-2.5 text-sm text-surface-950-50 focus:ring-0 focus-visible:outline-2 focus-visible:outline-primary-500"
+								aria-label={m.language()}
+								data-testid="language-select"
+							>
+								{#each locales as lang}
+									<option value={lang} selected={lang === getLocale()}>
+										{defaultLangLabels[lang]} ({language[LOCALE_MAP[lang].name]})
+									</option>
+								{/each}
+							</select>
+						</div>
 						{#if page.data?.settings?.show_get_started !== false}
 							<button
 								onclick={() => {

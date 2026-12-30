@@ -6,7 +6,7 @@ export const HEADER = '[data-app-header], .sidebar ~ .sticky';
 /**
  * How many pixels at the top of the window stay covered by the app header.
  *
- * Wide window: the whole header is pinned. Below 1024px only its row with the menu button and the
+ * Wide window: the whole header is pinned. Below 768px only its row with the menu button and the
  * title. In a short window (landscape phone, high zoom) nothing.
  */
 export function pinnedHeight(): number {

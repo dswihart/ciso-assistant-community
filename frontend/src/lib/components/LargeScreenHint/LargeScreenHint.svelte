@@ -10,7 +10,7 @@
 
 {#if !dismissed}
 	<div
-		class="md:hidden print:hidden mb-2 flex items-start gap-2 rounded-lg border border-surface-200-800 bg-surface-100-900 px-3 py-2 text-sm text-surface-700-300"
+		class="hidden compact:flex mb-2 items-start gap-2 rounded-lg border border-surface-200-800 bg-surface-100-900 px-3 py-2 text-sm text-surface-700-300"
 		role="note"
 		data-testid="large-screen-hint"
 	>

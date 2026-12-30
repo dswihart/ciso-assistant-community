@@ -96,7 +96,7 @@ describe('large-text.css finds what it is for', () => {
 			'lib/components/SideBar/SideBarToggle.svelte',
 			"open ? 'left-[15.3rem]'"
 		],
-		['.sidebar ~ .ml-64', 'routes/(app)/+layout.svelte', "'ml-64 max-lg:ml-0'"],
+		['.sidebar ~ .md\\:ml-64', 'routes/(app)/+layout.svelte', "'md:ml-64'"],
 		['main .max-xl\\:static', `${audit}/table-mode/+page.svelte`, 'class="sticky max-xl:static'],
 		[
 			"[data-testid^='y-axis-header']",
@@ -130,11 +130,11 @@ describe('large-text.css finds what it is for', () => {
 			.trim()
 			.split(/(?<=\n\})\n+/);
 		expect(blocks.map((block) => block.slice(0, block.indexOf(' {')))).toEqual([
-			'@media screen and (width < 64rem)',
+			'@media screen and (width < 48rem)',
 			'@media screen',
-			'@media screen and (width >= 64rem)'
+			'@media screen and (width >= 48rem)'
 		]);
-		// From 64rem on there is only what stands under the mark for large text.
+		// From 48rem on there is only what stands under the mark for large text.
 		for (const block of blocks.slice(1))
 			expect(block).toMatch(/^[^{]*\{\n\t\[data-text='large'\] \{\n[\s\S]*\n\t\}\n\}$/);
 	});

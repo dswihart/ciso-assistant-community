@@ -323,7 +323,7 @@
 			data-testid="posture-tier-list"
 		>
 			<div
-				class="grid min-w-[56rem] grid-cols-[10rem_9rem_1fr_1fr] max-lg:grid-cols-[7rem_9rem_1fr_1fr] gap-2 text-xs font-semibold uppercase tracking-wider text-surface-600-400"
+				class="grid min-w-[56rem] grid-cols-[10rem_9rem_1fr_1fr] compact:grid-cols-[7rem_9rem_1fr_1fr] gap-2 text-xs font-semibold uppercase tracking-wider text-surface-600-400"
 			>
 				<span>{m.tier()}</span>
 				<span>{m.notAvailableShort()}</span>
@@ -338,7 +338,7 @@
 			</div>
 			{#each rows as row (row.key)}
 				<div
-					class="grid min-w-[56rem] grid-cols-[10rem_9rem_1fr_1fr] max-lg:grid-cols-[7rem_9rem_1fr_1fr] gap-2"
+					class="grid min-w-[56rem] grid-cols-[10rem_9rem_1fr_1fr] compact:grid-cols-[7rem_9rem_1fr_1fr] gap-2"
 					data-testid="posture-row"
 				>
 					{@render tierLabel(row)}

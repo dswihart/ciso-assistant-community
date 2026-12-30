@@ -7,6 +7,8 @@
 		classes?: string;
 		colorMap?: { [key: string]: string };
 		label?: string;
+		/** Accessible name of the group when it has no `label` of its own. */
+		ariaLabel?: string;
 		helpText?: string;
 		form?: SuperForm<Record<string, any>>;
 		disabled?: boolean;
@@ -18,8 +20,6 @@
 		valuePath?: string;
 		key: string;
 		labelKey: string;
-		/** Name of the group for a screen reader, when there is no label. */
-		ariaLabel?: string;
 		/** Shows the number key of each option. The page itself handles the keys. */
 		showKeys?: boolean;
 	}
@@ -28,6 +28,7 @@
 		classes = '',
 		colorMap = {},
 		label,
+		ariaLabel = label,
 		helpText,
 		form,
 		disabled = false,
@@ -42,7 +43,6 @@
 		valuePath = field,
 		key = 'value',
 		labelKey = 'label',
-		ariaLabel,
 		showKeys = false
 	}: Props = $props();
 
@@ -86,6 +86,15 @@
 	let disabledClasses = $derived(disabled ? 'opacity-50 cursor-not-allowed' : '');
 	let labeledOptions = $derived(possibleOptions.filter((option) => option[labelKey]));
 	let radioInputs: { [key: string]: HTMLInputElement } = {};
+
+	// The browser moves the focus to the radio button when its label is clicked. The
+	// next arrow key would then change the choice instead of reaching the page.
+	function chooseWithoutFocus(event: MouseEvent & { currentTarget: HTMLLabelElement }) {
+		const input = event.currentTarget.control;
+		if (!input || event.target === input) return;
+		event.preventDefault();
+		input.click();
+	}
 </script>
 
 <div class="control overflow-x-clip grow">
@@ -101,12 +110,14 @@
 	{/if}
 	<div
 		role="radiogroup"
-		aria-label={ariaLabel ?? label}
+		aria-label={ariaLabel}
 		class="p-1 inline-flex gap-1 grow flex-wrap items-center bg-surface-200-800 border border-surface-400-600 rounded-md {classes} {disabledClasses}"
 	>
 		{#each labeledOptions as option, index}
 			{@const color = colorMap[option.id] ?? 'preset-filled-primary-500'}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<label
+				onclick={chooseWithoutFocus}
 				class="flex-auto rounded-lg has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary-600-400 {option[
 					key
 				] === internalValue
@@ -130,7 +141,7 @@
 					</div>
 					{option[labelKey]}
 					{#if showKeys}
-						<kbd class="ml-1 text-xs opacity-70 max-lg:hidden" aria-hidden="true">{index + 1}</kbd>
+						<kbd class="ml-1 text-xs opacity-70 compact:hidden" aria-hidden="true">{index + 1}</kbd>
 					{/if}
 				</div>
 			</label>

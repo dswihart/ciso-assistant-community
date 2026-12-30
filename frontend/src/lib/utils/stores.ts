@@ -1,4 +1,5 @@
 import { writable, derived } from 'svelte/store';
+import type { ColumnWidthState } from './column-resize';
 import { browser } from '$app/env';
 import { persisted, type Persisted } from 'svelte-persisted-store';
 import type { Driver } from 'driver.js';
@@ -56,7 +57,7 @@ export const showAllEvents = persisted('showAllEvents', true, {
 export const lastAccordionItem = persisted('lastAccordionItem', ['']);
 
 // Whether the framework report's filter panel is unfolded, remembered per browser.
-export const frameworkReportFiltersOpen = persisted('frameworkReportFiltersOpen', true);
+export const frameworkReportFiltersOpen = persisted('frameworkReportFiltersOpen', false);
 
 const expandedNodes: string[] = [];
 
@@ -121,6 +122,12 @@ export const tableColumnStates: Persisted<Record<string, string[]>> = persisted(
 	{}
 );
 
+/** Persisted column widths per table, once its columns were resized by hand. Absent = automatic layout. */
+export const tableColumnWidths: Persisted<Record<string, ColumnWidthState>> = persisted(
+	'tableColumnWidths',
+	{}
+);
+
 function createPersistedAuditFilters() {
 	const stored = browser ? localStorage.getItem('auditFilters') : null;
 	const initial = stored ? JSON.parse(stored) : {};
@@ -169,6 +176,13 @@ function createPersistedAuditFilters() {
 			update((filters) => {
 				if (!filters[id]) filters[id] = {};
 				filters[id].selectedEvidenceCoverage = coverageArray;
+				return filters;
+			});
+		},
+		setImplementationGroups(id, groupsArray) {
+			update((filters) => {
+				if (!filters[id]) filters[id] = {};
+				filters[id].selectedImplementationGroups = groupsArray;
 				return filters;
 			});
 		},

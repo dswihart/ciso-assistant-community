@@ -27,7 +27,7 @@ describe('mobile.css finds what it is for', () => {
 		["[data-testid='y-label']", 'RiskMatrix', 'data-testid="y-label"'],
 		["[data-testid='cell'] > p", 'Cell', 'data-testid="cell"\n\t>\n\t\t{#if dataItemComponent}'],
 		['& > .font-mono', 'RiskScenarioItem', '<span class="font-mono text-lg">'],
-		["[data-testid='cell'] > p", 'RiskScenarioItem', '<p class="whitespace-nowrap">']
+		["[data-testid='cell'] > p", 'RiskScenarioItem', 'class="whitespace-nowrap compact:']
 	])('%s in %s', (rule, component, mark) => {
 		expect(css).toContain(rule);
 		expect(read(`lib/components/RiskMatrix/${component}.svelte`)).toContain(mark);

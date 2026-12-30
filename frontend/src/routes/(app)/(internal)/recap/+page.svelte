@@ -70,7 +70,7 @@
 <div class="p-4 space-y-6 bg-surface-50-950 min-h-screen card">
 	<h2 class="text-2xl font-extrabold text-surface-950-50">{m.recap()}</h2>
 
-	<div class="flex gap-1 max-lg:flex-wrap border-b border-surface-200-800" role="tablist">
+	<div class="flex gap-1 compact:flex-wrap border-b border-surface-200-800" role="tablist">
 		{#each TABS as t}
 			<button
 				type="button"

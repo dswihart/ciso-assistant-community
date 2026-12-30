@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import Anchor from '#lib/components/Anchor/Anchor.svelte';
 	import ModelTable from '#lib/components/ModelTable/ModelTable.svelte';
 	import { m } from '#paraglide/messages.js';
 
@@ -8,8 +9,10 @@
 		path: { label: string; href: string; name: string }[];
 		columnStateKey: string;
 		leftOut: number;
+		/** The filter of the flash mode for these controls. */
+		flashFilter: string;
 	}
-	let { path, columnStateKey, leftOut }: Props = $props();
+	let { path, columnStateKey, leftOut, flashFilter }: Props = $props();
 
 	const head = {
 		name: 'name',
@@ -38,7 +41,15 @@
 	{/each}
 </div>
 <div class="flex flex-col space-y-4 bg-surface-50-950 p-4 shadow-sm rounded-lg">
-	<p class="text-xl font-extrabold">{m.associatedAppliedControls()}</p>
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<p class="text-xl font-extrabold">{m.associatedAppliedControls()}</p>
+		<Anchor
+			breadcrumbAction="push"
+			href={`/applied-controls/flash-mode?${flashFilter}=${page.params.id}&backUrl=${encodeURIComponent(page.url.pathname)}&backLabel=${encodeURIComponent(m.actionPlan())}`}
+			class="btn btn-quiet h-fit"
+			><i class="fa-solid fa-bolt mr-2 text-orange-500"></i> {m.flashMode()}</Anchor
+		>
+	</div>
 	{#if leftOut}
 		<p role="status">{m.forkPlanLeftOut({ count: leftOut })}</p>
 	{/if}

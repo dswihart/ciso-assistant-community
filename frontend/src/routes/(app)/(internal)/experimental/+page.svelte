@@ -8,7 +8,7 @@
 	$pageTitle = m.experimental();
 </script>
 
-<div class="bg-surface-50-950 grid grid-cols-2 max-lg:grid-cols-1 p-4 gap-4 card">
+<div class="bg-surface-50-950 grid grid-cols-2 compact:grid-cols-1 p-4 gap-4 card">
 	<Article
 		title={m.requirementsExplorer()}
 		desc={m.visualizeRequirements()}

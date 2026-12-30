@@ -156,7 +156,7 @@
 		<a
 			href="/reports"
 			aria-label={m.reports()}
-			class="max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center text-surface-600-400 hover:text-surface-700-300 transition-colors"
+			class="compact:inline-flex compact:min-h-11 compact:min-w-11 compact:items-center compact:justify-center text-surface-600-400 hover:text-surface-700-300 transition-colors"
 		>
 			<i class="fas fa-arrow-left text-lg"></i>
 		</a>

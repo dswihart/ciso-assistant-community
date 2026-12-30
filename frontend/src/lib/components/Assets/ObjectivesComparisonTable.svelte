@@ -36,18 +36,18 @@
 				<thead class="bg-surface-100-900">
 					<tr>
 						<th
-							class="px-4 max-lg:px-2 py-2 text-left text-sm font-semibold text-surface-700-300 border-b"
+							class="px-4 compact:px-2 py-2 text-left text-sm font-semibold text-surface-700-300 border-b"
 						></th>
 						<th
-							class="px-4 max-lg:px-2 py-2 text-left text-sm font-semibold text-surface-700-300 border-b"
+							class="px-4 compact:px-2 py-2 text-left text-sm font-semibold text-surface-700-300 border-b"
 							>{m.objective()}</th
 						>
 						<th
-							class="px-4 max-lg:px-2 py-2 text-left text-sm font-semibold text-surface-700-300 border-b"
+							class="px-4 compact:px-2 py-2 text-left text-sm font-semibold text-surface-700-300 border-b"
 							>{m.capability()}</th
 						>
 						<th
-							class="px-4 max-lg:px-2 py-2 text-center text-sm font-semibold text-surface-700-300 border-b"
+							class="px-4 compact:px-2 py-2 text-center text-sm font-semibold text-surface-700-300 border-b"
 							>{m.alignment()}</th
 						>
 					</tr>
@@ -56,16 +56,16 @@
 					{#each comparisons as comparison}
 						<tr class="border-b hover:bg-surface-50-950">
 							<td
-								class="px-4 max-lg:px-2 py-2 text-sm text-surface-950-50"
+								class="px-4 compact:px-2 py-2 text-sm text-surface-950-50"
 								class:uppercase={uppercaseLabels}>{safeTranslate(comparison.objective)}</td
 							>
-							<td class="px-4 max-lg:px-2 py-2 text-sm text-surface-700-300"
+							<td class="px-4 compact:px-2 py-2 text-sm text-surface-700-300"
 								>{getDisplayValue(comparison.expectation)}</td
 							>
-							<td class="px-4 max-lg:px-2 py-2 text-sm text-surface-700-300"
+							<td class="px-4 compact:px-2 py-2 text-sm text-surface-700-300"
 								>{getDisplayValue(comparison.reality)}</td
 							>
-							<td class="px-4 max-lg:px-2 py-2 text-center">
+							<td class="px-4 compact:px-2 py-2 text-center">
 								<span
 									class="inline-flex items-center justify-center w-6 h-6 rounded-full"
 									class:bg-green-500={comparison.verdict === true}

@@ -59,7 +59,7 @@
 	{#if !hideDismiss}
 		<button
 			type="button"
-			class="shrink-0 size-7 -my-0.5 max-lg:size-11 max-lg:-my-3 rounded-md text-surface-500 hover:bg-surface-100-900 hover:text-surface-900-100"
+			class="shrink-0 size-7 -my-0.5 compact:size-11 compact:-my-3 rounded-md text-surface-500 hover:bg-surface-100-900 hover:text-surface-900-100"
 			aria-label={m.forkDismiss()}
 			onclick={() => closeToast?.()}><i class="fa-solid fa-xmark" aria-hidden="true"></i></button
 		>

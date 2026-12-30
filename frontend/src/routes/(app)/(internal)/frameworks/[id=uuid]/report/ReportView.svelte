@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { pageTitle, frameworkReportFiltersOpen as filtersOpen } from '#lib/utils/stores.js';
-	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { isBelowMd } from '#lib/utils/viewport.js';
 	import { onMount } from 'svelte';
 	import { breadcrumbs } from '#lib/utils/breadcrumbs.js';
 	import { goto } from '$app/navigation';
@@ -642,15 +642,12 @@
 
 	// fork: on a phone the open filter would cover the report, so it starts closed there.
 	onMount(() => {
-		if ($isBelowLg) $filtersOpen = false;
+		if ($isBelowMd) $filtersOpen = false;
 	});
 
 	function onWindowClick(event: MouseEvent) {
 		const menu = (event.target as Element | null)?.closest?.('[data-filter-menu]');
 		if (openMenu && menu?.getAttribute('data-filter-menu') !== openMenu) openMenu = null;
-		const target = event.target as Element | null;
-		if ($filtersOpen && target?.isConnected && !target.closest('[data-report-filters]'))
-			$filtersOpen = false;
 	}
 
 	function resetFilters() {
@@ -928,16 +925,25 @@
 			return { pct: compliancePct(distribution(inLevel)), count: inLevel.length };
 		});
 	}
-	// Offset for the sticky filters: the app header's live height.
-	let stickyTop = $state(0);
-	let filtersHeight = $state(0);
-	let filtersWidth = $state(0);
-	let closedFilters = $state({ width: 120, height: 38 });
-	$effect(() => {
-		if (!$filtersOpen && filtersHeight)
-			closedFilters = { width: filtersWidth, height: filtersHeight };
-	});
-	$effect(() => watchPinnedHeader((height) => (stickyTop = height)));
+	// Once the filters scroll under the app header, a floating button leads back to them.
+	let filtersSection: HTMLElement | undefined = $state();
+	let headerHeight = $state(0);
+	let filtersOutOfView = $state(false);
+	$effect(() =>
+		watchPinnedHeader((height) => {
+			headerHeight = height;
+			updateFiltersVisibility();
+		})
+	);
+	function updateFiltersVisibility() {
+		filtersOutOfView =
+			!!filtersSection && filtersSection.getBoundingClientRect().bottom < headerHeight;
+	}
+	function backToFilters() {
+		$filtersOpen = true;
+		window.scrollTo({ top: 0 });
+		filtersSection?.querySelector('button')?.focus({ preventScroll: true });
+	}
 	function levelGroupClass(i: number): string {
 		const edges = `${i === 0 ? 'border-l' : ''} ${i === levelColumns.length - 1 ? 'border-r' : ''}`;
 		return `bg-surface-100-900/60 border-surface-200-800 ${edges}`;
@@ -1530,7 +1536,7 @@
 	</div>
 {/snippet}
 
-<svelte:window onclick={onWindowClick} />
+<svelte:window onclick={onWindowClick} onscroll={updateFiltersVisibility} />
 
 <div class="space-y-4 p-2">
 	<!-- Filters -->
@@ -1871,32 +1877,37 @@
 		{/if}
 	{/snippet}
 
-	<div class="sticky z-30 h-0 my-0 pointer-events-none" style="top: {stickyTop - 8}px">
-		<div class="px-[17px] pt-[17px]">
-			<section
-				data-report-filters
-				bind:offsetHeight={filtersHeight}
-				bind:offsetWidth={filtersWidth}
-				style={$filtersOpen ? `max-height: calc(100vh - ${stickyTop + 24}px)` : ''}
-				class="pointer-events-auto rounded-lg border border-surface-200-800 bg-surface-50-950 shadow-sm {$filtersOpen
-					? 'p-3 shadow-lg max-md:overflow-y-auto'
-					: 'w-fit max-w-full px-3 min-h-[38px] flex items-center'}"
-			>
-				{@render filterBody($filtersOpen, () => ($filtersOpen = !$filtersOpen))}
-			</section>
-		</div>
-	</div>
+	{#if filtersOutOfView}
+		<button
+			type="button"
+			class="fixed z-30 left-1/2 -translate-x-1/2 h-[38px] px-3 flex items-center gap-2 rounded-lg border border-surface-200-800 bg-surface-50-950 shadow-lg text-sm font-semibold hover:text-primary-600-400"
+			style="top: {headerHeight + 8}px"
+			onclick={backToFilters}
+		>
+			<i class="fa-solid fa-filter text-surface-600-400" aria-hidden="true"></i>
+			{m.filters()}
+			{#if filtersActive}
+				<span class="text-xs font-normal text-surface-600-400">
+					{m.auditsCount({ count: filteredAudits.length })}
+				</span>
+			{/if}
+			<i class="fa-solid fa-arrow-up text-xs text-surface-500" aria-hidden="true"></i>
+		</button>
+	{/if}
 
 	<!-- Header card -->
 	<div class="card p-4 bg-surface-50-950">
 		<h1 class="sr-only">{framework.name}</h1>
 		<div class="flex flex-wrap items-start justify-between gap-4">
-			<div
-				class="shrink-0"
-				style="width: {closedFilters.width}px; height: {closedFilters.height}px"
-				aria-hidden="true"
-			></div>
-			<div class="flex flex-wrap gap-2 items-center min-w-0">
+			<section
+				bind:this={filtersSection}
+				class="rounded-lg border border-surface-200-800 shadow-sm {$filtersOpen
+					? 'w-full p-3'
+					: 'w-fit max-w-full px-3 min-h-[38px] flex items-center'}"
+			>
+				{@render filterBody($filtersOpen, () => ($filtersOpen = !$filtersOpen))}
+			</section>
+			<div class="ml-auto flex flex-wrap gap-2 items-center min-w-0">
 				<button
 					type="button"
 					class="btn preset-filled-primary-500 text-sm"

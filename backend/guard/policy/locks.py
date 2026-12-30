@@ -207,7 +207,7 @@ def before_whole_save(sender, instance, raw=False, update_fields=None, **kwargs)
 
 def _keep_approved_lock(instance):
     accepted = ValidationFlow.Status.ACCEPTED
-    if instance.validationflow_set.filter(status=accepted).exists():
+    if ValidationFlow.containing(instance).filter(status=accepted).exists():
         refuse(
             APPROVED_LOCK,
             "An accepted validation has locked this assessment. The approver has to revoke"

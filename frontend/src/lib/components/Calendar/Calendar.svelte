@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fly } from 'svelte/transition';
+	import { fly } from '#lib/components/utils/transitions.js';
 	import Day from './Day.svelte';
 	import { Switch, Accordion } from '@skeletonlabs/skeleton-svelte';
 	import { showAllEvents } from '#lib/utils/stores.js';
@@ -150,11 +150,11 @@
 	};
 </script>
 
-<div class="flex flex-row max-lg:flex-col h-full gap-3">
+<div class="flex flex-row compact:flex-col h-full gap-3">
 	<!-- Main Calendar -->
 	<div
 		class="flex flex-col rounded-xl bg-surface-50-950 h-full {$showSidePanel
-			? 'w-2/3 max-lg:w-full'
+			? 'w-2/3 compact:w-full'
 			: 'w-full'} p-3 space-y-2 shadow-lg border border-surface-200-800"
 	>
 		<!-- Header -->
@@ -164,7 +164,7 @@
 			<a
 				href={prevMonth(year, month)}
 				aria-label={m.previous()}
-				class="text-surface-500 hover:text-primary-600 transition-colors p-2 rounded-lg hover:bg-surface-100-900 max-lg:min-w-11 max-lg:min-h-11 max-lg:inline-flex max-lg:items-center max-lg:justify-center"
+				class="text-surface-500 hover:text-primary-600 transition-colors p-2 rounded-lg hover:bg-surface-100-900 compact:min-w-11 compact:min-h-11 compact:inline-flex compact:items-center compact:justify-center"
 			>
 				<i class="fas fa-chevron-left"></i>
 			</a>
@@ -179,7 +179,7 @@
 			<a
 				href={nextMonth(year, month)}
 				aria-label={m.next()}
-				class="text-surface-500 hover:text-primary-600 transition-colors p-2 rounded-lg hover:bg-surface-100-900 max-lg:min-w-11 max-lg:min-h-11 max-lg:inline-flex max-lg:items-center max-lg:justify-center"
+				class="text-surface-500 hover:text-primary-600 transition-colors p-2 rounded-lg hover:bg-surface-100-900 compact:min-w-11 compact:min-h-11 compact:inline-flex compact:items-center compact:justify-center"
 			>
 				<i class="fas fa-chevron-right"></i>
 			</a>
@@ -206,8 +206,8 @@
 		<div class="grid grid-cols-7 gap-1 text-xs font-semibold text-surface-500 px-1 max-md:gap-0.5">
 			{#each daysOfWeek as dayName, i}
 				<div class="flex justify-center py-1">
-					<span class="max-lg:hidden">{dayName}</span>
-					<span class="hidden max-lg:inline">{shortDaysOfWeek[i]}</span>
+					<span class="compact:hidden">{dayName}</span>
+					<span class="hidden compact:inline">{shortDaysOfWeek[i]}</span>
 				</div>
 			{/each}
 		</div>
@@ -253,7 +253,7 @@
 	<!-- Side Panel -->
 	{#if $showSidePanel && $selectedDay}
 		<div
-			class="flex flex-col rounded-xl bg-surface-50-950 h-full w-1/3 p-4 space-y-3 shadow-lg border border-surface-200-800 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:h-auto max-lg:max-h-[60dvh] max-lg:w-full max-lg:rounded-b-none max-lg:shadow-2xl"
+			class="flex flex-col rounded-xl bg-surface-50-950 h-full w-1/3 p-4 space-y-3 shadow-lg border border-surface-200-800 compact:fixed compact:inset-x-0 compact:bottom-0 compact:z-40 compact:h-auto compact:max-h-[60dvh] compact:w-full compact:rounded-b-none compact:shadow-2xl"
 			in:fly={{ x: 300, duration: 300 }}
 			out:fly={{ x: 300, duration: 300 }}
 		>
@@ -266,7 +266,7 @@
 				<button
 					onclick={closePanel}
 					aria-label={m.close()}
-					class="text-surface-500 hover:text-surface-700-300 transition-colors p-1 rounded-lg hover:bg-surface-100-900 max-lg:min-w-11 max-lg:min-h-11"
+					class="text-surface-500 hover:text-surface-700-300 transition-colors p-1 rounded-lg hover:bg-surface-100-900 compact:min-w-11 compact:min-h-11"
 				>
 					<i class="fas fa-times"></i>
 				</button>

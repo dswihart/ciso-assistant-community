@@ -36,7 +36,7 @@
 		{/if}
 	</div>
 	<!-- fork: from lg up the graph ends inside the window, below the app header. -->
-	<div class="w-full h-screen lg:h-[max(24rem,calc(100dvh-14rem))]">
+	<div class="w-full h-screen md:h-[max(24rem,calc(100dvh-14rem))]">
 		<GraphExplorer
 			title={m.assetsExplorer()}
 			data={data.data}

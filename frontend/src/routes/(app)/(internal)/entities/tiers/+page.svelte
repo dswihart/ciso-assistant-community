@@ -188,7 +188,7 @@
 	</header>
 
 	<div
-		class="grid max-lg:grid-cols-[minmax(0,1fr)] gap-8 p-6 max-lg:p-3 lg:grid-cols-[minmax(0,1fr)_20rem]"
+		class="grid compact:grid-cols-[minmax(0,1fr)] gap-8 p-6 compact:p-3 lg:grid-cols-[minmax(0,1fr)_20rem]"
 	>
 		<!-- The ladder: order is the point, so it reads top (most critical) to bottom. -->
 		<section class="relative pl-16" aria-label={m.criticality()}>

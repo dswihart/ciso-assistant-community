@@ -1,6 +1,7 @@
 import { handleErrorResponse, nestedWriteFormAction } from '#lib/utils/actions.js';
 import { BASE_API_URL } from '#lib/utils/constants.js';
 import { getModelInfo } from '#lib/utils/crud.js';
+import { editedLinks } from '#lib/utils/requirementLinks.js';
 import { modelSchema } from '#lib/utils/schemas.js';
 import { m } from '#paraglide/messages.js';
 import { safeTranslate } from '#lib/utils/i18n.js';
@@ -10,7 +11,6 @@ import { superValidate } from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import type { ModelInfo } from '#lib/utils/types.js';
 import type { PageServerLoad } from './$types';
-import { onlyField } from '#lib/fork/work/onlyField.js';
 import { onlyChanged } from '#lib/fork/saves/server.js';
 import { recordToShow } from '#lib/fork/screens/recordToShow.js';
 
@@ -103,6 +103,7 @@ export const load = (async (event) => {
 		measureModel,
 		evidenceModel,
 		viewerRole: tableMode.viewer_role ?? 'auditor',
+		submittedIds: tableMode.submitted_ids ?? [],
 		title: m.tableMode()
 	};
 }) satisfies PageServerLoad;
@@ -154,7 +155,7 @@ export const actions: Actions = {
 			return fail(400, { form });
 		}
 
-		const formData: Record<string, any> = onlyField(event.url, { ...form.data });
+		const formData: Record<string, any> = editedLinks(event.url, form.data);
 
 		for (const key of ['status', 'result', 'extended_result', 'respondent_alignment']) {
 			if (formData[key] === '' || formData[key] === null) {

@@ -99,8 +99,8 @@
 	}
 </script>
 
-<div class="grid grid-cols-4 gap-4 max-lg:grid-cols-1">
-	<div class="col-span-2 max-lg:col-span-1 bg-surface-50-950 shadow-sm py-4 px-6 space-y-2">
+<div class="grid grid-cols-4 gap-4 compact:grid-cols-1">
+	<div class="col-span-2 compact:col-span-1 bg-surface-50-950 shadow-sm py-4 px-6 space-y-2">
 		<div>
 			<h4 class="h4 font-bold">
 				<i class="fa-solid {typeLabels[selectedType].icon} mr-2"></i>{m.forkLabBatch()}
@@ -161,7 +161,7 @@
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
 					<p class="font-semibold mb-1">{m.forkBatchExample()}</p>
-					<pre class="font-mono max-lg:overflow-x-auto">{m.forkBatchAssetExample()}</pre>
+					<pre class="font-mono compact:overflow-x-auto">{m.forkBatchAssetExample()}</pre>
 				</div>
 			{:else if selectedType === 'entities'}
 				<ol class="list-decimal list-inside space-y-1 text-sm">
@@ -172,7 +172,7 @@
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
 					<p class="font-semibold mb-1">{m.forkBatchExample()}</p>
-					<pre class="font-mono max-lg:overflow-x-auto">{m.forkBatchEntityExample()}</pre>
+					<pre class="font-mono compact:overflow-x-auto">{m.forkBatchEntityExample()}</pre>
 				</div>
 			{:else if selectedType === 'feared-events'}
 				<ol class="list-decimal list-inside space-y-1 text-sm">
@@ -183,7 +183,7 @@
 				</ol>
 				<div class="mt-3 p-3 bg-surface-50-950 rounded text-xs">
 					<p class="font-semibold mb-1">{m.forkBatchExample()}</p>
-					<pre class="font-mono max-lg:overflow-x-auto">{m.forkBatchEventExample()}</pre>
+					<pre class="font-mono compact:overflow-x-auto">{m.forkBatchEventExample()}</pre>
 				</div>
 			{/if}
 		</div>
@@ -264,7 +264,7 @@
 		</form>
 	</div>
 
-	<div class="col-span-2 max-lg:col-span-1 p-4">
+	<div class="col-span-2 compact:col-span-1 p-4">
 		<h4 class="font-semibold mb-2">{m.results()}</h4>
 		{#if formSubmitted}
 			{#if form?.success}

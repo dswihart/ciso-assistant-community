@@ -317,13 +317,13 @@
 			><i class="fa-solid fa-arrow-left"></i>{backLabel}</a
 		>
 		<nav
-			class="flex rounded-full bg-surface-100-900 p-1 max-lg:max-w-full max-lg:overflow-x-auto"
+			class="flex rounded-full bg-surface-100-900 p-1 compact:max-w-full compact:overflow-x-auto"
 			aria-label={m.reviewScope()}
 		>
 			{#each SCOPES as s (s.key)}
 				<a
 					href={scopeHref(s.key)}
-					class="px-3 py-1 rounded-full text-sm flex items-center gap-2 transition-colors max-lg:whitespace-nowrap max-lg:shrink-0 {data.scope ===
+					class="px-3 py-1 rounded-full text-sm flex items-center gap-2 transition-colors compact:whitespace-nowrap compact:shrink-0 {data.scope ===
 					s.key
 						? 'bg-surface-50-950 shadow-sm font-semibold'
 						: 'text-surface-700-300 hover:text-surface-950-50'}"

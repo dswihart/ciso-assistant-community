@@ -530,7 +530,10 @@
 		background: linear-gradient(135deg, #7c3aed, #9333ea);
 		border: none;
 		cursor: pointer;
-		transition: all 0.15s ease;
+		transition:
+			background 0.15s ease,
+			transform 0.15s ease,
+			box-shadow 0.15s ease;
 		letter-spacing: 0.01em;
 	}
 
@@ -605,7 +608,11 @@
 		background: var(--color-surface-50-950);
 		border: 1px solid var(--color-surface-200-800);
 		cursor: pointer;
-		transition: all 0.15s ease;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease,
+			border-color 0.15s ease,
+			box-shadow 0.15s ease;
 	}
 
 	.filter-chip:hover {
@@ -705,7 +712,10 @@
 		border-radius: 10px;
 		background: var(--color-surface-50-950);
 		border: 1px solid transparent;
-		transition: all 0.15s ease;
+		transition:
+			border-color 0.15s ease,
+			box-shadow 0.15s ease,
+			transform 0.15s ease;
 		overflow: hidden;
 		text-decoration: none;
 		animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -817,7 +827,10 @@
 		font-size: 11px;
 		opacity: 0;
 		transform: translateX(-4px);
-		transition: all 0.15s ease;
+		transition:
+			opacity 0.15s ease,
+			transform 0.15s ease,
+			color 0.15s ease;
 	}
 
 	.result-item:hover .result-arrow,
@@ -948,7 +961,7 @@
 	}
 
 	/* A phone: names in full, and no hints for keys it does not have. */
-	@media screen and (max-width: 1023.98px) {
+	@media screen and (width < 48rem) {
 		.group-icon {
 			color: var(--color-ink-surface) !important;
 		}

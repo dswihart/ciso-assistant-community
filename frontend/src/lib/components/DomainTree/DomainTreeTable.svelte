@@ -304,7 +304,7 @@
 							<!-- max-w-0 with a width: the cell keeps its share and truncates the name. -->
 							<!-- fork: below xl the name wraps, a title is not shown on touch. Below lg it is as wide as the screen. -->
 							<td
-								class="py-0! w-1/3 min-w-56 max-w-0 max-xl:min-w-96 max-lg:min-w-[calc(100vw-4rem)]"
+								class="py-0! w-1/3 min-w-56 max-w-0 max-xl:min-w-96 compact:min-w-[calc(100vw-4rem)]"
 								role="gridcell"
 							>
 								<div class="flex items-stretch min-h-9 min-w-0">

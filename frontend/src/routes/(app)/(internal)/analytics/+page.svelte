@@ -193,7 +193,7 @@
 
 <Tabs value={group} onValueChange={(e) => handleTabChange(e.value)}>
 	<Tabs.List
-		class="max-lg:overflow-x-auto max-lg:flex-nowrap max-lg:*:shrink-0 max-lg:*:whitespace-nowrap"
+		class="compact:overflow-x-auto compact:flex-nowrap compact:*:shrink-0 compact:*:whitespace-nowrap"
 	>
 		<Tabs.Trigger value="summary">{m.summary()}</Tabs.Trigger>
 		<Tabs.Trigger value="governance">{m.governance()}</Tabs.Trigger>
@@ -558,7 +558,7 @@
 							<div class="flex flex-wrap lg:flex-nowrap gap-6">
 								{#if page.data?.featureflags?.inherent_risk}
 									<div
-										class="h-96 flex-col grow lg:flex-1 max-xl:flex max-xl:min-w-0 max-lg:basis-72"
+										class="h-96 flex-col grow md:flex-1 max-xl:flex max-xl:min-w-0 compact:basis-72"
 									>
 										<span class="text-sm font-semibold">{m.inherentRiskLevelPerScenario()}</span>
 
@@ -572,7 +572,7 @@
 									</div>
 								{/if}
 								<div
-									class="h-96 flex-col grow lg:flex-1 max-xl:flex max-xl:min-w-0 max-lg:basis-72"
+									class="h-96 flex-col grow md:flex-1 max-xl:flex max-xl:min-w-0 compact:basis-72"
 								>
 									<span class="text-sm font-semibold">{m.currentRiskLevelPerScenario()}</span>
 
@@ -585,7 +585,7 @@
 									/>
 								</div>
 								<div
-									class="h-96 flex-col grow lg:flex-1 max-xl:flex max-xl:min-w-0 max-lg:basis-72"
+									class="h-96 flex-col grow md:flex-1 max-xl:flex max-xl:min-w-0 compact:basis-72"
 								>
 									<span class="text-sm font-semibold">{m.residualRiskLevelPerScenario()}</span>
 

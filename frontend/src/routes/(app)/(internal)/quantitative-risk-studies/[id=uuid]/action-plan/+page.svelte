@@ -34,7 +34,7 @@
 </script>
 
 <div
-	class="bg-surface-50-950 p-2 shadow rounded-lg space-x-2 flex flex-row max-lg:flex-col max-lg:space-x-0 justify-center mb-2"
+	class="bg-surface-50-950 p-2 shadow rounded-lg space-x-2 flex flex-row compact:flex-col compact:space-x-0 justify-center mb-2"
 >
 	<p class="font-semibold text-lg">
 		{m.folder()}:
@@ -44,7 +44,7 @@
 			>{data.quantitative_risk_study.folder.str}</a
 		>
 	</p>
-	<p class="max-lg:hidden">/</p>
+	<p class="compact:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.quantitativeRiskStudyLabel()}:
 		<a
@@ -61,7 +61,7 @@
 
 <div class="flex flex-col space-y-4 bg-surface-50-950 p-4 shadow rounded-lg space-x-2">
 	<div
-		class="flex justify-between items-center w-full max-lg:flex-col max-lg:items-start max-lg:gap-2"
+		class="flex justify-between items-center w-full compact:flex-col compact:items-start compact:gap-2"
 	>
 		<div class="flex-1">
 			<p class="text-xl font-extrabold">{m.actionPlan()}</p>

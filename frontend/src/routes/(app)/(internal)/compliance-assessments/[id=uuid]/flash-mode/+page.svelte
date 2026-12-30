@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { complianceResultTailwindColorMap } from '#lib/utils/constants.js';
 	import RadioGroup from '#lib/components/Forms/RadioGroup.svelte';
 	import Question from '#lib/components/Forms/Question.svelte';
@@ -34,9 +35,6 @@
 			model: URL_MODEL_MAP['requirement-assessments'].name,
 			object: complianceAssessment
 		})
-	);
-	let isReadOnly = $derived(
-		complianceAssessment.is_locked || complianceAssessment.status === 'in_review' || !canEdit
 	);
 
 	// Field visibility for auditor role
@@ -101,6 +99,12 @@
 	let currentRequirementAssessment = $derived(
 		currentNavItem?.type === 'assessment' ? currentNavItem.data : null
 	);
+	let isReadOnly = $derived(
+		complianceAssessment.is_locked ||
+			complianceAssessment.status === 'in_review' ||
+			!canEdit ||
+			data.submittedIds.includes(currentRequirementAssessment?.id)
+	);
 	let currentSplashNode = $derived(currentNavItem?.type === 'splash' ? currentNavItem.data : null);
 
 	let color = $derived(
@@ -128,7 +132,8 @@
 
 	// fork: every answer is saved through this one. It shows and keeps what was not saved.
 	const saver = new Saver();
-	const SAVE_ACTION = '?/updateRequirementAssessment';
+	// With the whole address: the last save can go out while another page opens.
+	const SAVE_ACTION = `/compliance-assessments/${data.compliance_assessment.id}/flash-mode?/updateRequirementAssessment`;
 
 	function labelOf(ra: Record<string, any>, field: string) {
 		const position = navItems.findIndex((item) => item.data.id === ra.id) + 1;
@@ -184,6 +189,9 @@
 	let observation = $state(currentRequirementAssessment?.observation ?? '');
 	$effect(() => {
 		result = currentRequirementAssessment?.result ?? null;
+	});
+	// On its own: a result that changes must not replace an observation being typed.
+	$effect(() => {
 		observation = currentRequirementAssessment?.observation ?? '';
 	});
 
@@ -207,36 +215,30 @@
 
 	function saveAnswer(urn: string, newAnswer: any) {
 		if (!currentRequirementAssessment) return;
-		const targetRa = currentRequirementAssessment;
-		const before = { answer: targetRa.answers?.[urn], result: targetRa.result };
-		if (!currentRequirementAssessment.answers) currentRequirementAssessment.answers = {};
-		currentRequirementAssessment.answers[urn] = newAnswer;
+		const ra = currentRequirementAssessment;
+		const before = { answer: ra.answers?.[urn], result: ra.result };
+		if (!ra.answers) ra.answers = {};
+		ra.answers[urn] = newAnswer;
 		// Optimistic preview from the shared compute helper (kept in sync with
 		// the backend aggregation).
-		const computed = computeRequirementScoreAndResult(
-			currentRequirementAssessment,
-			currentRequirementAssessment.answers
-		);
-		if (computed.result !== null) {
-			currentRequirementAssessment.result = computed.result;
-			result = computed.result;
-		}
+		const computed = computeRequirementScoreAndResult(ra, ra.answers);
+		if (computed.result !== null) ra.result = computed.result;
 
 		saver.save({
-			id: targetRa.id,
+			id: ra.id,
 			field: `answers ${urn}`,
-			label: labelOf(targetRa, m.answers()),
+			label: labelOf(ra, m.answers()),
 			action: SAVE_ACTION,
-			values: { id: targetRa.id, answers: { [urn]: newAnswer } },
+			values: { id: ra.id, answers: { [urn]: newAnswer } },
 			// If the server recomputed a different result/score (e.g. due to logic the
 			// optimistic preview cannot mirror), reconcile so the badge matches persisted state.
 			saved: (body) => {
-				if (body?.result !== undefined && body?.result !== null) targetRa.result = body.result;
-				if (body?.score !== undefined) targetRa.score = body.score;
+				if (body?.result !== undefined && body?.result !== null) ra.result = body.result;
+				if (body?.score !== undefined) ra.score = body.score;
 			},
 			undo: () => {
-				targetRa.answers[urn] = before.answer;
-				targetRa.result = before.result;
+				ra.answers[urn] = before.answer;
+				ra.result = before.result;
 				// The question keeps its own copy of the answer until it is drawn again.
 				transitionKey++;
 			}
@@ -286,16 +288,23 @@
 		jumpToItem(targetIndex);
 	}
 
+	async function focusCheckedResult() {
+		await tick();
+		document.querySelector<HTMLInputElement>('#flashModeForm input:checked')?.focus();
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
+		if (event.metaKey || event.ctrlKey || event.altKey) return;
 		const key = event.key.toLowerCase();
 		const target = event.target as HTMLElement | null;
 		const tag = target?.tagName?.toLowerCase();
 		const isEditable = target?.isContentEditable;
+		// Letters mean nothing to a radio button.
+		const isRadio = (target as HTMLInputElement | null)?.type === 'radio';
 		if (
 			(tag === 'input' || tag === 'textarea' || tag === 'select' || isEditable) &&
 			target?.id !== 'jumpInput' &&
-			// fork: the focus stays on the chosen result, and the shortcuts have to work there too.
-			(target as HTMLInputElement).type !== 'radio'
+			!isRadio
 		) {
 			return;
 		}
@@ -316,9 +325,11 @@
 		if (key === 'n' || key === 'l') {
 			event.preventDefault();
 			nextItem();
+			if (isRadio) focusCheckedResult();
 		} else if (key === 'p' || key === 'h') {
 			event.preventDefault();
 			previousItem();
+			if (isRadio) focusCheckedResult();
 		} else if (event.key === 'g') {
 			showNavigation = !showNavigation;
 			if (showNavigation) {
@@ -652,7 +663,9 @@
 		background: #f8fafc;
 		font-size: 0.8125rem;
 		cursor: pointer;
-		transition: all 0.15s;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s;
 		font-variant-numeric: tabular-nums;
 	}
 	.counter-btn:hover {
@@ -918,7 +931,9 @@
 		font-size: 0.8125rem;
 		font-weight: 600;
 		cursor: pointer;
-		transition: all 0.15s;
+		transition:
+			background-color 0.15s,
+			color 0.15s;
 		border: 1px solid transparent;
 	}
 	.nav-btn kbd {

@@ -52,7 +52,7 @@
 
 <div class="card p-4 bg-surface-50-950 shadow-lg">
 	<div class="flex flex-col space-y-4">
-		<div class="flex justify-between max-lg:flex-wrap max-lg:gap-2">
+		<div class="flex justify-between compact:flex-wrap compact:gap-2">
 			<Anchor
 				href="/ebios-rm/{roto.ebios_rm_study.id}"
 				label={roto.ebios_rm_study.str}
@@ -90,7 +90,7 @@
 			>
 				{m.ebiosWs2_1()}
 			</h1>
-			<div class="flex flex-row space-x-1 items-center max-lg:flex-wrap max-lg:justify-center">
+			<div class="flex flex-row space-x-1 items-center compact:flex-wrap compact:justify-center">
 				<p class="flex flex-col items-center">
 					<span class="text-xs text-surface-600-400">{m.riskOrigin()}</span>
 					<span class="font-bold">{safeTranslate(roto.risk_origin)}</span>
@@ -122,7 +122,7 @@
 				{m.ebiosWs2_2()}
 			</h1>
 			<div
-				class="flex space-x-6 max-lg:space-x-2 max-lg:flex-wrap max-lg:justify-center max-lg:gap-y-2"
+				class="flex space-x-6 compact:space-x-2 compact:flex-wrap compact:justify-center compact:gap-y-2"
 			>
 				<p class="flex flex-col items-center">
 					<span class="text-xs text-surface-600-400">{m.motivation()}</span>

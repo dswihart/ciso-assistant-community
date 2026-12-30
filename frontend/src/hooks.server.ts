@@ -81,7 +81,7 @@ async function fetchDefaultLanguage(): Promise<string> {
 const TRUST_LOCALES = ['en', 'fr', 'hu'];
 
 async function ensureDefaultLocale(event: RequestEvent): Promise<string> {
-	const existingLocale = event.cookies.get('LOCALE');
+	const existingLocale = event.cookies.get('CISO_LOCALE');
 	if (existingLocale) return existingLocale;
 
 	// Trust center visitors have no account, hence no preference but their browser's.
@@ -97,12 +97,33 @@ async function ensureDefaultLocale(event: RequestEvent): Promise<string> {
 }
 
 function setLocaleCookie(event: RequestEvent, locale: string) {
-	event.cookies.set('LOCALE', locale, {
+	event.cookies.set('CISO_LOCALE', locale, {
 		httpOnly: false,
 		sameSite: 'lax',
 		path: '/',
 		secure: true
 	});
+}
+
+async function savePendingLanguage(event: RequestEvent, user: User) {
+	const lang = toLocale(event.cookies.get('ciso-lang-pending'));
+	if (!lang) return;
+
+	event.cookies.delete('ciso-lang-pending', { path: '/' });
+	try {
+		const response = await fetch(`${BASE_API_URL}/user-preferences/`, {
+			method: 'PATCH',
+			headers: {
+				'content-type': 'application/json',
+				Authorization: `Token ${event.cookies.get('token')}`
+			},
+			body: JSON.stringify({ lang })
+		});
+		if (!response.ok) throw new Error(`status ${response.status}`);
+		user.preferences.lang = lang;
+	} catch (error) {
+		logger.warning('Unable to save the language chosen before login', { error });
+	}
 }
 
 function applyUserLocale(event: RequestEvent, user: User | undefined) {
@@ -148,6 +169,11 @@ async function ensureCsrfToken(event: RequestEvent): Promise<string> {
 }
 
 function logoutUser(event: RequestEvent) {
+	// Preserve the pending theme if MFA expires before an access token is issued
+	if (event.cookies.get('token')) {
+		event.cookies.delete('ciso-theme-pending', { path: '/' });
+	}
+
 	event.cookies.delete('token', {
 		path: '/'
 	});
@@ -155,7 +181,7 @@ function logoutUser(event: RequestEvent) {
 	if (allauthSessionToken) {
 		event.cookies.delete('allauth_session_token', { path: '/' });
 	}
-	redirect(302, `/login?next=${event.url.pathname}`);
+	redirect(302, `/login?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
 }
 
 async function validateUserSession(event: RequestEvent): Promise<User | null> {
@@ -221,9 +247,9 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	// this each unmatched path costs two backend round-trips. route.id is set by now.
 	if (!event.route.id) {
 		event.locals.featureFlags = loadFeatureFlags();
-		// %lang% is an unescaped HTML attribute and LOCALE is not httpOnly, so the
+		// %lang% is an unescaped HTML attribute and CISO_LOCALE is not httpOnly, so the
 		// cookie must be validated here the way paraglide would on the normal path.
-		const locale = toLocale(event.cookies.get('LOCALE')) ?? DEFAULT_LANGUAGE;
+		const locale = toLocale(event.cookies.get('CISO_LOCALE')) ?? DEFAULT_LANGUAGE;
 		return resolve(event, {
 			transformPageChunk: ({ html }) => html.replace('%lang%', locale).replace('%theme%', '')
 		});
@@ -255,6 +281,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 			const user = await validateUserSession(event);
 			if (user) {
 				event.locals.user = user;
+				await savePendingLanguage(event, user);
 				applyUserLocale(event, user);
 			}
 			return user;
@@ -347,9 +374,9 @@ export const handleError: HandleServerError = ({ kind, error, event }) => {
 
 export const handleFetch: HandleFetch = async ({ request, fetch, event }) => {
 	const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-	// Not awaiting getUser(): the LOCALE cookie carries the same preference.
+	// Not awaiting getUser(): the CISO_LOCALE cookie carries the same preference.
 	const currentLang =
-		event.locals.user?.preferences?.lang || event.cookies.get('LOCALE') || DEFAULT_LANGUAGE;
+		event.locals.user?.preferences?.lang || event.cookies.get('CISO_LOCALE') || DEFAULT_LANGUAGE;
 	const toBackend = request.url.startsWith(BASE_API_URL);
 	if (toBackend) {
 		// Default to JSON unless the request is already a multipart upload (FormData)

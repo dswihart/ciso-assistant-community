@@ -1,19 +1,18 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import SideBarFooter from './SideBarFooter.svelte';
 	import SideBarHeader from './SideBarHeader.svelte';
 	import SideBarNavigation from './SideBarNavigation.svelte';
 	import SideBarToggle from './SideBarToggle.svelte';
-	import SideBarHamburger from './SideBarHamburger.svelte';
-	import { writable, get } from 'svelte/store';
-	import { isBelowLg } from '#lib/utils/viewport.js';
-	import { mobileNavOpen, mobileNavTrigger } from './mobileNav.js';
+	import { isBelowMd } from '#lib/utils/viewport.js';
+	import { writable } from 'svelte/store';
 
 	import { getCookie, setCookie } from '#lib/utils/cookies.js';
 	import { driverInstance, tableHandlers, getStartedTrigger } from '#lib/utils/stores.js';
 	import { m } from '#paraglide/messages.js';
 
-	import { refreshAll, afterNavigate } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import FirstLoginModal from '#lib/components/Modals/FirstLoginModal.svelte';
 	import { breadcrumbs, goto } from '#lib/utils/breadcrumbs.js';
@@ -294,26 +293,21 @@
 	}
 
 	function triggerVisit() {
-		// Below lg the nav lives in an off-canvas drawer: open it so the tour targets are visible.
-		if (get(isBelowLg)) mobileNavOpen.set(true);
 		const translatedSteps = steps;
 		const driverObj = driver({
 			showProgress: true,
 			steps: translatedSteps,
 			popoverClass: 'custom-driver-theme',
-			// Below lg: show the drawer only for steps that point inside it. Page content is
-			// inert while the drawer is open, so its steps could not be followed otherwise.
+			// Mobile: the drawer is open only for the steps inside it. It covers the page otherwise.
 			onHighlightStarted: (element) => {
-				if (!element || !get(isBelowLg)) return;
+				if (!element || !$isBelowMd) return;
 				const inDrawer = !!asideEl?.contains(element);
-				if (inDrawer === get(mobileNavOpen)) return;
-				mobileNavOpen.set(inDrawer);
+				if (inDrawer === open) return;
+				open = inDrawer;
 				// Reposition once the drawer transition (300ms) has ended
 				setTimeout(() => driverObj.isActive() && driverObj.refresh(), 350);
 			},
-			onDestroyed: () => {
-				if (get(isBelowLg)) closeMobileNav();
-			}
+			onDestroyed: () => closeDrawer()
 		});
 		$driverInstance = driverObj;
 		driverObj.drive();
@@ -343,104 +337,82 @@
 
 	let classesSidebarOpen = $derived((open: boolean) => (open ? '' : '-ml-56 pointer-events-none'));
 
-	// ---- Off-canvas drawer below lg (desktop `open` state is untouched) ----
-	let asideEl: HTMLElement | undefined = $state();
-	let wasMobileOpen = false;
-
-	// The Enterprise Edition has a header of its own, without the menu button. Then it stands here.
 	let rootEl: HTMLElement | undefined = $state();
-	let ownMenuButton = $state(false);
-	onMount(async () => {
-		await tick(); // a header after the sidebar has its button now
-		ownMenuButton = !get(mobileNavTrigger);
+	let asideEl: HTMLElement | undefined = $state();
+	let closeButtonEl: HTMLButtonElement | undefined = $state();
+	let entered = $state(false);
+
+	function closeDrawer(restoreFocus = true) {
+		if (!open || !$isBelowMd) return;
+		open = false;
+		const active = document.activeElement;
+		if (restoreFocus && (active === document.body || asideEl?.contains(active))) {
+			// The header is inert until the next update
+			tick().then(() =>
+				document.getElementById('sidebar-menu-btn')?.focus({ preventScroll: true })
+			);
+		}
+	}
+
+	// Auto-close the mobile drawer after navigation, without grabbing focus on the first page load
+	afterNavigate(({ type }) => {
+		closeDrawer(type !== 'enter');
+		entered = true;
 	});
 
-	// Such a header does not know the drawer either: header and page are inert while it is open.
+	// Before the effect below: a window that becomes narrow must not open the drawer over the page
 	$effect(() => {
-		if (!ownMenuButton || !$mobileNavOpen || !$isBelowLg) return;
-		const others = [...(rootEl?.parentElement?.children ?? [])].filter(
+		if ($isBelowMd) untrack(() => closeDrawer(entered));
+	});
+
+	// While the mobile drawer is open, the header and the page behind it are inert and do not scroll,
+	// and focus moves in. Done here, so that every layout with this sidebar gets it.
+	$effect(() => {
+		if (!entered || !open || !$isBelowMd) return;
+		const behind = [...(rootEl?.parentElement?.children ?? [])].filter(
 			(el): el is HTMLElement => el instanceof HTMLElement && el !== rootEl && !el.inert
 		);
-		for (const el of others) el.inert = true;
+		for (const el of behind) el.inert = true;
+		const overflow = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		closeButtonEl?.focus({ preventScroll: true });
 		return () => {
-			for (const el of others) el.inert = false;
+			for (const el of behind) el.inert = false;
+			document.body.style.overflow = overflow;
 		};
-	});
-
-	function closeMobileNav() {
-		mobileNavOpen.set(false);
-	}
-
-	function handleWindowKeydown(e: KeyboardEvent) {
-		if (e.key === 'Escape' && $mobileNavOpen && !e.defaultPrevented) closeMobileNav();
-	}
-
-	// Close on route change, unless the guided tour is running (it drives the sidebar).
-	afterNavigate(() => {
-		if ($mobileNavOpen && !$driverInstance?.isActive()) closeMobileNav();
-	});
-
-	// Leaving the mobile layout (resize/rotate) must not leave the drawer state or scroll lock behind.
-	$effect(() => {
-		if (!$isBelowLg && $mobileNavOpen) closeMobileNav();
-	});
-
-	// Body scroll lock + focus management while the drawer is open.
-	$effect(() => {
-		const isOpen = $mobileNavOpen && $isBelowLg;
-		if (isOpen) {
-			const prevOverflow = document.body.style.overflow;
-			document.body.style.overflow = 'hidden';
-			tick().then(() => {
-				asideEl?.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus();
-			});
-			wasMobileOpen = true;
-			return () => {
-				document.body.style.overflow = prevOverflow;
-			};
-		}
-		if (wasMobileOpen) {
-			wasMobileOpen = false;
-			$mobileNavTrigger?.focus();
-		}
 	});
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} />
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape') closeDrawer();
+	}}
+/>
 
-<div data-testid="sidebar" class="sidebar" bind:this={rootEl}>
-	{#if ownMenuButton}
-		<div
-			class="own-menu-button lg:hidden print:hidden fixed top-1.5 left-[max(0.5rem,env(safe-area-inset-left))] z-[51]"
-			inert={$mobileNavOpen && $isBelowLg}
-		>
-			<SideBarHamburger />
-		</div>
+<div bind:this={rootEl} data-testid="sidebar" class="sidebar">
+	<!-- Backdrop for mobile overlay -->
+	{#if open}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="fixed inset-0 bg-black/50 z-[60] md:hidden" onclick={() => closeDrawer()}></div>
 	{/if}
-	{#if $mobileNavOpen && $isBelowLg}
-		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div
-			class="lg:hidden fixed inset-0 z-[55] bg-black/50"
-			data-testid="sidebar-backdrop"
-			onclick={closeMobileNav}
-		></div>
-	{/if}
+	<!-- No translate while visible: it would trap the footer's fixed dismissal layer inside the aside -->
 	<aside
 		bind:this={asideEl}
 		id="app-sidebar"
-		inert={$isBelowLg ? !$mobileNavOpen : !open}
-		class="flex w-64 shadow transition-all duration-300 fixed h-screen overflow-visible top-0 left-0 z-20 max-lg:w-[min(18rem,92vw)] max-lg:h-dvh max-lg:z-[60] max-lg:ml-0 max-lg:pointer-events-auto {$mobileNavOpen
-			? 'max-lg:translate-x-0'
-			: 'max-lg:-translate-x-full'} {classesSidebarOpen(open)}"
+		inert={!open}
+		class="flex w-64 compact:w-[min(18rem,92vw)] compact:h-dvh shadow fixed h-screen overflow-visible top-0 left-0 z-[70] md:z-20
+			transition-transform duration-300 md:transition-all md:duration-300
+			{open ? '' : 'max-md:-translate-x-full'} {classesSidebarOpen(open)}"
 	>
 		<nav class="flex-1 flex flex-col overflow-y-auto overflow-x-hidden bg-surface-50-950 py-4 px-3">
-			<!-- The hamburger is inert while the drawer is open, so the drawer needs its own close button -->
+			<!-- The menu button is behind the drawer: without this one, only a keyboard or a tap outside closes it -->
 			<button
+				bind:this={closeButtonEl}
 				type="button"
-				class="lg:hidden print:hidden self-end shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center"
-				aria-label={m.closeNavigationMenu()}
+				class="md:hidden print:hidden self-end shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg"
+				aria-label={m.close()}
 				data-testid="sidebar-close-btn"
-				onclick={closeMobileNav}
+				onclick={() => closeDrawer()}
 			>
 				<i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
 			</button>

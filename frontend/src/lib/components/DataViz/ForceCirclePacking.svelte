@@ -285,6 +285,6 @@
 </div>
 <div
 	id={chart_id}
-	class="{width} {height} {classesContainer} p-8 max-lg:p-2"
+	class="{width} {height} {classesContainer} p-8 compact:p-2"
 	role="presentation"
 ></div>

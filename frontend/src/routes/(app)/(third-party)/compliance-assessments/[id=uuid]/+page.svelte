@@ -42,6 +42,10 @@
 	import RingProgress from '#lib/components/DataViz/RingProgress.svelte';
 	import { URL_MODEL_MAP, getModelInfo, getMarkdownFields } from '#lib/utils/crud.js';
 	import type { Node } from './types';
+	import {
+		availableImplementationGroups,
+		matchesImplementationGroups
+	} from './implementation-groups';
 
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { m } from '#paraglide/messages.js';
@@ -92,6 +96,15 @@
 		model: model.name,
 		object: compliance_assessment
 	});
+	// The API refuses respondents a copy of the audit or its audit-wide suggestions.
+	const canReadFullAudit = $derived(
+		canPerformActionOnObject({
+			user,
+			action: 'view',
+			model: 'compliance_assessment_full',
+			object: compliance_assessment
+		})
+	);
 	// Assignments that have actually been sent out: a draft has nothing to review yet.
 	const activeAssignments = $derived(
 		(compliance_assessment.requirement_assignments ?? []).filter(
@@ -322,6 +335,7 @@
 	let selectedExtendedResults = $state([]);
 	let selectedControlCoverage = $state([]);
 	let selectedEvidenceCoverage = $state([]);
+	let selectedImplementationGroups: string[] = $state([]);
 	let displayOnlyAssessableNodes = $state(false);
 	$effect(
 		() =>
@@ -331,8 +345,24 @@
 				selectedExtendedResults = [],
 				selectedControlCoverage = [],
 				selectedEvidenceCoverage = [],
+				selectedImplementationGroups = [],
 				displayOnlyAssessableNodes = false
 			} = $currentFilters)
+	);
+
+	// The audit itself carries group names; the write data has the ref_ids the tree uses.
+	const filterableGroups = $derived(
+		availableImplementationGroups(
+			compliance_assessment.framework.implementation_groups_definition,
+			data.object?.selected_implementation_groups
+		)
+	);
+	// A remembered filter may name a group the audit no longer covers: ignore it, since
+	// it could not be unticked.
+	const activeImplementationGroups = $derived(
+		selectedImplementationGroups.filter((id) =>
+			filterableGroups.some((group) => group.ref_id === id)
+		)
 	);
 
 	function toggleItem(item, selectedItems) {
@@ -368,6 +398,11 @@
 		auditFiltersStore.setEvidenceCoverage(page.params.id, selectedEvidenceCoverage);
 	}
 
+	function toggleImplementationGroup(group: string) {
+		selectedImplementationGroups = toggleItem(group, activeImplementationGroups);
+		auditFiltersStore.setImplementationGroups(page.params.id, selectedImplementationGroups);
+	}
+
 	function isNodeHidden(node: Node, displayOnlyAssessableNodes: boolean): boolean {
 		const hasAssessableChildren = Object.keys(node.children || {}).length > 0;
 		const controlCoverage = node.has_applied_controls ? 'with' : 'without';
@@ -382,7 +417,9 @@
 					(selectedControlCoverage.length > 0 &&
 						!selectedControlCoverage.includes(controlCoverage)) ||
 					(selectedEvidenceCoverage.length > 0 &&
-						!selectedEvidenceCoverage.includes(evidenceCoverage))))
+						!selectedEvidenceCoverage.includes(evidenceCoverage)) ||
+					(activeImplementationGroups.length > 0 &&
+						!matchesImplementationGroups(node, activeImplementationGroups))))
 		);
 	}
 	function transformToTreeView(nodes: Node[], hasParentNode: boolean = false) {
@@ -835,6 +872,7 @@
 			(selectedExtendedResults.length > 0 ? 1 : 0) +
 			(selectedControlCoverage.length > 0 ? 1 : 0) +
 			(selectedEvidenceCoverage.length > 0 ? 1 : 0) +
+			(activeImplementationGroups.length > 0 ? 1 : 0) +
 			(displayOnlyAssessableNodes ? 1 : 0)
 	);
 
@@ -972,7 +1010,7 @@
 			</div>
 			<div class="flex-1 min-w-0 flex flex-col gap-2">
 				<div
-					class="flex-1 grid gap-2 lg:*:min-h-64"
+					class="flex-1 grid gap-2 md:*:min-h-64"
 					style="grid-template-columns: repeat({chartColumns}, minmax(0, 1fr)); grid-auto-rows: {chartRows}; align-content: {chartCount >
 					2
 						? 'stretch'
@@ -1161,22 +1199,24 @@
 								>{m.actions()}</span
 							>
 							<div class="grid grid-cols-2 gap-2">
-								<button
-									class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-surface-200-800 bg-surface-50-950 text-surface-700-300 hover:bg-surface-100-900 hover:border-surface-300-700 transition-colors cursor-pointer text-left"
-									onclick={() => modalApplyMapping()}
-									data-testid="apply-mapping-button"
-								>
-									<i class="fa-solid fa-diagram-project text-emerald-500 text-base"></i>
-									<span class="text-sm font-medium leading-tight">{m.applyMapping()}</span>
-								</button>
-								<button
-									class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-surface-200-800 bg-surface-50-950 text-surface-700-300 hover:bg-surface-100-900 hover:border-surface-300-700 transition-colors cursor-pointer text-left"
-									onclick={() => modalCreateCloneForm()}
-									data-testid="clone-audit-button"
-								>
-									<i class="fa-solid fa-copy text-fuchsia-500 text-base"></i>
-									<span class="text-sm font-medium leading-tight">{m.cloneAudit()}</span>
-								</button>
+								{#if canReadFullAudit}
+									<button
+										class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-surface-200-800 bg-surface-50-950 text-surface-700-300 hover:bg-surface-100-900 hover:border-surface-300-700 transition-colors cursor-pointer text-left"
+										onclick={() => modalApplyMapping()}
+										data-testid="apply-mapping-button"
+									>
+										<i class="fa-solid fa-diagram-project text-emerald-500 text-base"></i>
+										<span class="text-sm font-medium leading-tight">{m.applyMapping()}</span>
+									</button>
+									<button
+										class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-surface-200-800 bg-surface-50-950 text-surface-700-300 hover:bg-surface-100-900 hover:border-surface-300-700 transition-colors cursor-pointer text-left"
+										onclick={() => modalCreateCloneForm()}
+										data-testid="clone-audit-button"
+									>
+										<i class="fa-solid fa-copy text-fuchsia-500 text-base"></i>
+										<span class="text-sm font-medium leading-tight">{m.cloneAudit()}</span>
+									</button>
+								{/if}
 								<button
 									class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-surface-200-800 bg-surface-50-950 text-surface-700-300 hover:bg-surface-100-900 hover:border-surface-300-700 transition-colors cursor-pointer text-left"
 									onclick={() => modalCompareAudit()}
@@ -1221,7 +1261,7 @@
 											>{m.syncToAppliedControls()}</span
 										>
 									</button>
-									{#if canPerformActionOnObject( { user: page.data.user, action: 'add', model: 'appliedcontrol', object: data.compliance_assessment } ) && data.compliance_assessment.framework.reference_controls.length > 0}
+									{#if canReadFullAudit && canPerformActionOnObject( { user: page.data.user, action: 'add', model: 'appliedcontrol', object: data.compliance_assessment } ) && data.compliance_assessment.framework.reference_controls.length > 0}
 										<button
 											class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-surface-200-800 bg-surface-50-950 text-surface-700-300 hover:bg-surface-100-900 hover:border-surface-300-700 transition-colors cursor-pointer text-left"
 											onclick={() => {
@@ -1407,7 +1447,7 @@
 	</div>
 	<div class="card px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg">
 		<div
-			class="flex flex-row items-center font-semibold justify-between max-lg:flex-wrap max-lg:gap-2"
+			class="flex flex-row items-center font-semibold justify-between compact:flex-wrap compact:gap-2"
 		>
 			<div>
 				<span class="h4">{m.associatedRequirements()}</span>
@@ -1421,7 +1461,7 @@
 					{/if}
 				</span>
 			</div>
-			<div class="flex items-center gap-2 max-lg:flex-wrap">
+			<div class="flex items-center gap-2 compact:flex-wrap">
 				{#if treeViewNodes}
 					<TreeExpandCollapseToggle nodes={treeViewNodes} bind:expandedNodes />
 					<ExcludeNotApplicableRequirements
@@ -1445,7 +1485,7 @@
 					</Popover.Trigger>
 					<Popover.Positioner>
 						<Popover.Content
-							class="card p-2 bg-surface-50-950 w-fit max-lg:max-w-[calc(100vw-1rem)] max-lg:max-h-[min(80dvh,var(--available-height,80dvh))] max-lg:overflow-y-auto shadow-lg space-y-2 border border-surface-200-800 z-10"
+							class="card p-2 bg-surface-50-950 w-fit compact:max-w-[calc(100vw-1rem)] compact:max-h-[min(80dvh,var(--available-height,80dvh))] compact:overflow-y-auto shadow-lg space-y-2 border border-surface-200-800 z-10"
 						>
 							{#if showResult}
 								<div>
@@ -1552,6 +1592,29 @@
 									{/each}
 								</div>
 							</div>
+							{#if filterableGroups.length > 0}
+								<div>
+									<span class="text-sm font-bold">{m.implementationGroups()}</span>
+									<div
+										class="flex flex-wrap w-fit max-w-xl gap-2 text-xs bg-surface-200-800 border-2 p-1 rounded-md"
+									>
+										{#each filterableGroups as group (group.ref_id)}
+											<button
+												type="button"
+												onclick={() => toggleImplementationGroup(group.ref_id)}
+												aria-pressed={activeImplementationGroups.includes(group.ref_id)}
+												class="px-2 py-1 rounded-md font-bold {activeImplementationGroups.includes(
+													group.ref_id
+												)
+													? 'bg-primary-500 text-white'
+													: 'bg-surface-400 text-black opacity-30'}"
+											>
+												{group.name || group.ref_id}
+											</button>
+										{/each}
+									</div>
+								</div>
+							{/if}
 							<div>
 								<span class="text-sm font-bold">{m.ShowOnlyAssessable()}</span>
 								<div id="toggle" class="flex items-center space-x-4 text-xs ml-auto mr-4">
@@ -1587,7 +1650,7 @@
 			<p>{m.mappingInferenceTip()}</p>
 		</div>
 		{#key data}
-			{#key [displayOnlyAssessableNodes, selectedStatus, selectedResults, selectedExtendedResults, selectedControlCoverage, selectedEvidenceCoverage].join('|')}
+			{#key [displayOnlyAssessableNodes, selectedStatus, selectedResults, selectedExtendedResults, selectedControlCoverage, selectedEvidenceCoverage, activeImplementationGroups].join('|')}
 				<RecursiveTreeView
 					nodes={transformToTreeView(Object.entries(tree))}
 					bind:expandedNodes

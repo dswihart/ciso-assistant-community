@@ -194,7 +194,7 @@
 	<!-- Backdrop -->
 	<div
 		bind:this={palette}
-		class="fixed inset-0 z-[9999] flex items-start justify-center pt-[15vh] max-lg:pt-4 bg-black/50 backdrop-blur-sm"
+		class="fixed inset-0 z-[9999] flex items-start justify-center pt-[15vh] compact:pt-4 bg-black/50 backdrop-blur-sm"
 		data-testid="command-palette"
 		role="presentation"
 		onclick={(e) => {
@@ -228,7 +228,7 @@
 				<button
 					onclick={() => (opened = false)}
 					aria-label={m.close()}
-					class="shrink-0 max-lg:min-h-11 max-lg:min-w-11 rounded-md border border-surface-200-800 bg-surface-100-900 px-1.5 py-0.5 text-[10px] font-medium text-surface-600-400 hover:bg-surface-200-800 cursor-pointer"
+					class="shrink-0 compact:min-h-11 compact:min-w-11 rounded-md border border-surface-200-800 bg-surface-100-900 px-1.5 py-0.5 text-[10px] font-medium text-surface-600-400 hover:bg-surface-200-800 cursor-pointer"
 				>
 					ESC
 				</button>
@@ -239,7 +239,7 @@
 				{items.length > 0 ? m.forkResults({ count: items.length }) : m.commandPaletteNoResults()}
 			</p>
 			<div
-				class="max-h-[min(18rem,60dvh)] max-lg:max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain"
+				class="max-h-[min(18rem,60dvh)] compact:max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain"
 			>
 				{#if items.length > 0}
 					<div
@@ -280,7 +280,7 @@
 											: 'text-surface-400-600'}"
 									></i>
 								{/if}
-								<span class="lg:shrink-0 min-w-0 break-words">{item.label}</span>
+								<span class="md:shrink-0 min-w-0 break-words">{item.label}</span>
 								{#if item === verbCommand && argument.trim()}
 									<span
 										class="min-w-0 flex-1 truncate rounded bg-violet-100 px-1.5 py-0.5 text-[11px] text-violet-700"
@@ -318,7 +318,7 @@
 
 			<!-- Footer -->
 			<div
-				class="flex max-lg:hidden items-center justify-between border-t border-surface-100-900 bg-surface-100-900/80 px-4 py-2 text-[11px] text-surface-400-600"
+				class="flex compact:hidden items-center justify-between border-t border-surface-100-900 bg-surface-100-900/80 px-4 py-2 text-[11px] text-surface-400-600"
 			>
 				<div class="flex items-center gap-3">
 					<span class="flex items-center gap-1">

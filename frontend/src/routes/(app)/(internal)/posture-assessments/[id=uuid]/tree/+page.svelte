@@ -71,19 +71,19 @@
 	{#if node.children?.length}
 		<details open={depth <= 1} class="group">
 			<summary
-				class="flex items-center gap-2 cursor-pointer rounded px-2 py-1.5 hover:bg-surface-100-900 max-lg:flex-wrap"
+				class="flex items-center gap-2 cursor-pointer rounded px-2 py-1.5 hover:bg-surface-100-900 compact:flex-wrap"
 			>
 				<i
 					class="fa-solid fa-chevron-right text-xs text-surface-500 transition-transform group-open:rotate-90"
 				></i>
 				<span
-					class="font-semibold whitespace-nowrap max-lg:whitespace-normal max-lg:break-all max-lg:min-w-0"
+					class="font-semibold whitespace-nowrap compact:whitespace-normal compact:break-all compact:min-w-0"
 					>{node.ref_id}</span
 				>
 				<span class="grow truncate" title={node.name}>{node.name ?? ''}</span>
 				{@render countChips(node.counts)}
 			</summary>
-			<div class="ml-4 pl-3 max-lg:ml-2 max-lg:pl-2 border-l border-surface-200-800 space-y-0.5">
+			<div class="ml-4 pl-3 compact:ml-2 compact:pl-2 border-l border-surface-200-800 space-y-0.5">
 				{#each node.children as child (child.id)}
 					{@render nodeView(child, depth + 1)}
 				{/each}
@@ -91,10 +91,10 @@
 		</details>
 	{:else}
 		<div
-			class="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-100-900 max-lg:flex-wrap"
+			class="flex items-center gap-2 px-2 py-1 rounded hover:bg-surface-100-900 compact:flex-wrap"
 		>
 			<span
-				class="font-medium whitespace-nowrap max-lg:whitespace-normal max-lg:break-all max-lg:min-w-0"
+				class="font-medium whitespace-nowrap compact:whitespace-normal compact:break-all compact:min-w-0"
 				>{node.ref_id}</span
 			>
 			<span class="grow truncate text-surface-700-300" title={node.description ?? node.name}>

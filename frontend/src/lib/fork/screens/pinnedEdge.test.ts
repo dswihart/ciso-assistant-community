@@ -189,7 +189,7 @@ describe('the style sheet', () => {
 
 	it('finds the marks it looks for in the pages', () => {
 		const table = readFileSync('src/lib/components/ModelTable/ModelTable.svelte', 'utf8');
-		expect(table).toMatch(/<th class="[^"]*\bpinned-end\b/);
+		expect(table).toMatch(/<th\s+class="[^"]*\bpinned-end\b/);
 		expect(table).toMatch(/overflow-x-auto[^>]*use:pinnedEdge/);
 		const dialog = readFileSync('src/lib/components/Modals/CreateModal.svelte', 'utf8');
 		expect(dialog).toMatch(/'card [^']*\bp-4\b/);

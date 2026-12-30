@@ -15,7 +15,7 @@ it('the report of an EBIOS RM study brings the marks of its style sheet', () => 
 	}
 	// The numbers in the style sheet count on these.
 	expect(page).toMatch(/class="workshop-report [^"]*\bpx-8 [^"]*\bmax-w-5xl mx-auto\b/);
-	expect(page).toMatch(/class="workshop-buttons fixed top-36 right-8 /);
+	expect(page).toMatch(/class="workshop-buttons fixed top-36 right-\[max\(2rem,/);
 });
 
 it('puts the buttons below the header, however high its title is', () => {
@@ -26,12 +26,12 @@ it('puts the buttons below the header, however high its title is', () => {
 
 it('changes nothing on paper and nothing on a phone', () => {
 	expect(css.replace(/\/\*[\s\S]*?\*\//g, '').trim()).toMatch(
-		/^@media screen and \(width >= 64rem\) \{[\s\S]*\n\}$/
+		/^@media screen and \(width >= 48rem\) \{[\s\S]*\n\}$/
 	);
 });
 
 /** What stays free at the right of the text, and what the buttons take: both from the edge of the window. */
-it.each([1024, 1180, 1280, 1366, 1440, 1536, 1920, 2560])(
+it.each([768, 1024, 1180, 1280, 1366, 1440, 1536, 1920, 2560])(
 	'keeps the text beside the buttons at %i px',
 	(width) => {
 		const rule = /padding-right: max\(2rem, ([\d.]+)rem - \(100% - min\(64rem, 100%\)\) \/ 2\)/;

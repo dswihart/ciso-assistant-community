@@ -205,7 +205,7 @@
 		<h1 class="text-2xl font-bold text-surface-900-100">{m.requestQueue()}</h1>
 		<p class="text-sm text-surface-500">{m.requestQueueSubtitle()}</p>
 	</div>
-	<div class="flex gap-2 max-lg:flex-wrap">
+	<div class="flex gap-2 compact:flex-wrap">
 		{#each [['triage', 'fa-inbox', m.quickFormViewTriage()], ['board', 'fa-columns', m.quickFormViewBoard()], ['outcome', 'fa-tags', m.quickFormViewOutcome()], ['table', 'fa-table', m.quickFormViewTable()]] as [key, icon, label] (key)}
 			<button
 				type="button"
@@ -330,15 +330,16 @@
 					{#each group.rows as row (row.id)}
 						<a
 							href={href(row)}
-							class="flex max-lg:flex-wrap items-center gap-4 p-4 transition-colors hover:bg-surface-100-900"
+							class="flex compact:flex-wrap items-center gap-4 p-4 transition-colors hover:bg-surface-100-900"
 						>
 							<span class="h-2 w-2 shrink-0 rounded-full {STATUS_META[row.status]?.dot}"></span>
-							<div class="min-w-0 flex-1 max-lg:basis-[calc(100%-2rem)]">
+							<div class="min-w-0 flex-1 compact:basis-[calc(100%-2rem)]">
 								<div class="flex flex-wrap items-center gap-2">
 									{#if row.ref}
 										<span class="shrink-0 font-mono text-[11px] text-surface-400">{row.ref}</span>
 									{/if}
-									<span class="truncate max-lg:whitespace-normal font-semibold text-surface-900-100"
+									<span
+										class="truncate compact:whitespace-normal font-semibold text-surface-900-100"
 										>{row.name}</span
 									>
 									{@render formBadge(row)}

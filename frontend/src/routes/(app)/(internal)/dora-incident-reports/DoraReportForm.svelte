@@ -367,9 +367,9 @@
 	}
 </script>
 
-<div class="max-w-5xl mx-auto p-4 max-lg:min-w-0">
+<div class="max-w-5xl mx-auto p-4 compact:min-w-0">
 	<!-- Header bar -->
-	<div class="flex items-center justify-between max-lg:flex-wrap max-lg:gap-2 mb-6">
+	<div class="flex items-center justify-between compact:flex-wrap compact:gap-2 mb-6">
 		<div>
 			{#if incidentRef}
 				<div class="flex items-center gap-2 text-sm mb-1">
@@ -387,7 +387,7 @@
 			</h1>
 		</div>
 		{#if validation && mode === 'edit'}
-			<div class="flex-shrink-0 max-lg:w-full">
+			<div class="flex-shrink-0 compact:w-full">
 				{#if validation.valid}
 					<span
 						class="inline-flex items-center gap-2 bg-green-50 dark:bg-surface-800 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-900 px-4 py-2 rounded-full text-sm font-medium"
@@ -465,7 +465,7 @@
 		action={formAction}
 	>
 		{#snippet children({ form: formCtx })}
-			<fieldset disabled={isSubmitted} class="flex flex-col space-y-6 max-lg:min-w-0">
+			<fieldset disabled={isSubmitted} class="flex flex-col space-y-6 compact:min-w-0">
 				<!-- Section 1: Report Metadata -->
 				<div class="dora-section" id="dora-section-1">
 					<h2 class="dora-section-header">
@@ -538,7 +538,7 @@
 
 					<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
 						<div class="space-y-3">
-							<div class="flex items-center justify-between gap-2 max-lg:flex-wrap">
+							<div class="flex items-center justify-between gap-2 compact:flex-wrap">
 								<h3 class="font-medium text-sm text-surface-600-400">{m.doraPrimaryContact()}</h3>
 								<AutocompleteSelect
 									form={contactFillForm}
@@ -568,7 +568,7 @@
 							/>
 						</div>
 						<div class="space-y-3">
-							<div class="flex items-center justify-between gap-2 max-lg:flex-wrap">
+							<div class="flex items-center justify-between gap-2 compact:flex-wrap">
 								<h3 class="font-medium text-sm text-surface-600-400">{m.doraSecondaryContact()}</h3>
 								<AutocompleteSelect
 									form={contactFillForm}
@@ -761,11 +761,11 @@
 					{#each classificationTypes as criterion, index}
 						<div class="border rounded-lg p-4 space-y-3 bg-surface-50-950">
 							<div
-								class="flex justify-between items-center max-lg:flex-col max-lg:items-end max-lg:gap-2"
+								class="flex justify-between items-center compact:flex-col compact:items-end compact:gap-2"
 							>
 								<select
 									bind:value={criterion.classificationCriterion}
-									class="select w-full max-w-md max-lg:max-w-none"
+									class="select w-full max-w-md compact:max-w-none"
 								>
 									<option value="">--</option>
 									{#each allChoices.classificationCriterion as choice}
@@ -1002,7 +1002,7 @@
 					<!-- Affected Assets -->
 					<div class="border rounded-lg p-4 space-y-3 bg-surface-50-950">
 						<h3 class="font-medium text-sm">{m.doraAffectedAssets()}</h3>
-						<div class="max-lg:overflow-x-auto">
+						<div class="compact:overflow-x-auto">
 							<table class="w-full text-sm">
 								<thead>
 									<tr class="text-left text-xs text-surface-600-400">
@@ -1219,8 +1219,8 @@
 						</div>
 					</div>
 				{:else}
-					<div class="flex justify-between items-center max-lg:flex-wrap max-lg:gap-3">
-						<div class="flex space-x-3 max-lg:flex-wrap max-lg:gap-y-2">
+					<div class="flex justify-between items-center compact:flex-wrap compact:gap-3">
+						<div class="flex space-x-3 compact:flex-wrap compact:gap-y-2">
 							{#if mode === 'edit' && reportId}
 								{#if validation?.valid}
 									<a
@@ -1247,7 +1247,7 @@
 								{/if}
 							{/if}
 						</div>
-						<div class="flex space-x-3 max-lg:flex-wrap max-lg:gap-y-2">
+						<div class="flex space-x-3 compact:flex-wrap compact:gap-y-2">
 							{#if mode === 'edit' && reportId && !isSubmitted && validation?.valid}
 								<button
 									type="button"

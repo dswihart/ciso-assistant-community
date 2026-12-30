@@ -50,16 +50,20 @@ const isTextLarge = readable(false, (set) => {
 	return () => window.removeEventListener(TEXT_SIZE_CHANGED, look);
 });
 
-/** The Tailwind breakpoints `sm` (640px) and `lg` (1024px). */
+export const BELOW_MD = below(768);
+
+/** Below the Tailwind `sm` breakpoint (640px). */
 export const isBelowSm = isBelow(640);
-export const isBelowLg = isBelow(1024);
+/** Below the Tailwind `md` breakpoint (768px): the sidebar is a drawer over the page and the
+ *  content uses its compact layout. */
+export const isBelowMd = matches(BELOW_MD);
 /**
  * The breakpoint `xl` (1280px), below which the bars of a page are not pinned. Under the mark for large
  * text large-text.css does not pin them in a wider window either, so it counts as below.
  */
 export const isBelowXl = derived([isBelow(1280), isTextLarge], ([below, large]) => below || large);
 /**
- * Where a message comes at the top: below the breakpoint `lg`, and on every phone and tablet. At the bottom
+ * Where a message comes at the top: below the breakpoint `md`, and on every phone and tablet. At the bottom
  * it would lie on the last fields and the save buttons of a form, and there is no more room to scroll.
  */
-export const isToastOnTop = matches(`${below(1024)}, screen and (pointer: coarse)`);
+export const isToastOnTop = matches(`${BELOW_MD}, screen and (pointer: coarse)`);

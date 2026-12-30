@@ -5,7 +5,7 @@ from django.conf import settings
 from core import mailer
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
@@ -16,7 +16,11 @@ from core.models import (
     RequirementAssignment,
     Terminology,
 )
-from core.serializer_fields import FieldsRelatedField, HashSlugRelatedField
+from core.serializer_fields import (
+    FieldsRelatedField,
+    HashSlugRelatedField,
+    ValidationFlowsField,
+)
 from core.serializers import (
     CollectionMembershipMixin,
     AssignmentNotificationMixin,
@@ -455,6 +459,7 @@ class EntityAssessmentReadSerializer(CustomFieldsSerializerMixin, BaseModelSeria
     completion = serializers.SerializerMethodField()
     review_progress = serializers.SerializerMethodField()
     assignment_status = serializers.SerializerMethodField()
+    questionnaire_sent_at = serializers.SerializerMethodField()
     compliance_overview = serializers.SerializerMethodField()
     evidence = FieldsRelatedField()
     perimeter = FieldsRelatedField()
@@ -465,16 +470,7 @@ class EntityAssessmentReadSerializer(CustomFieldsSerializerMixin, BaseModelSeria
     representatives = FieldsRelatedField(many=True)
     authors = FieldsRelatedField(many=True)
     reviewers = FieldsRelatedField(many=True)
-    validation_flows = FieldsRelatedField(
-        many=True,
-        fields=[
-            "id",
-            "ref_id",
-            "status",
-            {"approver": ["id", "email", "first_name", "last_name"]},
-        ],
-        source="validationflow_set",
-    )
+    validation_flows = ValidationFlowsField()
 
     def get_completion(self, obj):
         """How far the third party has got: the respondent's number, not `review_progress`."""
@@ -545,6 +541,17 @@ class EntityAssessmentReadSerializer(CustomFieldsSerializerMixin, BaseModelSeria
             return None
         order = [s.value for s in RequirementAssignment.WORKFLOW_ORDER]
         return min(statuses, key=lambda s: order.index(s) if s in order else len(order))
+
+    def get_questionnaire_sent_at(self, obj):
+        audit_id = obj.compliance_assessment_id
+        if not audit_id:
+            return None
+        cached = (self.context.get("optimized_data") or {}).get("sent_at")
+        if cached is not None:
+            return cached.get(audit_id)
+        return obj.compliance_assessment.requirement_assignments.aggregate(
+            last=Max("last_sent_at")
+        )["last"]
 
     class Meta:
         model = EntityAssessment
@@ -1501,16 +1508,7 @@ class ContractReadSerializer(BaseModelSerializer):
     solutions = FieldsRelatedField(many=True)
     overarching_contract = FieldsRelatedField()
     filtering_labels = FieldsRelatedField(many=True)
-    validation_flows = FieldsRelatedField(
-        many=True,
-        fields=[
-            "id",
-            "ref_id",
-            "status",
-            {"approver": ["id", "email", "first_name", "last_name"]},
-        ],
-        source="validationflow_set",
-    )
+    validation_flows = ValidationFlowsField()
 
     class Meta:
         model = Contract

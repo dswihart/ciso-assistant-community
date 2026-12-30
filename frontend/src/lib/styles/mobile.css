@@ -1,11 +1,10 @@
 /*
-  Mobile-only overrides (below lg = 1024px). Everything here is gated to
-  max-width: 1023.98px so desktop rendering is unchanged.
-  Owner: modals/forms (findings M1, M2, F3).
+  Dialogs and choice lists on small screens, below md (48rem) like the `compact` variant in app.css.
+  Wider windows and printed pages do not change.
 */
-@media screen and (max-width: 1023.98px) {
+@media screen and (width < 48rem) {
 	/*
-	  M1/M2: modals become a full-width bottom sheet.
+	  Modals become a full-width bottom sheet.
 	  `w-modal` / `w-modal-wide` are not defined anywhere, so modal width was
 	  driven by content (w-fit); force the sheet to the viewport instead.
 	*/
@@ -22,8 +21,8 @@
 		width: 100%;
 		max-width: 100%;
 		min-width: 0;
-		max-height: 85vh;
-		max-height: 85dvh;
+		max-height: 92vh;
+		max-height: 92dvh;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		border-bottom-left-radius: 0;
@@ -38,7 +37,7 @@
 
 	/* Footers (preset + custom modals): full-width, stacked buttons. */
 	.modal-backdrop .modal-footer {
-		flex-direction: column-reverse;
+		flex-direction: column;
 		align-items: stretch;
 		gap: 0.5rem;
 	}
@@ -71,50 +70,46 @@
 		min-height: 44px;
 	}
 
-	/* F3: autocomplete options (svelte-multiselect) >= 44px (tree-select rows use max-lg: classes). */
+	/* Options of a choice list (svelte-multiselect). Not a flex box: the parts of an option are
+	   text and spans that wrap as one line of text. */
 	ul.options > li {
 		min-height: 44px;
-		display: flex;
-		align-items: center;
+		padding-block: 0.625rem;
 	}
+}
 
-	/* The number of a scenario in a cell of a risk matrix goes on in the next line. The edge cut it off. */
-	[data-testid='risk-matrix'] [data-testid='cell'] > p {
-		max-width: 100%;
-		white-space: normal;
-		overflow-wrap: anywhere;
-		text-align: center;
+/*
+  viewport-fit=cover: keep the shell clear of the notch and the home indicator. At every width: a phone
+  that is turned on its side is wider than md.
+*/
+@media screen {
+	.safe-area {
+		padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 	}
-
-	/* viewport-fit=cover: keep the shell clear of the notch and the home indicator. */
-	.sidebar ~ header,
-	/* enterprise shell: the header sits in a sticky wrapper under the license banner */
-	.sidebar ~ .sticky > header {
-		padding-left: max(0.5rem, env(safe-area-inset-left));
-		padding-right: max(0.5rem, env(safe-area-inset-right));
-	}
+	/* The same padding as the classes of <main>, and more where the edge of the screen needs it. */
 	.sidebar ~ main {
-		padding-left: max(0.75rem, env(safe-area-inset-left));
-		padding-right: max(0.75rem, env(safe-area-inset-right));
-		padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-	}
-	/* A shell without a menu button in its header: the sidebar shows one at the top left. */
-	.sidebar:has(> .own-menu-button) ~ :is(.sticky, main) {
-		margin-left: 0;
-	}
-	.sidebar:has(> .own-menu-button) ~ .sticky > * {
-		padding-left: calc(3.25rem + max(0.5rem, env(safe-area-inset-left)));
-	}
-	.sidebar:has(> .own-menu-button)
-		~ .sticky
-		div:is(:has(> div > #page-title), :has(> [data-testid='command-palette-trigger'])) {
-		flex-wrap: wrap;
-		flex-shrink: 1;
-		row-gap: 0.5rem;
+		--page-padding: 1rem;
+		padding-left: max(var(--page-padding), var(--inset-left, env(safe-area-inset-left)));
+		padding-right: max(var(--page-padding), env(safe-area-inset-right));
+		padding-bottom: max(var(--page-padding), env(safe-area-inset-bottom));
 	}
 	#app-sidebar > nav {
 		padding-left: max(0.75rem, env(safe-area-inset-left));
 		padding-bottom: max(1rem, env(safe-area-inset-bottom));
+	}
+}
+@media screen and (width >= 48rem) {
+	.sidebar ~ main {
+		--page-padding: 1.5rem;
+	}
+	/* The open sidebar already covers the edge. */
+	.sidebar ~ .md\:ml-64 {
+		--inset-left: 0px;
+	}
+}
+@media screen and (width >= 64rem) {
+	.sidebar ~ main {
+		--page-padding: 2rem;
 	}
 }
 

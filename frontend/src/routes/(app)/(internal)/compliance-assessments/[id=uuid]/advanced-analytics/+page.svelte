@@ -515,7 +515,7 @@
 					{/if}
 					{#if data.compliance_assessment.scoring_enabled && sections.some((s: any) => s.scored_count > 0)}
 						<div
-							class="mt-5 border-t border-surface-100-900 pt-5 max-lg:overflow-x-auto mobile-scroll-fade"
+							class="mt-5 border-t border-surface-100-900 pt-5 compact:overflow-x-auto mobile-scroll-fade"
 						>
 							<table class="w-full text-sm">
 								<thead>
@@ -921,7 +921,7 @@
 						return { data: chartData, names };
 					})()}
 					<div
-						class="h-[350px] max-lg:h-(--compact-height)"
+						class="h-[350px] compact:h-(--compact-height)"
 						style="--compact-height: {Math.max(350, groups.length * 28 + 130)}px"
 					>
 						<StackedBarsNormalized
@@ -934,7 +934,7 @@
 						/>
 					</div>
 					<div
-						class="mt-5 border-t border-surface-100-900 pt-5 max-lg:overflow-x-auto mobile-scroll-fade"
+						class="mt-5 border-t border-surface-100-900 pt-5 compact:overflow-x-auto mobile-scroll-fade"
 					>
 						<table class="w-full text-sm">
 							<thead>

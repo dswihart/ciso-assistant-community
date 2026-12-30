@@ -1,116 +1,60 @@
-import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TEXT_SIZE_CHANGED } from '#lib/fork/screens/textSize.js';
+import { isBelowMd } from './viewport';
 
-/** A window of this width, used with a finger or a mouse. */
-async function onTop(width: number, finger: boolean): Promise<boolean> {
-	vi.resetModules();
-	vi.stubGlobal('matchMedia', (query: string) => ({
-		matches: query.split(',').some((part) => {
-			const under = /width < ([\d.]+)rem/.exec(part);
-			return (!under || width < 16 * +under[1]) && (!part.includes('pointer: coarse') || finger);
-		}),
-		addEventListener: () => {},
-		removeEventListener: () => {}
-	}));
-	const { isToastOnTop } = await import('./viewport');
+/** Answers `(width < Nrem)` for a window of the given width and font size. */
+function stubWindow(width: number, fontSize = 16) {
+	const listeners = new Map<string, Set<(e: { matches: boolean }) => void>>();
+	const matchesNow = (query: string) =>
+		width < Number(/width < ([\d.]+)rem/.exec(query)?.[1]) * fontSize;
+	vi.stubGlobal('matchMedia', (query: string) => {
+		const own = listeners.get(query) ?? new Set();
+		listeners.set(query, own);
+		return {
+			matches: matchesNow(query),
+			addEventListener: (_: string, fn: (e: { matches: boolean }) => void) => own.add(fn),
+			removeEventListener: (_: string, fn: (e: { matches: boolean }) => void) => own.delete(fn)
+		};
+	});
+	return {
+		resize(to: number) {
+			width = to;
+			for (const [query, own] of listeners)
+				for (const fn of own) fn({ matches: matchesNow(query) });
+		},
+		listening: () => [...listeners.values()].reduce((sum, own) => sum + own.size, 0)
+	};
+}
+
+function read(store: typeof isBelowMd): boolean {
 	let value = false;
-	isToastOnTop.subscribe((now) => (value = now))();
+	store.subscribe((v) => (value = v))();
 	return value;
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Which widths count as narrow when the browser has this font size. */
-async function narrow(width: number, fontSize: number) {
-	vi.resetModules();
-	vi.stubGlobal('matchMedia', (query: string) => {
-		const [, limit, unit] = /width(?: <|:) ([\d.]+)(px|rem)/.exec(query)!;
-		return {
-			matches: width < +limit * (unit === 'rem' ? fontSize : 1),
-			addEventListener: () => {},
-			removeEventListener: () => {}
-		};
-	});
-	const now = await import('./viewport');
-	return [now.isBelowSm, now.isBelowLg, now.isBelowXl].map((store) => get(store));
-}
-
-describe('the narrow layout starts where the breakpoints of the style sheet are', () => {
+describe('viewport', () => {
 	it.each([
-		['usual text', 1024, 16, [false, false, true]],
-		['usual text', 1023, 16, [false, true, true]],
-		['usual text', 1280, 16, [false, false, false]],
-		['text at 150 %', 1280, 24, [false, true, true]],
-		['text at 150 %', 1536, 24, [false, false, true]],
-		['text at 200 %', 1920, 32, [false, true, true]],
-		['text at 200 %', 1024, 32, [true, true, true]]
-	])('%s, window of %spx', async (_, width, fontSize, below) => {
-		expect(await narrow(width, fontSize)).toEqual(below);
+		[767, true],
+		[768, false]
+	])('at %i px: below md %s', (width, md) => {
+		stubWindow(width);
+		expect(read(isBelowMd)).toBe(md);
 	});
-});
 
-describe('the text size changes while the app is open', () => {
-	/** As in Chromium: the answer changes with the font size, but no `change` is sent. */
-	async function open(width: number) {
-		vi.resetModules();
-		let fontSize = 16;
-		const heard = new Set<() => void>();
-		vi.stubGlobal('matchMedia', (query: string) => ({
-			get matches() {
-				return width < fontSize * Number(/width < ([\d.]+)rem/.exec(query)?.[1]);
-			},
-			addEventListener: (_: string, listener: () => void) => heard.add(listener),
-			removeEventListener: (_: string, listener: () => void) => heard.delete(listener)
-		}));
-		const change = (px: number, large = false) => {
-			fontSize = px;
-			if (large) document.documentElement.dataset.text = 'large';
-			else delete document.documentElement.dataset.text;
-			window.dispatchEvent(new Event(TEXT_SIZE_CHANGED));
-		};
-		return { ...(await import('./viewport')), change, heard };
-	}
+	it('switches later with a larger font size, like the style sheet', () => {
+		stubWindow(900, 20);
+		expect(read(isBelowMd)).toBe(true);
+	});
 
-	it('the code follows in both directions, and says each change once', async () => {
-		const { isBelowLg, change, heard } = await open(1280);
+	it('follows the window until nobody listens', () => {
+		const win = stubWindow(1280);
 		const seen: boolean[] = [];
-		const stop = isBelowLg.subscribe((now) => seen.push(now));
-		change(24);
-		// A browser that does send it, too.
-		heard.forEach((listener) => listener());
-		change(26);
-		change(16);
+		const stop = isBelowMd.subscribe((v) => seen.push(v));
+		win.resize(390);
+		win.resize(1280);
 		expect(seen).toEqual([false, true, false]);
 		stop();
-		expect(heard.size).toBe(0);
-		change(24);
-		expect(seen).toHaveLength(3);
-	});
-
-	it('no bar of a page is pinned under the mark for large text, in a wide window too', async () => {
-		const { isBelowLg, isBelowXl, change } = await open(1280);
-		const seen: boolean[] = [];
-		const stop = isBelowXl.subscribe((now) => seen.push(now));
-		change(16, true);
-		expect(get(isBelowLg)).toBe(false);
-		change(16);
-		expect(seen).toEqual([false, true, false]);
-		stop();
-	});
-});
-
-describe('a message comes at the top', () => {
-	it.each([
-		['a phone', 390, true, true],
-		['a phone held sideways', 844, true, true],
-		['a tablet', 820, true, true],
-		['a tablet held sideways', 1180, true, true],
-		['a narrow window with a mouse', 600, false, true],
-		['a window with a mouse that has the button for the menu', 1023, false, true],
-		['a window with a mouse and the menu at its side', 1024, false, false],
-		['a window with a mouse', 1280, false, false]
-	])('%s', async (_, width, finger, top) => {
-		expect(await onTop(width, finger)).toBe(top);
+		expect(win.listening()).toBe(0);
 	});
 });

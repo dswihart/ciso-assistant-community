@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { fly } from 'svelte/transition';
+	import { fly } from '#lib/components/utils/transitions.js';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { getToastStore } from '#lib/components/Toast/stores.js';
 	import { translateChoiceLabel } from '#lib/utils/i18n.js';
@@ -1489,7 +1489,7 @@
 		</div>
 
 		<section
-			class="card bg-surface-50-950 border border-surface-200-800 shadow-lg sticky bottom-3 z-10"
+			class="card bg-surface-50-950 border border-surface-200-800 shadow-lg sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10"
 		>
 			<div class="flex flex-wrap items-start gap-6 p-4">
 				<div class="min-w-72 text-sm">

@@ -648,7 +648,9 @@
 			</Tabs.List>
 
 			<Tabs.Content value="timeline" class="pt-4">
-				<div class="flex flex-row justify-between items-center mb-4 max-lg:flex-wrap max-lg:gap-2">
+				<div
+					class="flex flex-row justify-between items-center mb-4 compact:flex-wrap compact:gap-2"
+				>
 					<Search {handler} />
 					<RowsPerPage {handler} />
 				</div>

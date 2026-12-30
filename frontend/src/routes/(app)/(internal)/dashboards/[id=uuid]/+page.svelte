@@ -91,19 +91,19 @@
 <div class="p-6 space-y-4 dashboard-print">
 	<!-- Header -->
 	<!-- fork: a long description has a row of its own, and the buttons stand below it. -->
-	<div class="flex justify-between items-start gap-2 max-lg:flex-col lg:flex-wrap">
-		<div class="flex items-start grow gap-4 flex-wrap max-lg:min-w-0 lg:max-w-full">
+	<div class="flex justify-between items-start gap-2 compact:flex-col md:flex-wrap">
+		<div class="flex items-start grow gap-4 flex-wrap compact:min-w-0 md:max-w-full">
 			<a href="/dashboards" class="btn preset-tonal no-print">
 				<i class="fa-solid fa-arrow-left"></i>
 				{m.back()}
 			</a>
 			<h1 class="text-2xl font-bold">{dashboard.name}</h1>
 			{#if dashboard.description}
-				<span class="text-surface-500 lg:min-w-80 lg:flex-1">- {dashboard.description}</span>
+				<span class="text-surface-500 md:min-w-80 md:flex-1">- {dashboard.description}</span>
 			{/if}
 		</div>
 		<div
-			class="flex justify-end items-start gap-2 no-print flex-wrap lg:grow max-lg:justify-start max-lg:w-full"
+			class="flex justify-end items-start gap-2 no-print flex-wrap md:grow compact:justify-start compact:w-full"
 		>
 			{#if widgetTitles.length > 0}
 				<MultiSelect
@@ -113,7 +113,7 @@
 					placeholder={m.widgets()}
 					aria-label={m.widgets()}
 					closeDropdownOnSelect={false}
-					outerDivClass="!input !bg-surface-100-900 !px-2 !flex min-w-64 max-w-1/2! lg:max-w-128! lg:w-64! lg:grow max-lg:max-w-full! max-lg:min-w-0! max-lg:w-full"
+					outerDivClass="!input !bg-surface-100-900 !px-2 !flex min-w-64 max-w-1/2! md:max-w-128! md:w-64! md:grow compact:max-w-full! compact:min-w-0! compact:w-full"
 					liSelectedClass="!chip !bg-surface-300-700 !text-surface-900-100"
 					inputClass="focus:ring-0! focus:outline-hidden!"
 				/>
@@ -138,7 +138,7 @@
 
 	<!-- Widgets Grid -->
 	<div
-		class="bg-surface-50-950 rounded-lg p-4 -mx-2 max-lg:[&>.grid]:grid-cols-1! max-lg:[&>.grid]:grid-rows-none! max-lg:[&_[data-paper-span]]:col-auto! max-lg:[&_[data-paper-span]]:row-auto!"
+		class="bg-surface-50-950 rounded-lg p-4 -mx-2 compact:[&>.grid]:grid-cols-1! compact:[&>.grid]:grid-rows-none! compact:[&_[data-paper-span]]:col-auto! compact:[&_[data-paper-span]]:row-auto!"
 	>
 		{#if filteredWidgets.length > 0}
 			<DashboardGrid widgets={filteredWidgets} />

@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { breadcrumbs, syncBreadcrumbsToCurrentUrl } from '#lib/utils/breadcrumbs.js';
+	import {
+		breadcrumbs,
+		currentCrumbLabel,
+		syncBreadcrumbsToCurrentUrl,
+		titleFromPath
+	} from '#lib/utils/breadcrumbs.js';
 	import { URL_MODEL_MAP } from '#lib/utils/crud.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
 	import { pageTitle } from '#lib/utils/stores.js';
@@ -16,12 +21,8 @@
 			page.data.str ??
 			page.data.name ??
 			getUrlModelTitle() ??
-			getBreadcrumbTitle();
+			(currentCrumbLabel($breadcrumbs, page.url.pathname) || titleFromPath(page.url.pathname));
 		return safeTranslate(title);
-	}
-
-	function getBreadcrumbTitle(): string | undefined {
-		return $breadcrumbs.length > 1 ? $breadcrumbs[$breadcrumbs.length - 1]?.label : undefined;
 	}
 
 	function getUrlModelTitle(): string | undefined {
@@ -58,7 +59,7 @@
 </script>
 
 <ol
-	class="flex items-center gap-4 h-6 max-lg:h-auto max-lg:min-h-6 overflow-hidden whitespace-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&>li]:shrink-0"
+	class="flex items-center gap-4 h-6 compact:h-auto compact:min-h-6 overflow-hidden whitespace-nowrap compact:overflow-x-auto compact:[scrollbar-width:none] compact:[&>li]:shrink-0"
 >
 	{#each $breadcrumbs as c, i}
 		{#if i == $breadcrumbs.length - 1}

@@ -211,9 +211,9 @@ WORK = {
     "security_exceptions": link(m.SecurityException, "security_exceptions"),
     "comments": lambda row: row.comments.create(body="Why?", folder=row.folder),
     "findings": lambda row: row.findings.create(name="Gap", folder=row.folder),
-    "validationflow": lambda row: m.ValidationFlow.objects.create(
+    "validation": lambda row: m.ValidationFlow.objects.create(
         folder=row.folder
-    ).requirement_assessments.add(row),
+    ).set_items("requirement_assessments", [row]),
 }
 
 
@@ -1142,7 +1142,7 @@ def test_each_field_and_link_of_a_requirement_is_sorted():
     }
     found = {field.name for field in m.RequirementAssessment._meta.get_fields()}
     assert found == {*records.VALUES, *records.LINKS} | not_work
-    assert set(WORK) == {*records.VALUES, *records.LINKS}
+    assert set(WORK) == {*records.VALUES, *records.LINKS, "validation"}
 
 
 def deleted_with(model):

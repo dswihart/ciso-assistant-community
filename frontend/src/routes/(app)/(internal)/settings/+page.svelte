@@ -24,7 +24,9 @@
 		group = e.value;
 	}}
 >
-	<Tabs.List class="flex-nowrap overflow-x-auto gap-2 max-lg:*:shrink-0 max-lg:*:whitespace-nowrap">
+	<Tabs.List
+		class="flex-nowrap overflow-x-auto gap-2 compact:*:shrink-0 compact:*:whitespace-nowrap"
+	>
 		<Tabs.Trigger value="general"><i class="fa-solid fa-globe"></i> {m.general()}</Tabs.Trigger>
 		<Tabs.Trigger value="sso"><i class="fa-solid fa-key"></i> {m.sso()}</Tabs.Trigger>
 		<Tabs.Trigger value="featureFlags"

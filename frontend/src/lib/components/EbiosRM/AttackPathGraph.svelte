@@ -3,7 +3,7 @@
 	import { GraphLayoutType, GraphNodeShape, GraphLinkArrowStyle } from '@unovis/ts';
 	import { m } from '#paraglide/messages.js';
 	import { safeTranslate } from '#lib/utils/i18n.js';
-	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { isBelowMd } from '#lib/utils/viewport.js';
 
 	// Track the app dark mode (`.dark` on <html>) so the SVG-rendered
 	// node fill and labels stay readable. Unovis only reacts to
@@ -429,11 +429,13 @@
 	const nodeLabel = () => '';
 </script>
 
-<div class="chart bg-surface-50-950 rounded-lg shadow-sm max-lg:overflow-x-auto mobile-scroll-fade">
+<div
+	class="chart bg-surface-50-950 rounded-lg shadow-sm compact:overflow-x-auto mobile-scroll-fade"
+>
 	<VisSingleContainer
 		data={processedData}
-		height={$isBelowLg ? compactHeight : height}
-		class="max-lg:min-w-[1400px]"
+		height={$isBelowMd ? compactHeight : height}
+		class="compact:min-w-[1400px]"
 	>
 		<VisGraph
 			{nodeShape}
@@ -446,7 +448,7 @@
 			{layoutType}
 			{layoutNodeGroup}
 			{panels}
-			disableZoom={disableZoom || $isBelowLg}
+			disableZoom={disableZoom || $isBelowMd}
 			{layoutParallelGroupSpacing}
 			{layoutParallelNodesPerColumn}
 			{linkStroke}

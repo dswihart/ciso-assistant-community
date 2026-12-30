@@ -1156,7 +1156,7 @@
 							>{m.folder()}</label
 						>
 						<label
-							class="flex items-center gap-1 text-[11px] text-surface-600-400 lg:max-xl:whitespace-normal whitespace-nowrap cursor-pointer"
+							class="flex items-center gap-1 text-[11px] text-surface-600-400 md:max-xl:whitespace-normal whitespace-nowrap cursor-pointer"
 						>
 							<input
 								type="checkbox"

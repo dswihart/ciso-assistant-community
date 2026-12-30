@@ -1,9 +1,9 @@
 /*
-  The report of an EBIOS RM study from 1024px on: the buttons of the five workshops are fixed at the right
+  The report of an EBIOS RM study from 768px on: the buttons of the five workshops are fixed at the right
   edge of the window. The report is at most 64rem wide. Where there is not enough room beside it, it
   leaves that room free itself. `100%` is the width of the page beside the menu. On paper there are no buttons.
 */
-@media screen and (width >= 64rem) {
+@media screen and (width >= 48rem) {
 	.workshop-report {
 		padding-right: max(2rem, 7rem - (100% - min(64rem, 100%)) / 2);
 	}

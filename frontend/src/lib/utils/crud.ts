@@ -3,6 +3,8 @@
 import EvidenceFileName from '#lib/components/ModelTable/field/EvidenceFileName.svelte';
 import NotificationTitle from '#lib/components/ModelTable/field/NotificationTitle.svelte';
 import CommitmentTarget from '#lib/components/ModelTable/field/CommitmentTarget.svelte';
+import CollectionStanding from '#lib/components/ModelTable/field/CollectionStanding.svelte';
+import CollectionSummary from '#lib/components/ModelTable/field/CollectionSummary.svelte';
 import ScheduleDisplay from '#lib/components/ModelTable/field/ScheduleDisplay.svelte';
 import LanguageDisplay from '#lib/components/ModelTable/field/LanguageDisplay.svelte';
 import FrameworkName from '#lib/components/ModelTable/field/FrameworkName.svelte';
@@ -12,6 +14,8 @@ import LibraryActions from '#lib/components/ModelTable/field/LibraryActions.svel
 import UserGroupNameDisplay from '#lib/components/ModelTable/field/UserGroupNameDisplay.svelte';
 import LecChartPreview from '#lib/components/ModelTable/field/LecChartPreview.svelte';
 import TriggerTypesDisplay from '#lib/components/ModelTable/field/TriggerTypesDisplay.svelte';
+import MainAssetTier from '#lib/components/ModelTable/field/MainAssetTier.svelte';
+import SecurityPath from '#lib/components/ModelTable/field/SecurityPath.svelte';
 import TierBadge from '#lib/components/ModelTable/field/TierBadge.svelte';
 import TierSource from '#lib/components/ModelTable/field/TierSource.svelte';
 import DpiaRequirementSource from '#lib/components/ModelTable/field/DpiaRequirementSource.svelte';
@@ -259,6 +263,7 @@ export interface ModelMapEntry {
 	foreignKeyFields?: ForeignKeyField[];
 	reverseForeignKeyFields?: ReverseForeignKeyField[];
 	hideEmptyReverseTabs?: boolean;
+	/** Detail action giving the tab counts in one request; a tab it leaves out asks its own list. */
 	reverseCountsEndpoint?: string;
 	selectFields?: SelectField[];
 	selectOptions?: Record<string, SelectFieldData[]>;
@@ -315,6 +320,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'domains',
 		verboseName: 'Domain',
 		verboseNamePlural: 'Domains',
+		reverseCountsEndpoint: 'usage',
 		listViewUrlParams: '?content_type=DO&content_type=GL',
 		foreignKeyFields: [
 			{ field: 'parent_folder', urlModel: 'folders' },
@@ -353,6 +359,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'perimeters',
 		verboseName: 'Perimeter',
 		verboseNamePlural: 'Perimeters',
+		reverseCountsEndpoint: 'usage',
 		foreignKeyFields: [
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' },
 			{ field: 'default_assignee', urlModel: 'actors' }
@@ -621,6 +628,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'appliedControls',
 		verboseName: 'Applied control',
 		verboseNamePlural: 'Applied controls',
+		reverseCountsEndpoint: 'usage',
 		flaggedFields: {
 			commitment_state: 'commitment_management',
 			committed_eta: 'commitment_management',
@@ -788,6 +796,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'policies',
 		verboseName: 'Policy',
 		verboseNamePlural: 'Policies',
+		reverseCountsEndpoint: 'usage',
 		foreignKeyFields: [
 			{ field: 'reference_control', urlModel: 'reference-controls', urlParams: 'category=policy' },
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' },
@@ -871,6 +880,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'vulnerabilities',
 		verboseName: 'Vulnerability',
 		verboseNamePlural: 'Vulnerabilities',
+		reverseCountsEndpoint: 'usage',
 		flaggedFields: { state: 'vulnerability_sla' },
 		detailViewFields: [
 			{ field: 'ref_id' },
@@ -1093,6 +1103,10 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'contracts', urlModel: 'contracts' },
 			{ field: 'requirement_assessments', urlModel: 'requirement-assessments' },
 			{ field: 'risk_scenarios', urlModel: 'risk-scenarios' },
+			{ field: 'applied_controls', urlModel: 'applied-controls' },
+			{ field: 'assets', urlModel: 'assets' },
+			{ field: 'findings', urlModel: 'findings' },
+			{ field: 'vulnerabilities', urlModel: 'vulnerabilities' },
 			{ field: 'requester', urlModel: 'users' }
 		],
 		selectFields: [{ field: 'status' }],
@@ -1142,6 +1156,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'assets',
 		verboseName: 'Asset',
 		verboseNamePlural: 'Assets',
+		reverseCountsEndpoint: 'usage',
 		detailViewFields: [
 			{ field: 'id' },
 			{ field: 'folder' },
@@ -1151,6 +1166,9 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'type' },
 			{ field: 'asset_class' },
 			{ field: 'lifecycle_stage' },
+			{ field: 'security_tier' },
+			{ field: 'is_internet_facing' },
+			{ field: 'is_crown_jewel' },
 			{ field: 'parent_assets' },
 			{ field: 'support_assets' },
 			{ field: 'children_assets' },
@@ -1182,6 +1200,12 @@ export const URL_MODEL_MAP: ModelMap = {
 			},
 			{ field: 'asset', urlModel: 'findings', disableDelete: true },
 			{ field: 'asset', urlModel: 'asset-assessments' },
+			{
+				field: 'asset',
+				urlModel: 'asset-tier-changes',
+				disableCreate: true,
+				disableDelete: true
+			},
 			{
 				field: 'assets',
 				urlModel: 'vulnerabilities',
@@ -1241,6 +1265,7 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'owner', urlModel: 'actors' },
 			{ field: 'asset_class', urlModel: 'asset-class' },
 			{ field: 'lifecycle_stage', urlModel: 'terminologies' },
+			{ field: 'security_tier', urlModel: 'terminologies' },
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' },
 			{ field: 'filtering_labels', urlModel: 'filtering-labels' },
 			{ field: 'ebios_rm_studies', urlModel: 'ebios-rm', endpointUrl: 'ebios-rm/studies' },
@@ -1334,6 +1359,9 @@ export const URL_MODEL_MAP: ModelMap = {
 
 		verboseName: 'User group',
 		verboseNamePlural: 'User groups',
+		flaggedFields: {
+			idp_group_count: ['idp_groups', 'jit_provisioning']
+		},
 		foreignKeyFields: [
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' }
 		],
@@ -1477,7 +1505,8 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'library' },
 			{ field: 'pages_count' },
 			{ field: 'responses_count' },
-			{ field: 'always_review' }
+			{ field: 'always_review' },
+			{ field: 'enabled' }
 		],
 		foreignKeyFields: [
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' },
@@ -1559,6 +1588,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'evidences',
 		verboseName: 'Evidence',
 		verboseNamePlural: 'Evidences',
+		reverseCountsEndpoint: 'usage',
 		fileFields: ['attachment'],
 		foreignKeyFields: [
 			{
@@ -1887,6 +1917,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'entities',
 		verboseName: 'Entity',
 		verboseNamePlural: 'Entities',
+		reverseCountsEndpoint: 'usage',
 		detailViewFields: [
 			{ field: 'id' },
 			{ field: 'ref_id' },
@@ -1904,6 +1935,7 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'entity', urlModel: 'representatives' },
 			{ field: 'provider_entity', urlModel: 'solutions' },
 			{ field: 'provider_entity', urlModel: 'contracts' },
+			{ field: 'entities', urlModel: 'incidents', disableDelete: true },
 			{ field: 'entity', urlModel: 'entity-scores' },
 			{
 				field: 'entity',
@@ -2150,6 +2182,22 @@ export const URL_MODEL_MAP: ModelMap = {
 		],
 		selectFields: [{ field: 'source' }]
 	},
+	'asset-tier-changes': {
+		name: 'assettierchange',
+		localName: 'assetTierChange',
+		localNamePlural: 'assetTierChanges',
+		verboseName: 'Asset tier change',
+		verboseNamePlural: 'Asset tier changes',
+		foreignKeyFields: [
+			{ field: 'asset', urlModel: 'assets' },
+			{ field: 'tier', urlModel: 'terminologies' },
+			{ field: 'previous_tier', urlModel: 'terminologies' },
+			{ field: 'response', urlModel: 'quick-form-responses' },
+			{ field: 'changed_by', urlModel: 'users' },
+			{ field: 'folder', urlModel: 'folders' }
+		],
+		selectFields: [{ field: 'source' }]
+	},
 	'solution-tier-changes': {
 		name: 'solutiontierchange',
 		localName: 'solutionTierChange',
@@ -2368,6 +2416,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'processings',
 		verboseName: 'processing',
 		verboseNamePlural: 'processings',
+		reverseCountsEndpoint: 'usage',
 		selectFields: [{ field: 'status' }, { field: 'role' }],
 		foreignKeyFields: [
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' },
@@ -3002,6 +3051,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'securityExceptions',
 		verboseName: 'Security exception',
 		verboseNamePlural: 'Security exceptions',
+		reverseCountsEndpoint: 'usage',
 		detailViewFields: [
 			{ field: 'ref_id' },
 			{ field: 'name' },
@@ -3177,6 +3227,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'findings',
 		verboseName: 'Finding',
 		verboseNamePlural: 'Findings',
+		reverseCountsEndpoint: 'usage',
 		markdownFields: ['recommendation'],
 		foreignKeyFields: [
 			{ field: 'findings_assessment', urlModel: 'findings-assessments' },
@@ -3299,6 +3350,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'incidents',
 		verboseName: 'Incident',
 		verboseNamePlural: 'Incidents',
+		reverseCountsEndpoint: 'usage',
 		flaggedFields: {
 			nis2_significant: 'nis2',
 			nis2_malicious_intent: 'nis2',
@@ -3427,6 +3479,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'taskTemplates',
 		verboseName: 'Task template',
 		verboseNamePlural: 'Task templates',
+		reverseCountsEndpoint: 'usage',
 		flaggedFields: {
 			commitment_state: 'commitment_management',
 			committed_eta: 'commitment_management',
@@ -3610,6 +3663,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		localNamePlural: 'organisationObjectives',
 		verboseName: 'Organisation objective',
 		verboseNamePlural: 'Organisation objectives',
+		reverseCountsEndpoint: 'usage',
 		selectFields: [{ field: 'status' }, { field: 'health' }],
 		foreignKeyFields: [
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' },
@@ -4044,6 +4098,7 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'id' },
 			{ field: 'folder' },
 			{ field: 'linked_collection', urlModel: 'generic-collections' },
+			{ field: 'asset' },
 			{ field: 'checklist', urlModel: 'compliance-assessments' },
 			{ field: 'commission_date', type: 'date' },
 			{ field: 'duration_months' },
@@ -4052,6 +4107,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		],
 		foreignKeyFields: [
 			{ field: 'folder', urlModel: 'folders' },
+			{ field: 'asset', urlModel: 'assets' },
 			{ field: 'author', urlModel: 'actors' },
 			{ field: 'checklist', urlModel: 'compliance-assessments' },
 			{ field: 'linked_collection', urlModel: 'generic-collections' },
@@ -4081,6 +4137,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		verboseName: 'Project',
 		verboseNamePlural: 'Projects',
 		endpointUrl: 'pmbok/projects',
+		unsortableColumns: ['security_path'],
 		detailViewFields: [
 			{ field: 'id' },
 			{ field: 'folder' },
@@ -4098,6 +4155,7 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'progress' },
 			{ field: 'budget' },
 			{ field: 'currency' },
+			{ field: 'main_asset' },
 			{ field: 'linked_collection', urlModel: 'generic-collections' },
 			{ field: 'parent_project', urlModel: 'projects' },
 			{ field: 'updated_at', type: 'datetime' }
@@ -4106,6 +4164,7 @@ export const URL_MODEL_MAP: ModelMap = {
 			{ field: 'folder', urlModel: 'folders' },
 			{ field: 'owner', urlModel: 'actors' },
 			{ field: 'sponsor', urlModel: 'actors' },
+			{ field: 'main_asset', urlModel: 'assets' },
 			{ field: 'linked_collection', urlModel: 'generic-collections' },
 			{ field: 'parent_project', urlModel: 'projects' },
 			{ field: 'filtering_labels', urlModel: 'filtering-labels' },
@@ -4442,6 +4501,7 @@ export const URL_MODEL_MAP: ModelMap = {
 		foreignKeyFields: [
 			{ field: 'folder', urlModel: 'folders', urlParams: 'content_type=DO&content_type=GL' },
 			{ field: 'preset', urlModel: 'presets' },
+			{ field: 'project', urlModel: 'projects' },
 			{ field: 'applied_by', urlModel: 'users' }
 		],
 		filters: [{ field: 'folder' }, { field: 'preset' }]
@@ -4468,6 +4528,12 @@ const FIELD_COMPONENT_MAP = {
 	},
 	commitments: {
 		target: CommitmentTarget
+	},
+	'metric-definitions': {
+		collection: CollectionSummary
+	},
+	'metric-instances': {
+		collection: CollectionStanding
 	},
 	'task-templates': {
 		schedule: ScheduleDisplay
@@ -4507,6 +4573,18 @@ const FIELD_COMPONENT_MAP = {
 	},
 	solutions: {
 		tier: TierBadge
+	},
+	assets: {
+		security_tier: TierBadge
+	},
+	projects: {
+		main_asset: MainAssetTier,
+		security_path: SecurityPath
+	},
+	'asset-tier-changes': {
+		tier: TierBadge,
+		previous_tier: TierBadge,
+		source: TierSource
 	},
 	'entity-tier-changes': {
 		tier: TierBadge,

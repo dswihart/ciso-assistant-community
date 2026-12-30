@@ -64,7 +64,7 @@
 	{:else}
 		<div class="overflow-x-auto mobile-scroll-fade">
 			<table
-				class="w-full text-sm max-lg:min-w-[36rem] max-lg:[&_td]:pr-3 max-lg:[&_th]:pr-3"
+				class="w-full text-sm compact:min-w-[36rem] compact:[&_td]:pr-3 compact:[&_th]:pr-3"
 				data-testid="my-tasks-table"
 			>
 				<thead class="text-surface-600-400 border-b border-surface-200-800">
@@ -100,7 +100,7 @@
 									--
 								{/each}
 							</td>
-							<td class="py-2 max-lg:whitespace-nowrap">{due(task) ?? '--'}</td>
+							<td class="py-2 compact:whitespace-nowrap">{due(task) ?? '--'}</td>
 							<td class="py-2">
 								{#if task.status}
 									<select

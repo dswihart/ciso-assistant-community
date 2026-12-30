@@ -67,14 +67,14 @@
 
 {#if data.data.attachment}
 	<div class="card mt-8 px-6 py-4 bg-surface-50-950 flex flex-col shadow-lg space-y-4">
-		<div class="flex flex-row justify-between max-lg:flex-wrap max-lg:gap-2">
+		<div class="flex flex-row justify-between compact:flex-wrap compact:gap-2">
 			<h4
-				class="h4 font-semibold max-lg:min-w-0 max-lg:break-words"
+				class="h4 font-semibold compact:min-w-0 compact:break-words"
 				data-testid="attachment-name-title"
 			>
 				{data.data.attachment}
 			</h4>
-			<div class="space-x-2 max-lg:flex max-lg:items-stretch">
+			<div class="space-x-2 compact:flex compact:items-stretch">
 				<Anchor
 					href={`./${data.data.id}/attachment`}
 					class="btn preset-filled-primary-500 h-fit"
@@ -86,7 +86,7 @@
 						onclick={(_) => {
 							modalConfirm(data.data.id, data.data.attachment, '?/deleteAttachment');
 						}}
-						class="btn preset-filled-tertiary-500 h-full max-lg:h-auto"
+						class="btn preset-filled-tertiary-500 h-full compact:h-auto"
 						aria-label={m.delete()}><i class="fa-solid fa-trash"></i></button
 					>
 				{/if}

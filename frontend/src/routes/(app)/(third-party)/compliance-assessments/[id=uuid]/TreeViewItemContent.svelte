@@ -303,7 +303,7 @@
 
 {#if !displayOnlyAssessableNodes || assessable || hasAssessableChildren}
 	<div
-		class="flex flex-row justify-between space-x-8 max-lg:flex-wrap max-lg:space-x-0 max-lg:gap-2"
+		class="flex flex-row justify-between space-x-8 compact:flex-wrap compact:space-x-0 compact:gap-2"
 	>
 		<div class="flex flex-1 justify-center flex-col">
 			<div class="flex flex-row space-x-2 items-center" style="font-weight: 300;">
@@ -315,7 +315,7 @@
 							href={canEditRequirementAssessment
 								? `/requirement-assessments/${ra_id}/edit?next=${page.url.pathname}`
 								: `/requirement-assessments/${ra_id}?next=${page.url.pathname}`}
-							class="w-full flex flex-row justify-between items-center gap-2 max-lg:flex-wrap rounded-base hover:text-primary-500"
+							class="w-full flex flex-row justify-between items-center gap-2 compact:flex-wrap rounded-base hover:text-primary-500"
 						>
 							<div class="max-w-[80ch]">
 								{#if title || description}

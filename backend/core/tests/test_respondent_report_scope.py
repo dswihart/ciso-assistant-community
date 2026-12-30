@@ -5,7 +5,9 @@ import io
 import json
 import zipfile
 
+import openpyxl
 import pytest
+from pypdf import PdfReader
 from django.contrib.auth.models import Permission
 from django.core.files.base import ContentFile
 from django.db import connection
@@ -25,6 +27,7 @@ from core.models import (
     FindingsAssessment,
     Framework,
     Question,
+    QuestionChoice,
     RequirementAssignment,
     RiskAssessment,
     RiskMatrix,
@@ -35,6 +38,7 @@ from core.models import (
     ValidationFlow,
 )
 from core.startup import startup
+from core.tasks import notify_audit_assignees
 from core.utils import UserGroupCodename
 from core.views import ComplianceAssessmentViewSet, RequirementAssessmentViewSet
 from iam.models import Folder, Role, RoleAssignment, User, UserGroup
@@ -143,6 +147,45 @@ def test_csv_and_xlsx_hold_only_assigned_rows_without_hidden_fields(setup):
         content = "".join(z.read(n).decode(errors="ignore") for n in z.namelist())
     assert "OBS_RA2" not in content
     assert "non_compliant" not in content
+
+
+@pytest.mark.django_db
+def test_xlsx_questions_sheet_holds_only_assigned_rows(setup):
+    client, audit, ra1, ra2, *_ = setup
+    for ra, tag in ((ra1, "RA1"), (ra2, "RA2")):
+        question = Question.objects.create(
+            requirement_node=ra.requirement,
+            urn=f"urn:test:q:{tag.lower()}",
+            text=f"QUESTION_{tag}",
+            type=Question.Type.TEXT,
+            folder=ra.requirement.folder,
+        )
+        Answer.objects.create(
+            requirement_assessment=ra,
+            question=question,
+            value=f"ANSWER_{tag}",
+            folder=ra.folder,
+        )
+
+    def rows(user_client):
+        workbook = openpyxl.load_workbook(
+            io.BytesIO(user_client.get(_url(audit, "xlsx")).content)
+        )
+        header, *values = workbook["Questions"].iter_rows(values_only=True)
+        records = [dict(zip(header, value)) for value in values]
+        return {(r["question"], r["answer"], r["compliance_result"]) for r in records}
+
+    # The respondent does not see the result, nor the other respondent's requirement.
+    assert rows(client) == {("QUESTION_RA1", "ANSWER_RA1", None)}
+
+    auditor = APIClient()
+    auditor.force_authenticate(
+        user=User.objects.create_superuser("admin@internal.test", "x")
+    )
+    assert rows(auditor) == {
+        ("QUESTION_RA1", "ANSWER_RA1", "non_compliant"),
+        ("QUESTION_RA2", "ANSWER_RA2", "non_compliant"),
+    }
 
 
 @pytest.mark.django_db
@@ -598,6 +641,281 @@ def test_evidence_and_tasks_of_other_rows_are_hidden(setup):
     assert "EV_RA1" not in listed and "EV_AUDIT" not in listed
 
 
+def _archive(client, audit):
+    response = client.get(_url(audit, "submission-archive"))
+    assert response.status_code == 200
+    return zipfile.ZipFile(io.BytesIO(b"".join(response.streaming_content)))
+
+
+@pytest.mark.django_db
+def test_submission_archive_holds_only_what_the_respondent_may_read(setup):
+    client, audit, ra1, ra2, _, a1 = setup
+    for ra, name in ((ra1, "own"), (ra2, "other")):
+        evidence = Evidence.objects.create(name=name, folder=audit.folder)
+        EvidenceRevision.objects.create(
+            evidence=evidence,
+            folder=audit.folder,
+            link=f"https://{name}.test",
+            attachment=ContentFile(name.encode(), name=f"{name}.txt"),
+        )
+        ra.evidences.add(evidence)
+    assert client.get(_url(audit, "submission-archive")).status_code == 403
+
+    RequirementAssignment.objects.filter(actor=a1.actor).update(
+        status=RequirementAssignment.Status.SUBMITTED
+    )
+    with _archive(client, audit) as z:
+        files = [n for n in z.namelist() if n.startswith("evidences/")]
+        assert len(files) == 1 and z.read(files[0]) == b"own"
+        name = files[0].removeprefix("evidences/")
+        assert z.read("evidences.txt").decode() == f"own: {name}, https://own.test"
+        text = "".join(
+            page.extract_text()
+            for page in PdfReader(io.BytesIO(z.read("attestation.pdf"))).pages
+        )
+    assert "OBS_RA1" in text
+    assert "OBS_RA2" not in text
+    assert "Non-compliant" not in text
+
+    audit.field_visibility = {
+        **(audit.field_visibility or {}),
+        "evidences": {"auditor": "edit", "respondent": "hidden"},
+    }
+    audit.save()
+    with _archive(client, audit) as z:
+        assert z.namelist() == ["attestation.pdf"]
+
+
+@pytest.mark.django_db
+def test_submission_archive_leaves_out_unsent_assignments(setup):
+    client, audit, ra1, ra2, _, a1 = setup
+    for ra, name in ((ra1, "sent"), (ra2, "unsent")):
+        evidence = Evidence.objects.create(name=name, folder=audit.folder)
+        EvidenceRevision.objects.create(
+            evidence=evidence, folder=audit.folder, link=f"https://{name}.test"
+        )
+        ra.evidences.add(evidence)
+    RequirementAssignment.objects.filter(actor=a1.actor).update(
+        status=RequirementAssignment.Status.SUBMITTED
+    )
+    unsent = RequirementAssignment.objects.create(
+        compliance_assessment=audit,
+        folder=audit.folder,
+        status=RequirementAssignment.Status.DRAFT,
+    )
+    unsent.actor.set([a1.actor])
+    unsent.requirement_assessments.set([ra2])
+    with _archive(client, audit) as z:
+        assert z.read("evidences.txt").decode() == "sent: https://sent.test"
+
+    ra2.evidences.add(Evidence.objects.get(name="sent"))
+    with _archive(client, audit) as z:
+        assert z.read("evidences.txt").decode() == "sent: https://sent.test"
+
+    unsent.requirement_assessments.add(ra1)
+    with _archive(client, audit) as z:
+        assert z.read("evidences.txt").decode() == "sent: https://sent.test"
+
+    ra2.assignments.exclude(pk=unsent.pk).update(
+        status=RequirementAssignment.Status.SUBMITTED
+    )
+    with _archive(client, audit) as z:
+        assert z.read("evidences.txt").decode() == "sent: https://sent.test"
+
+
+@pytest.mark.django_db
+def test_submission_archive_fails_when_a_file_is_missing(setup):
+    client, audit, ra1, *_, a1 = setup
+    evidence = Evidence.objects.create(name="own", folder=audit.folder)
+    revision = EvidenceRevision.objects.create(
+        evidence=evidence,
+        folder=audit.folder,
+        attachment=ContentFile(b"own", name="own.txt"),
+    )
+    ra1.evidences.add(evidence)
+    RequirementAssignment.objects.filter(actor=a1.actor).update(
+        status=RequirementAssignment.Status.SUBMITTED
+    )
+    revision.attachment.storage.delete(revision.attachment.name)
+    response = client.get(_url(audit, "submission-archive"))
+    assert response.status_code == 500
+    assert response.json() == {"error": "submissionArchiveFailed"}
+
+
+@pytest.mark.django_db
+def test_hidden_annotation_is_not_served_to_respondents(setup):
+    client, audit, ra1, *_ = setup
+    ra1.requirement.annotation = "Reviewer note"
+    ra1.requirement.save()
+    question = Question.objects.create(
+        requirement_node=ra1.requirement,
+        urn=f"{ra1.requirement.urn}:question:1",
+        type="unique_choice",
+        annotation="Question note",
+    )
+    QuestionChoice.objects.create(
+        question=question,
+        urn=f"{question.urn}:choice:1",
+        value="Yes",
+        annotation="Choice note",
+    )
+    notes = ("Reviewer note", "Question note", "Choice note")
+    assignment = ra1.assignments.get()
+    auditor = APIClient()
+    auditor.force_authenticate(
+        user=User.objects.create_superuser("admin@internal.test", "x")
+    )
+    urls = [
+        f"/api/requirement-assignments/{assignment.id}/requirements_list/",
+        _url(audit, "requirements_list"),
+        f"/api/requirement-assessments/{ra1.id}/",
+        _url(audit, "compliance_assessment_csv"),
+    ]
+
+    assert all("Reviewer note" in client.get(url).content.decode() for url in urls)
+
+    audit.field_visibility["annotation"] = {"auditor": "read", "respondent": "hidden"}
+    audit.save()
+    for url in urls:
+        response = client.get(url)
+        assert response.status_code == 200
+        assert not any(note in response.content.decode() for note in notes)
+        assert "Reviewer note" in auditor.get(url).content.decode()
+    served = auditor.get(urls[1]).content.decode()
+    assert "Question note" in served and "Choice note" in served
+    xlsx = lambda c: str(
+        [
+            *openpyxl.load_workbook(
+                io.BytesIO(c.get(_url(audit, "xlsx")).content)
+            ).active.values
+        ]
+    )
+    assert "Reviewer note" not in xlsx(client)
+    assert "Reviewer note" in xlsx(auditor)
+
+
+@pytest.mark.django_db
+def test_annotations_of_mapping_links_follow_the_annotation_setting(setup):
+    client, audit, ra1, *_ = setup
+    ra1.mapping_inference = {
+        "source_requirement_assessments": {
+            "urn:test:source:1": {"str": "Source 1", "annotation": "Link note"}
+        }
+    }
+    ra1.save()
+    auditor = APIClient()
+    auditor.force_authenticate(
+        user=User.objects.create_superuser("admin@internal.test", "x")
+    )
+    urls = [
+        f"/api/requirement-assignments/{ra1.assignments.get().id}/requirements_list/",
+        _url(audit, "requirements_list"),
+        f"/api/requirement-assessments/{ra1.id}/",
+    ]
+    trees = [_url(audit, action) for action in ("tree", "combined_tree", "soa")]
+    for hidden_from, reader in (("respondent", client), ("auditor", auditor)):
+        for access in ("hidden", "read"):
+            audit.field_visibility = {
+                "result": {"auditor": "edit", "respondent": "read"},
+                "annotation": {
+                    "auditor": "read",
+                    "respondent": "read",
+                    hidden_from: access,
+                },
+            }
+            audit.save()
+            for url in urls:
+                body = reader.get(url).content.decode()
+                assert "Source 1" in body
+                assert ("Link note" in body) is (access == "read")
+    # The trees leave them out for every reader
+    for url in trees:
+        body = auditor.get(url).content.decode()
+        assert "Source 1" in body
+        assert "Link note" not in body
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("old_format", [False, True])
+def test_mapping_inference_follows_the_result_and_score_settings(setup, old_format):
+    client, audit, ra1, *_ = setup
+    source = {"str": "Source 1", "score": 4242, "is_scored": True}
+    ra1.mapping_inference = {
+        "result": "non_compliant",
+        **(
+            {"source_requirement_assessment": source}
+            if old_format
+            else {"source_requirement_assessments": {"urn:test:source:1": source}}
+        ),
+    }
+    ra1.save()
+    urls = [
+        f"/api/requirement-assignments/{ra1.assignments.get().id}/requirements_list/",
+        _url(audit, "requirements_list"),
+        f"/api/requirement-assessments/{ra1.id}/",
+        _url(audit, "tree"),
+    ]
+    shown = {"auditor": "edit", "respondent": "read"}
+    hidden = {"auditor": "edit", "respondent": "hidden"}
+    for result, score in ((hidden, shown), (shown, hidden), (shown, shown)):
+        audit.field_visibility = {"result": result, "score": score, "is_scored": score}
+        audit.save()
+        for url in urls:
+            response = client.get(url)
+            assert response.status_code == 200
+            body = response.content.decode()
+            assert ("Source 1" in body) is (result is shown), url
+            assert ('"score":4242' in body) is (result is shown and score is shown), url
+
+    auditor = APIClient()
+    auditor.force_authenticate(
+        user=User.objects.create_superuser("admin@internal.test", "x")
+    )
+    everyone_hidden = {"auditor": "hidden", "respondent": "hidden"}
+    audit.field_visibility = {"result": everyone_hidden, "score": everyone_hidden}
+    audit.save()
+    for url in urls[:3]:
+        assert '"score":4242' in auditor.get(url).content.decode(), url
+    audit.field_visibility = {"score": everyone_hidden}
+    audit.save()
+    assert '"score":4242' in auditor.get(urls[3]).content.decode()
+
+
+@pytest.mark.django_db
+def test_last_sent_date_follows_the_emails(setup, monkeypatch):
+    _, audit, *_ = setup
+    admin = APIClient()
+    admin.force_authenticate(
+        user=User.objects.create_superuser("admin@internal.test", "x")
+    )
+    ea = EntityAssessment.objects.get(compliance_assessment=audit)
+
+    def sent_at():
+        detail = admin.get(f"/api/entity-assessments/{ea.id}/").json()
+        row = next(
+            r
+            for r in admin.get("/api/entity-assessments/").json()["results"]
+            if r["id"] == str(ea.id)
+        )
+        assert row["questionnaire_sent_at"] == detail["questionnaire_sent_at"]
+        return detail["questionnaire_sent_at"]
+
+    def unreachable(*args, **kwargs):
+        raise OSError
+
+    for mailing in (unreachable, lambda *a, **k: False):
+        monkeypatch.setattr(User, "mailing", mailing)
+        notify_audit_assignees(audit)
+        assert sent_at() is None
+
+    monkeypatch.setattr(User, "mailing", lambda *a, **k: None)
+    notify_audit_assignees(audit)
+    first = sent_at()
+    assert first
+    notify_audit_assignees(audit)
+    assert sent_at() > first
+
+
 @pytest.mark.django_db
 def test_evidence_and_tasks_linked_only_to_unreadable_objects_are_hidden(setup):
     client, audit, ra1, *_ = setup
@@ -725,7 +1043,7 @@ def test_linked_internal_objects_are_not_named(setup):
     flow = ValidationFlow.objects.create(
         folder=audit.folder, approver=internal, request_notes="FLOW_NOTES"
     )
-    flow.compliance_assessments.add(audit)
+    flow.set_items("compliance_assessments", [audit])
     control = AppliedControl.objects.create(name="CONTROL_NAME", folder=audit.folder)
     evidence = Evidence.objects.create(name="EV", folder=audit.folder)
     ra1.evidences.add(evidence)

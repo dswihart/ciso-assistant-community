@@ -3,7 +3,7 @@ import { listBelow, namesBelow, numbersBelow, radarNames } from '#lib/fork/scree
 import { labelScale, readableLabels } from '#lib/fork/screens/chartText.js';
 import { flowNames, flowOption } from '#lib/fork/screens/flowRoom.js';
 import { radarRoom } from '#lib/fork/screens/radarRoom.js';
-import { onMatchChange } from './viewport.js';
+import { BELOW_MD, onMatchChange } from './viewport.js';
 
 export function isDarkTheme(): boolean {
 	return browser && document.documentElement.classList.contains('dark');
@@ -17,14 +17,12 @@ interface ThemeAwareChartOptions {
 	/** Set false when the caller installs its own resize handling (e.g. a debounced
 	 *  one for an expensive layout) and does not want the built-in listener too. */
 	manageResize?: boolean;
-	/** Below lg (1024px) the option is tightened: legend moves to a scrollable bottom row and
+	/** Below md (768px) the option is tightened: legend moves to a scrollable bottom row and
 	 *  overlapping labels are hidden. Below xl (1280px) the names in a radar and a treemap get
 	 *  more lines, and a ring leaves its title free. Desktop options are never touched. Set false
 	 *  to opt out. */
 	compact?: boolean;
 }
-
-const MOBILE_QUERY = 'screen and (width < 64rem)';
 
 /** Below xl, so a tablet held sideways too: there only those names and the rings change. */
 const TABLET_QUERY = 'screen and (width < 80rem)';
@@ -34,7 +32,7 @@ const matches = (query: string): boolean =>
 	typeof window.matchMedia === 'function' &&
 	window.matchMedia(query).matches;
 
-export const isCompactViewport = (): boolean => matches(MOBILE_QUERY);
+export const isCompactViewport = (): boolean => matches(BELOW_MD);
 
 /** Breaks a name at spaces into lines of about 12 characters. A longer word keeps its own line. */
 const wrapName = (name: unknown): string =>
@@ -121,7 +119,7 @@ function radarOption(option: any, container: HTMLElement, height: number): any {
 	};
 }
 
-/** Mobile-only tweaks applied on a copy of the option; the caller's option is not mutated. */
+/** Tweaks for a small screen, applied on a copy of the option; the caller's option is not mutated. */
 function compactOption(option: any): any {
 	const out = { ...option };
 	const tweakLegend = (legend: any) =>
@@ -210,7 +208,12 @@ export function mountThemeAwareChart(
 		// A theme-flip re-init must snap straight to the final frame: animating it looks
 		// janky live, and window.print() can capture the chart mid-animation (blank/partial
 		// in PDF exports). Only the very first mount keeps its entry animation.
-		if (!firstPaint) option.animation = false;
+		if (!firstPaint) {
+			option.animation = false;
+			// Treemap series have an animation default of their own, which wins over the chart's.
+			if (option.series)
+				option.series = [option.series].flat().map((se) => ({ ...se, animation: false }));
+		}
 		chart.setOption(option, true);
 		onChart?.(chart);
 		firstPaint = false;
@@ -223,11 +226,17 @@ export function mountThemeAwareChart(
 	init();
 	container.setAttribute('data-theme-managed', 'true');
 
+	let settling: ReturnType<typeof setTimeout> | undefined;
 	const resize = () => {
-		// Compact options may size labels from the container: rebuild when a phone is rotated.
-		const width = container.clientWidth;
-		if (compact && isCompactViewport() && width && Math.abs(width - builtWidth) > 1) rebuild();
-		else chart?.resize();
+		chart?.resize();
+		// Compact options may size labels from the container: rebuild when a phone is rotated, once
+		// the width has settled. A rebuild drops the zoom and the choices made in the legend.
+		clearTimeout(settling);
+		settling = setTimeout(() => {
+			const width = container.clientWidth;
+			if (!compact || !isCompactViewport() || !width || Math.abs(width - builtWidth) <= 1) return;
+			rebuild();
+		}, 200);
 	};
 	if (manageResize) window.addEventListener('resize', resize);
 
@@ -251,10 +260,10 @@ export function mountThemeAwareChart(
 	});
 	observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-	// Crossing lg or xl (rotation, split view, larger text) rebuilds so compact tweaks apply/lift. So
+	// Crossing md or xl (rotation, split view, larger text) rebuilds so compact tweaks apply/lift. So
 	// does a print, whose layout is the wide one.
 	const stops = compact
-		? [MOBILE_QUERY, TABLET_QUERY].map((query) => onMatchChange(query, rebuild))
+		? [BELOW_MD, TABLET_QUERY].map((query) => onMatchChange(query, rebuild))
 		: [];
 
 	return () => {
@@ -262,6 +271,7 @@ export function mountThemeAwareChart(
 		for (const stop of stops) stop();
 		sizeObserver?.disconnect();
 		cancelAnimationFrame(pending);
+		clearTimeout(settling);
 		if (manageResize) window.removeEventListener('resize', resize);
 		container.removeAttribute('data-theme-managed');
 		namesBelow(container);

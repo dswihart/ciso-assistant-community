@@ -390,7 +390,8 @@
 			if (widget.chart_type === 'bar' || widget.chart_type === 'area') {
 				const isArea = widget.chart_type === 'area';
 				return {
-					grid: { ...baseGrid, right: 100 },
+					// On small screens the legend is a row under the chart, not a column next to it.
+					grid: isCompactViewport() ? { ...baseGrid, bottom: 90 } : { ...baseGrid, right: 100 },
 					tooltip: {
 						trigger: 'axis',
 						axisPointer: { type: isArea ? 'line' : 'shadow' },
@@ -433,7 +434,7 @@
 						{
 							type: 'pie',
 							radius: '70%',
-							center: ['40%', '50%'],
+							center: isCompactViewport() ? ['50%', '45%'] : ['40%', '50%'],
 							avoidLabelOverlap: true,
 							itemStyle: {
 								borderRadius: 4,
@@ -481,7 +482,7 @@
 						{
 							type: 'pie',
 							radius: ['40%', '70%'],
-							center: ['40%', '50%'],
+							center: isCompactViewport() ? ['50%', '45%'] : ['40%', '50%'],
 							avoidLabelOverlap: true,
 							itemStyle: {
 								borderRadius: 4,

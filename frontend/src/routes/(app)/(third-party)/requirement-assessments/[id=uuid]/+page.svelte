@@ -240,7 +240,7 @@
 				</div>
 			{/if}
 		{/if}
-		<div class="ml-auto shrink-0 self-center flex flex-col gap-2 max-lg:ml-0 max-lg:w-full">
+		<div class="ml-auto shrink-0 self-center flex flex-col gap-2 compact:ml-0 compact:w-full">
 			<ObjectValidationFlows
 				form={data.validationFlowForm}
 				model={data.validationFlowModel}
@@ -263,7 +263,7 @@
 			<MarkdownRenderer content={data.requirement.description} />
 		</div>
 	{/if}
-	{#if has_threats || has_reference_controls || annotation || mappingInference.result}
+	{#if has_threats || has_reference_controls || annotation || mappingInference?.result}
 		<div class="card p-4 preset-tonal-secondary text-sm flex flex-col justify-evenly cursor-auto">
 			<h2 class="font-semibold text-base flex flex-row justify-between">
 				<div>
@@ -346,7 +346,7 @@
 						</div>
 					</div>
 				{/if}
-				{#if mappingInference.result}
+				{#if mappingInference?.result}
 					<MappingInferenceView {mappingInference} />
 				{/if}
 			{/if}

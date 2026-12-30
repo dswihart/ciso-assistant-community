@@ -161,10 +161,10 @@
 				<div class="divide-y divide-surface-200-800">
 					{#each group as row (row.type)}
 						<div
-							class="flex max-lg:flex-wrap items-center justify-between gap-4 max-lg:gap-y-2 py-3"
+							class="flex compact:flex-wrap items-center justify-between gap-4 compact:gap-y-2 py-3"
 						>
 							<div class="min-w-0">
-								<p class="font-medium text-surface-950-50 lg:truncate print:truncate">
+								<p class="font-medium text-surface-950-50 md:truncate print:truncate">
 									{label(row.type)}
 								</p>
 								{#if description(row.type)}
@@ -172,7 +172,7 @@
 								{/if}
 							</div>
 							<div
-								class="flex max-lg:flex-wrap max-lg:w-full items-center gap-6 lg:shrink-0 print:shrink-0"
+								class="flex compact:flex-wrap compact:w-full items-center gap-6 md:shrink-0 print:shrink-0"
 							>
 								{#each CHANNELS as channel (channel.key)}
 									{@const supports = row[`supports_${channel.key}`]}

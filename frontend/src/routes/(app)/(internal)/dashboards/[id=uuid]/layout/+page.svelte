@@ -310,8 +310,10 @@
 
 <div class="p-4 space-y-4">
 	<!-- Header -->
-	<div class="flex flex-wrap justify-between items-center gap-2 max-lg:flex-col max-lg:items-start">
-		<div class="flex items-center gap-4 max-lg:flex-wrap max-lg:min-w-0">
+	<div
+		class="flex flex-wrap justify-between items-center gap-2 compact:flex-col compact:items-start"
+	>
+		<div class="flex items-center gap-4 compact:flex-wrap compact:min-w-0">
 			<a href="/dashboards/{dashboard.id}" class="btn preset-tonal">
 				<i class="fa-solid fa-arrow-left"></i>
 				{m.back()}
@@ -376,10 +378,10 @@
 	</div>
 
 	<!-- Grid Editor -->
-	<div class="bg-surface-50-950 rounded-lg p-4 max-lg:overflow-x-auto mobile-scroll-fade">
+	<div class="bg-surface-50-950 rounded-lg p-4 compact:overflow-x-auto mobile-scroll-fade">
 		{#if widgets.length > 0}
 			<!-- Grid container with background -->
-			<div class="relative max-lg:min-w-[48rem]">
+			<div class="relative compact:min-w-[48rem]">
 				<!-- Grid background -->
 				<div
 					class="absolute inset-0 grid gap-2 pointer-events-none opacity-20"

@@ -22,6 +22,7 @@ export const load = (async (event) => {
 		compliance_assessment,
 		requirement_assessments,
 		requirements,
+		submittedIds: flashMode.submitted_ids ?? [],
 		title: 'flashMode'
 	};
 }) satisfies PageServerLoad;

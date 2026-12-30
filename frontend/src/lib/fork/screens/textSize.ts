@@ -9,7 +9,8 @@
 /** From this many times the usual size on, rows no longer fit beside each other. */
 export const LARGE = 1.3;
 
-/** A window narrower than this at the usual size gets the narrow layout: 64rem, `lg` of Tailwind. */
+/** With large text a window needs this much room at the usual size: 64rem, `lg` of Tailwind. The narrow
+ *  layout starts later, at `md`. Between the two the mark makes rows wrap in the wide layout. */
 const ROOM = 1024;
 
 export function textScale(measured: number, usual: number): number {

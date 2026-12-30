@@ -17,18 +17,20 @@
 <svelte:head><title>CISO Assistant | {m.resetPassword()}</title></svelte:head>
 
 <main
-	class="flex max-lg:flex-col mx-auto justify-center items-center min-h-dvh w-full bg-surface-200-800"
+	class="safe-area flex compact:flex-col mx-auto justify-center items-center min-h-dvh w-full bg-surface-200-800"
 >
-	<div class="absolute max-lg:static top-5 left-5 max-lg:p-4 max-lg:self-start">
+	<div
+		class="absolute compact:static top-5 left-[max(1.25rem,env(safe-area-inset-left))] compact:p-4 compact:self-start"
+	>
 		<div class="flex flex-row w-full space-x-4 pb-3">
 			<Logo />
 		</div>
 	</div>
 	<div
-		class="flex max-lg:flex-col max-lg:gap-6 max-lg:p-4 max-lg:grow w-full items-center justify-center"
+		class="flex compact:flex-col compact:gap-6 compact:p-4 compact:grow w-full items-center justify-center"
 	>
 		<div
-			class="flex flex-col bg-surface-50-950 p-12 max-lg:p-6 rounded-lg shadow-lg items-center space-y-4"
+			class="flex flex-col bg-surface-50-950 p-12 compact:p-6 rounded-lg shadow-lg items-center space-y-4"
 		>
 			<div class="bg-primary-300 px-6 py-5 rounded-full text-3xl">
 				<i class="fa-solid fa-key"></i>

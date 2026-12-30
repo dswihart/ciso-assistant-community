@@ -372,7 +372,7 @@
 		<!-- Header with title and controls -->
 		<div class="px-6 py-4 border-b border-surface-200-800">
 			<div
-				class="flex items-center justify-between max-lg:flex-col max-lg:items-start max-lg:gap-3"
+				class="flex items-center justify-between compact:flex-col compact:items-start compact:gap-3"
 			>
 				<h3 class="text-lg font-semibold text-surface-950-50">{title}</h3>
 
@@ -410,7 +410,7 @@
 								<i class="fa-solid fa-step-backward text-sm"></i>
 							</button>
 
-							<span class="text-sm text-surface-600-400 px-2 max-lg:whitespace-nowrap">
+							<span class="text-sm text-surface-600-400 px-2 compact:whitespace-nowrap">
 								{currentFrameIndex + 1} / {timelineData.length}
 							</span>
 

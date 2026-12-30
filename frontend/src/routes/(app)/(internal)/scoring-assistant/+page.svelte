@@ -92,9 +92,9 @@
 					<!--Threat Agent Factors-->
 					<div
 						id="ta_div"
-						class="px-4 py-2 mx-1 my-2 bg-surface-50-950 shadow-sm rounded-sm h-1/2 grid grid-cols-5 max-lg:grid-cols-1"
+						class="px-4 py-2 mx-1 my-2 bg-surface-50-950 shadow-sm rounded-sm h-1/2 grid grid-cols-5 compact:grid-cols-1"
 					>
-						<div class="col-span-4 max-lg:col-span-1 p-2">
+						<div class="col-span-4 compact:col-span-1 p-2">
 							{#each forms.threat_agent as selector_data, index}
 								<Selector
 									{...selector_data}
@@ -104,7 +104,7 @@
 								/>
 							{/each}
 						</div>
-						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
+						<div class="my-auto ml-2 compact:ml-0 compact:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl">
 								<div class="text-white text-xs">{m.threatAgentFactors()}</div>
 								<div class="font-bold text-white text-lg" id="threat_agent_score">
@@ -116,9 +116,9 @@
 					<!--Vulnerability Factors-->
 					<div
 						id="vf_div"
-						class="px-4 py-2 mx-1 my-2 bg-surface-50-950 shadow-sm rounded-sm h-1/2 grid grid-cols-5 max-lg:grid-cols-1"
+						class="px-4 py-2 mx-1 my-2 bg-surface-50-950 shadow-sm rounded-sm h-1/2 grid grid-cols-5 compact:grid-cols-1"
 					>
-						<div class="col-span-4 max-lg:col-span-1 p-2">
+						<div class="col-span-4 compact:col-span-1 p-2">
 							{#each forms.vulnerability as selector_data, index}
 								<Selector
 									{...selector_data}
@@ -128,7 +128,7 @@
 								/>
 							{/each}
 						</div>
-						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
+						<div class="my-auto ml-2 compact:ml-0 compact:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl">
 								<div class="text-white text-xs">{m.vulnerabilityFactors()}</div>
 								<div class="font-bold text-white text-lg" id="vulnerability_score">
@@ -143,11 +143,11 @@
 					<!--Business Impact Factors-->
 					<div
 						id="bi_div"
-						class="px-4 py-2 mx-1 my-2 shadow rounded h-1/2 grid grid-cols-5 max-lg:grid-cols-1 bg-surface-50-950 {is_business_impact_ignored
+						class="px-4 py-2 mx-1 my-2 shadow rounded h-1/2 grid grid-cols-5 compact:grid-cols-1 bg-surface-50-950 {is_business_impact_ignored
 							? 'bg-surface-100-900 text-surface-400-600'
 							: 'bg-surface-50-950 text-surface-950-50'}"
 					>
-						<div class="col-span-4 max-lg:col-span-1 p-2">
+						<div class="col-span-4 compact:col-span-1 p-2">
 							{#each forms.business_impact as selector_data, index}
 								<Selector
 									{...selector_data}
@@ -158,7 +158,7 @@
 								/>
 							{/each}
 						</div>
-						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
+						<div class="my-auto ml-2 compact:ml-0 compact:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl">
 								<div class="text-white text-xs">{m.businessImpactFactors()}</div>
 								<div class="font-bold text-white text-lg" id="business_impact_score">
@@ -182,11 +182,11 @@
 					<!--Technical Impact Factors-->
 					<div
 						id="ti_div"
-						class="px-4 py-2 mx-1 my-2 bg-surface-50-950 shadow rounded h-1/2 grid grid-cols-5 max-lg:grid-cols-1 {is_business_impact_ignored
+						class="px-4 py-2 mx-1 my-2 bg-surface-50-950 shadow rounded h-1/2 grid grid-cols-5 compact:grid-cols-1 {is_business_impact_ignored
 							? 'bg-surface-50-950 text-surface-950-50'
 							: 'bg-surface-100-900 text-surface-400-600'}"
 					>
-						<div class="col-span-4 max-lg:col-span-1 p-2">
+						<div class="col-span-4 compact:col-span-1 p-2">
 							{#each forms.technical_impact as selector_data, index}
 								<Selector
 									{...selector_data}
@@ -197,7 +197,7 @@
 								/>
 							{/each}
 						</div>
-						<div class="my-auto ml-2 max-lg:ml-0 max-lg:mt-2 col-span 1 w-full">
+						<div class="my-auto ml-2 compact:ml-0 compact:mt-2 col-span 1 w-full">
 							<div class="shadow-lg bg-indigo-700 px-2 py-4 rounded-xl mx-auto">
 								<div class="text-white text-xs">{m.technicalImpactFactors()}</div>
 								<div class="font-bold text-white text-lg" id="technical_impact_score">
@@ -214,10 +214,10 @@
 					{m.assessmentVector()}: <span id="vector">{vector_string}</span>
 				</div>
 				<div
-					class="grid grid-cols-3 grid-rows-1 items-center justify-center max-lg:grid-cols-1 max-lg:grid-rows-none"
+					class="grid grid-cols-3 grid-rows-1 items-center justify-center compact:grid-cols-1 compact:grid-rows-none"
 				>
 					<div class="mx-auto w-full">
-						<div class="bg-cyan-700 p-4 m-2 rounded-lg shadow-lg lg:mx-4">
+						<div class="bg-cyan-700 p-4 m-2 rounded-lg shadow-lg md:mx-4">
 							<div class="text-white font-semibold">{m.probability()}</div>
 							<div>
 								<span class="text-xl text-white font-bold" id="probability_label"
@@ -234,9 +234,9 @@
 						id="score"
 					>
 						<div class="text-lg p-1 col-span-3">{m.riskLevel()}</div>
-						<i class="fas fa-arrow-alt-circle-right max-lg:hidden!"></i>
+						<i class="fas fa-arrow-alt-circle-right compact:hidden!"></i>
 						<span
-							class="py-2 px-0 font-semibold rounded-sm shadow-sm max-lg:col-span-3"
+							class="py-2 px-0 font-semibold rounded-sm shadow-sm compact:col-span-3"
 							id="risk_label"
 							style="background-color: {labels.risk.hexcolor}"
 						>
@@ -248,11 +248,11 @@
 								{labels.risk.name}
 							</p></span
 						>
-						<i class="fas fa-arrow-alt-circle-left max-lg:hidden!"></i>
+						<i class="fas fa-arrow-alt-circle-left compact:hidden!"></i>
 					</div>
 
 					<div class="mx-auto w-full">
-						<div class="bg-cyan-700 p-4 m-2 rounded-lg shadow-lg lg:mx-4">
+						<div class="bg-cyan-700 p-4 m-2 rounded-lg shadow-lg md:mx-4">
 							<div class="text-white font-semibold">{m.impact()}</div>
 							<div>
 								<span class="text-xl text-white font-bold" id="impact_label"

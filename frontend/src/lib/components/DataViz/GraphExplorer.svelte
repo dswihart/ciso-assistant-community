@@ -207,7 +207,7 @@
 		return { legendSpace, titleSpace };
 	};
 
-	// fork: below lg the legend stands under the graph and there is no room for names.
+	// fork: below md the legend stands under the graph and there is no room for names.
 	const FONT = '12px sans-serif';
 	const chartWidth = () => document.getElementById(chart_id)?.clientWidth ?? 0;
 	const shortName = (text: string) =>

@@ -118,6 +118,6 @@
 
 <div
 	id={chart_id}
-	class="{classesContainer} max-lg:max-w-full"
+	class="{classesContainer} compact:max-w-full"
 	style="width: 400px; height: 400px;"
 ></div>

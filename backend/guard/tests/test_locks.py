@@ -303,7 +303,11 @@ def test_no_sync_and_no_ebios_sync(client, domain, risk, rules):
         f"/api/risk-assessments/{risk.risk_assessment_id}/sync-to-actions/",
     ):
         answer = client.post(f"{address}?dry_run=false", {}, format="json")
-        assert_refused(answer, locks.LOCKED_RISKS)
+        assert_refused(answer, "riskAssessmentLocked", status=403)  # upstream's own rule
+    risk.refresh_from_db()
+    for record in (risk, risk.risk_assessment):
+        with refused(locks.LOCKED_RISKS):
+            record.sync_to_applied_controls(dry_run=False)
     with refused():
         ebios.sync_risk_assessment(risk.risk_assessment, {})
     assert values(risk) == before
@@ -498,7 +502,9 @@ def test_no_sync_of_a_locked_audit(client, row, domain, rules):
     address = f"/api/compliance-assessments/{row.compliance_assessment_id}"
     before = values(row)
     answer = client.post(f"{address}/syncToActions/?dry_run=false", {}, format="json")
-    assert_refused(answer, locks.LOCKED_AUDIT)
+    assert_refused(answer, "auditLocked", status=403)  # upstream's own rule
+    with refused(locks.LOCKED_AUDIT):
+        row.compliance_assessment.sync_to_applied_controls(dry_run=False)
     assert values(row) == before
 
 
@@ -717,7 +723,10 @@ def test_no_requirement_moves_to_another_audit(client, domain):
         f"/api/requirement-assessments/{here.pk}/",
         {"compliance_assessment": str(there.pk)},
     )
-    assert_refused(answer, locks.FIXED_AUDIT)
+    assert_refused(answer, "immutable", status=403)  # upstream's own rule
+    here.compliance_assessment = there
+    with refused(locks.FIXED_AUDIT):
+        here.save()
     here.refresh_from_db()
     assert here.compliance_assessment_id != there.pk
 
@@ -749,7 +758,7 @@ def test_the_lock_of_an_accepted_validation(client, domain, make):
         else "compliance_assessments"
     )
     flow = m.ValidationFlow.objects.create(folder=domain)
-    getattr(flow, name).add(record)
+    flow.set_items(name, [record])
     m.ValidationFlow.objects.filter(pk=flow.pk).update(status="accepted")
     address = f"/api/{name.replace('_', '-')}/{record.pk}/"
     assert_refused(patch(client, address, {"is_locked": False}), locks.APPROVED_LOCK)
@@ -796,7 +805,7 @@ def test_accepting_and_revoking_under_a_lock(client, risk, rules, mode):
 
 def test_accepting_and_revoking_when_a_validation_holds_the_lock(client, risk):
     flow = m.ValidationFlow.objects.create(folder=risk.folder)
-    flow.risk_assessments.add(risk.risk_assessment)
+    flow.set_items("risk_assessments", [risk.risk_assessment])
     m.ValidationFlow.objects.filter(pk=flow.pk).update(status="accepted")
     acceptance = acceptance_of(client, risk)
     for step, treatment in (
@@ -811,7 +820,11 @@ def test_accepting_and_revoking_when_a_validation_holds_the_lock(client, risk):
 def test_an_acceptance_of_a_locked_and_an_open_assessment(client, domain, risk):
     other = risk_in(assessment_in(domain), "Flood", current_proba=1, current_impact=1)
     acceptance = acceptance_of(client, risk, other)
-    for step, treatment in (("accept", "accept"), ("revoke", "open")):
+    for step, treatment in (
+        ("submit", "open"),
+        ("accept", "accept"),
+        ("revoke", "open"),
+    ):
         assert decide(client, acceptance, step).status_code == 200
         assert {values(r)["treatment"] for r in (risk, other)} == {treatment}
 

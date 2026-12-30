@@ -25,7 +25,7 @@
 					<tr role="row">
 						<td
 							role="cell"
-							class="text-center px-3 py-1.5 font-semibold lg:whitespace-nowrap print:whitespace-nowrap rounded-md {classesCellText(
+							class="text-center px-3 py-1.5 font-semibold md:whitespace-nowrap print:whitespace-nowrap rounded-md {classesCellText(
 								riskItem.hexcolor
 							)}"
 							style="background-color: {riskItem.hexcolor}"

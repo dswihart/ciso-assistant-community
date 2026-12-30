@@ -10,7 +10,7 @@
 	import {
 		pickWorkingRevision,
 		pickInForceRevisionToShow,
-		APPROVED_REVISION_STATUSES
+		isApprovedRevision
 	} from '#lib/utils/documentRevisions.js';
 	import PromptConfirmModal from '#lib/components/Modals/PromptConfirmModal.svelte';
 	import {
@@ -906,6 +906,7 @@
 	let isChangeRequested = $derived(currentRevision?.status === 'change_requested');
 	let canEdit = $derived((isDraft || isChangeRequested) && hasLock);
 	let isInReview = $derived(currentRevision?.status === 'in_review');
+	let isValidated = $derived(currentRevision?.status === 'validated');
 	let hasDraft = $derived(revisions.some((r: any) => r.status === 'draft'));
 	let inForceRevision = $derived(pickInForceRevisionToShow(revisions, currentRevision?.id));
 	let hasActiveRevision = $derived(
@@ -1059,17 +1060,17 @@
 <svelte:window ononline={() => connectionLost && checkAndAcquireLock()} />
 <svelte:document onvisibilitychange={onVisibility} />
 
-<div class="flex flex-col h-full -m-8 max-lg:-m-3 bg-surface-50-950 min-h-screen">
+<div class="flex flex-col h-full -m-8 compact:-m-3 bg-surface-50-950 min-h-screen">
 	<!-- Sticky header bar -->
 	<div
-		class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-surface-300-700 bg-surface-50-950 max-lg:px-3"
+		class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-surface-300-700 bg-surface-50-950 compact:px-3"
 	>
-		<div class="flex items-center gap-3 max-lg:min-w-0 max-lg:flex-wrap">
+		<div class="flex items-center gap-3 compact:min-w-0 compact:flex-wrap">
 			<a href={backHref} class="btn btn-sm preset-tonal-surface" title={m.backToPolicy()}>
 				<i class="fa-solid fa-arrow-left"></i>
 			</a>
-			<div class="flex items-center gap-2 max-lg:min-w-0 max-lg:flex-wrap">
-				<h1 class="text-lg font-semibold truncate max-w-md max-lg:max-w-full">{policy.name}</h1>
+			<div class="flex items-center gap-2 compact:min-w-0 compact:flex-wrap">
+				<h1 class="text-lg font-semibold truncate max-w-md compact:max-w-full">{policy.name}</h1>
 
 				<!-- Locale selector -->
 				{#if document || availableLocales.length > 0}
@@ -1203,7 +1204,7 @@
 					onclick={() => submitForReview()}
 				>
 					<i class="fa-solid fa-paper-plane"></i>
-					<span class="ml-1 max-lg:sr-only">{m.submitForReview()}</span>
+					<span class="ml-1 compact:sr-only">{m.submitForReview()}</span>
 				</button>
 			{/if}
 
@@ -1224,11 +1225,11 @@
 					onclick={() => requestChanges()}
 				>
 					<i class="fa-solid fa-rotate-left"></i>
-					<span class="ml-1 max-lg:sr-only">{m.requestChanges()}</span>
+					<span class="ml-1 compact:sr-only">{m.requestChanges()}</span>
 				</button>
 			{/if}
 
-			{#if currentRevision?.status === 'validated'}
+			{#if isValidated}
 				<button
 					class="btn btn-sm preset-filled-success-500"
 					disabled={!canTransition}
@@ -1237,6 +1238,15 @@
 				>
 					<i class="fa-solid fa-upload"></i>
 					<span class="ml-1">{m.publish()}</span>
+				</button>
+				<button
+					class="btn btn-sm preset-filled-error-500"
+					disabled={!canTransition}
+					title={canTransition ? undefined : m.permissionDenied()}
+					onclick={() => requestChanges()}
+				>
+					<i class="fa-solid fa-rotate-left"></i>
+					<span class="ml-1 hidden lg:inline">{m.requestChanges()}</span>
 				</button>
 			{/if}
 
@@ -1248,7 +1258,7 @@
 					onclick={() => createNewDraft()}
 				>
 					<i class="fa-solid fa-plus"></i>
-					<span class="ml-1 max-lg:sr-only">{m.createNewDraft()}</span>
+					<span class="ml-1 compact:sr-only">{m.createNewDraft()}</span>
 				</button>
 			{/if}
 
@@ -1474,7 +1484,7 @@
 			</div>
 		{/if}
 
-		{#if isInReview}
+		{#if isInReview || isValidated}
 			<div
 				class="mx-6 mt-4 flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-500/15 dark:border-blue-500/30 px-4 py-3"
 			>
@@ -1498,7 +1508,7 @@
 		{/if}
 
 		<div
-			class="flex flex-1 overflow-hidden p-6 gap-4 max-lg:flex-col max-lg:overflow-visible max-lg:p-3"
+			class="flex flex-1 overflow-hidden p-6 gap-4 compact:flex-col compact:overflow-visible compact:p-3"
 		>
 			<!-- Editor / Preview column -->
 			<div class="flex-1 flex flex-col min-w-0">
@@ -1626,8 +1636,8 @@
 					{/if}
 
 					{#if isDraft}
-						<div class="flex-1 max-lg:hidden"></div>
-						<div class="flex items-center gap-2 max-lg:w-full">
+						<div class="flex-1 compact:hidden"></div>
+						<div class="flex items-center gap-2 compact:w-full">
 							<label for="change-summary" class="text-xs text-surface-500 whitespace-nowrap">
 								{m.changeSummary()}
 							</label>
@@ -1635,7 +1645,7 @@
 								id="change-summary"
 								type="text"
 								bind:value={changeSummary}
-								class="input text-sm w-56 max-lg:flex-1 max-lg:min-w-0"
+								class="input text-sm w-56 compact:flex-1 compact:min-w-0"
 								placeholder={m.describeYourChanges()}
 							/>
 						</div>
@@ -1722,7 +1732,7 @@
 
 			<!-- Version history sidebar -->
 			{#if showVersionHistory}
-				<div class="w-72 flex-shrink-0 flex flex-col max-lg:w-full">
+				<div class="w-72 flex-shrink-0 flex flex-col compact:w-full">
 					<div class="card border border-surface-200-800 flex flex-col overflow-hidden flex-1">
 						<div class="px-4 py-3 border-b border-surface-200-800 bg-surface-50-950">
 							<h3 class="text-sm font-semibold flex items-center gap-2">
@@ -1768,7 +1778,7 @@
 											{revision.author.str || revision.author.email || ''}
 										</p>
 									{/if}
-									{#if revision.reviewer && APPROVED_REVISION_STATUSES.includes(revision.status)}
+									{#if revision.reviewer && isApprovedRevision(revision)}
 										<p class="text-xs text-surface-500 truncate">
 											<i class="fa-solid fa-circle-check text-[9px] opacity-70"></i>
 											{m.approvedBy()}: {revision.reviewer.str || revision.reviewer.email || ''}

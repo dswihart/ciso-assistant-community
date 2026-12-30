@@ -773,7 +773,7 @@
 
 						<article class="border rounded-lg bg-surface-50-950">
 							<header
-								class="flex items-center justify-between px-4 py-2 border-b bg-surface-50-950 max-lg:flex-col max-lg:items-start max-lg:gap-2"
+								class="flex items-center justify-between px-4 py-2 border-b bg-surface-50-950 compact:flex-col compact:items-start compact:gap-2"
 							>
 								<div class="flex items-center gap-3 flex-wrap">
 									<h3 class="font-semibold">
@@ -848,20 +848,22 @@
 							<ul class="divide-y text-sm">
 								{#each rows as r}
 									{#if showUnchanged || r.state !== 'unchanged'}
-										<li class="px-4 py-1.5 flex items-center gap-3 max-lg:flex-wrap max-lg:gap-y-1">
+										<li
+											class="px-4 py-1.5 flex items-center gap-3 compact:flex-wrap compact:gap-y-1"
+										>
 											<span
-												class="font-mono text-xs px-1.5 py-0.5 rounded border w-20 max-lg:w-auto inline-flex items-center gap-1 {stateColor[
+												class="font-mono text-xs px-1.5 py-0.5 rounded border w-20 compact:w-auto inline-flex items-center gap-1 {stateColor[
 													r.state
 												]}"
 											>
 												<span class="font-bold">{stateGlyph[r.state]}</span>
 												{stateLabel[r.state]}
 											</span>
-											<span class="flex-1 truncate max-lg:order-first max-lg:basis-full">
+											<span class="flex-1 truncate compact:order-first compact:basis-full">
 												<i class="fa-solid fa-file mr-1 text-surface-500"></i>{r.name}
 											</span>
 											<span
-												class="text-xs text-surface-600-400 tabular-nums w-32 text-right max-lg:w-auto"
+												class="text-xs text-surface-600-400 tabular-nums w-32 text-right compact:w-auto"
 											>
 												{#if r.state === 'replaced'}
 													{fmtSize(r.from!.size)} → {fmtSize(r.to!.size)}
@@ -872,7 +874,7 @@
 												{/if}
 											</span>
 											<span
-												class="text-xs font-mono text-surface-500 w-28 text-right max-lg:w-auto"
+												class="text-xs font-mono text-surface-500 w-28 text-right compact:w-auto"
 											>
 												{#if r.state === 'replaced'}
 													{short(r.from!.hash)}→{short(r.to!.hash).slice(-4)}
@@ -888,12 +890,12 @@
 							</ul>
 
 							<footer
-								class="px-4 py-2 border-t bg-surface-50-950 flex items-center justify-between text-xs max-lg:flex-col max-lg:items-start max-lg:gap-2"
+								class="px-4 py-2 border-t bg-surface-50-950 flex items-center justify-between text-xs compact:flex-col compact:items-start compact:gap-2"
 							>
 								<span class="font-mono text-surface-600-400">
 									{m.forkMultiManifest({ hash: manifestHash(rev.files) })}
 								</span>
-								<div class="flex gap-2 max-lg:flex-wrap">
+								<div class="flex gap-2 compact:flex-wrap">
 									<button
 										class="px-2 py-1 rounded border bg-surface-50-950 hover:bg-surface-100-900"
 										onclick={() => {

@@ -156,7 +156,7 @@
 
 <div class={classesDisabled(disabled)}>
 	{#if label !== undefined && !hidden && label !== ''}
-		<div class="flex justify-between items-center max-lg:flex-wrap">
+		<div class="flex justify-between items-center compact:flex-wrap">
 			{#if currentConstraints?.required}
 				<label class="text-sm font-semibold" for={inputId}
 					>{label} <span class="text-red-500">*</span></label
@@ -164,7 +164,7 @@
 			{:else}
 				<label class="text-sm font-semibold" for={inputId}>{label}</label>
 			{/if}
-			<div class="flex max-w-full space-x-2 max-lg:flex-wrap">
+			<div class="flex max-w-full space-x-2 compact:flex-wrap">
 				<button
 					type="button"
 					aria-pressed={!showPreview}
@@ -215,7 +215,7 @@
 				<input type="hidden" name={field} value={currentValue} />
 			{/if}
 			<div
-				class="max-lg:min-w-0! p-3 border border-surface-300-700 rounded-md min-h-[120px] overflow-auto max-h-[75dvh] bg-surface-50-950"
+				class="compact:min-w-0! p-3 border border-surface-300-700 rounded-md min-h-[120px] overflow-auto max-h-[75dvh] bg-surface-50-950"
 				ondblclick={() => !disabled && (showPreview = false)}
 				role="button"
 				tabindex="0"

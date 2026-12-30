@@ -18,14 +18,16 @@
 <svelte:head><title>CISO Assistant | {m.forgtPassword()}</title></svelte:head>
 
 <main
-	class="flex max-lg:flex-col mx-auto justify-center items-center min-h-dvh w-full bg-surface-200-800"
+	class="safe-area flex compact:flex-col mx-auto justify-center items-center min-h-dvh w-full bg-surface-200-800"
 >
-	<div class="absolute max-lg:static top-5 left-5 max-lg:p-4 max-lg:self-start">
+	<div
+		class="absolute compact:static top-5 left-[max(1.25rem,env(safe-area-inset-left))] compact:p-4 compact:self-start"
+	>
 		<div class="flex flex-row w-full space-x-4 pb-3">
 			<Logo />
 		</div>
 	</div>
-	<div class="flex items-center justify-center p-10 max-lg:p-4 max-lg:grow space-x-4 w-full">
+	<div class="flex items-center justify-center p-10 compact:p-4 compact:grow space-x-4 w-full">
 		<div class="lg:w-1/4 p-6 shadow-lg rounded-lg bg-surface-50-950">
 			<div id="password_reset" class="flex flex-col items-center space-y-4">
 				<div class="bg-primary-300 px-6 py-5 rounded-full text-3xl">

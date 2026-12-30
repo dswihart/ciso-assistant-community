@@ -117,7 +117,7 @@
 </script>
 
 <div
-	class="bg-surface-50-950 p-2 shadow-sm rounded-lg space-x-2 flex flex-row max-lg:flex-col max-lg:space-x-0 justify-center mb-2"
+	class="bg-surface-50-950 p-2 shadow-sm rounded-lg space-x-2 flex flex-row compact:flex-col compact:space-x-0 justify-center mb-2"
 >
 	<p class="font-semibold text-lg">
 		{#if data.findings_assessment.perimeter}
@@ -136,7 +136,7 @@
 			>
 		{/if}
 	</p>
-	<p class="max-lg:hidden">/</p>
+	<p class="compact:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.findingsAssessment()}:
 		<a
@@ -145,7 +145,7 @@
 			>{data.findings_assessment.name} - {data.findings_assessment.version}</a
 		>
 	</p>
-	<p class="max-lg:hidden">/</p>
+	<p class="compact:hidden">/</p>
 </div>
 
 <ActionPlanBudgetOverview
@@ -164,7 +164,7 @@
 
 		<Tabs.Content value="applied-controls" class="p-4 space-y-4">
 			<div
-				class="flex justify-between items-center w-full max-lg:flex-col max-lg:items-start max-lg:gap-2"
+				class="flex justify-between items-center w-full compact:flex-col compact:items-start compact:gap-2"
 			>
 				<div class="flex-1">
 					<p class="text-xl font-extrabold">{m.associatedAppliedControls()}</p>
@@ -172,7 +172,7 @@
 						{m.actionPlanHelpText()}
 					</p>
 				</div>
-				<div class="flex gap-2 ml-auto items-center max-lg:ml-0 max-lg:flex-wrap">
+				<div class="flex gap-2 ml-auto items-center compact:ml-0 compact:flex-wrap">
 					<Anchor
 						breadcrumbAction="push"
 						href={withParams(
@@ -216,7 +216,7 @@
 
 		<Tabs.Content value="task-templates" class="p-4 space-y-4">
 			<div
-				class="flex justify-between items-center w-full max-lg:flex-col max-lg:items-start max-lg:gap-2"
+				class="flex justify-between items-center w-full compact:flex-col compact:items-start compact:gap-2"
 			>
 				<div class="flex-1">
 					<p class="text-xl font-extrabold">{m.associatedTaskTemplates()}</p>
@@ -224,7 +224,7 @@
 						{m.findingsActionPlanTasksHelpText()}
 					</p>
 				</div>
-				<div class="flex gap-2 ml-auto items-center max-lg:ml-0 max-lg:flex-wrap">
+				<div class="flex gap-2 ml-auto items-center compact:ml-0 compact:flex-wrap">
 					<Anchor
 						breadcrumbAction="push"
 						href={`/task-templates/analytics?findings_assessments=${page.params.id}&backUrl=${encodeURIComponent(page.url.pathname)}&backLabel=${encodeURIComponent(m.actionPlan())}`}

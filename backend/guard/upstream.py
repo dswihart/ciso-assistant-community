@@ -212,18 +212,20 @@ NAMES = (
         ),
         wrapped=True,
     ),
+    # What a validation contains: guard/policy/locks.py and guard/policy/records.py.
+    Name("core.models", "ValidationFlow.containing", takes=("obj",)),
+    Name("core.models", "ValidationFlowItem", has=("content_type", "object_id")),
     # Locked records, and ratings that a sync keeps: guard/policy/locks.py.
     Name(
         "core.models",
         "RiskAssessment",
-        has=("is_locked", "validationflow_set", "risk_matrix", "risk_tolerance"),
+        has=("is_locked", "risk_matrix", "risk_tolerance"),
     ),
     Name(
         "core.models",
         "ComplianceAssessment",
         has=(
             "is_locked",
-            "validationflow_set",
             "requirement_assessments",
             "framework",
             "selected_implementation_groups",

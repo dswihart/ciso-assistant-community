@@ -72,7 +72,7 @@
 
 <a
 	href="/notifications"
-	class="relative flex items-center justify-center w-9 h-9 max-lg:w-11 max-lg:h-11 rounded-lg text-surface-600-400
+	class="relative flex items-center justify-center w-9 h-9 compact:w-11 compact:h-11 rounded-lg text-surface-600-400
 	hover:bg-surface-200-800 hover:text-surface-900-100 transition-colors duration-150"
 	aria-label={title}
 	{title}

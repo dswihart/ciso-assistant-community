@@ -47,6 +47,7 @@
 	const appliedControlsHead = {
 		ref_id: 'refId',
 		name: 'name',
+		assets: 'assets',
 		status: 'status',
 		progress_field: 'progress',
 		priority: 'priority',
@@ -82,7 +83,7 @@
 </script>
 
 <div
-	class="bg-surface-50-950 p-2 shadow rounded-lg space-x-2 flex flex-row max-lg:flex-col max-lg:space-x-0 justify-center mb-2"
+	class="bg-surface-50-950 p-2 shadow rounded-lg space-x-2 flex flex-row compact:flex-col compact:space-x-0 justify-center mb-2"
 >
 	<p class="font-semibold text-lg">
 		{#if data.risk_assessment.perimeter}
@@ -100,7 +101,7 @@
 			>
 		{/if}
 	</p>
-	<p class="max-lg:hidden">/</p>
+	<p class="compact:hidden">/</p>
 	<p class="font-semibold text-lg">
 		{m.riskAssessment()}:
 		<a
@@ -128,7 +129,7 @@
 />
 <div class="flex flex-col space-y-4 bg-surface-50-950 p-4 shadow rounded-lg space-x-2">
 	<div
-		class="flex justify-between items-center w-full max-lg:flex-col max-lg:items-start max-lg:gap-2"
+		class="flex justify-between items-center w-full compact:flex-col compact:items-start compact:gap-2"
 	>
 		<div class="flex-1">
 			<p class="text-xl font-extrabold">{m.associatedAppliedControls()}</p>
@@ -157,7 +158,7 @@
 			</div>
 		</div>
 		{#if hasAppliedControls}
-			<div class="flex gap-2 ml-auto items-center max-lg:ml-0 max-lg:flex-wrap">
+			<div class="flex gap-2 ml-auto items-center compact:ml-0 compact:flex-wrap">
 				<Anchor
 					breadcrumbAction="push"
 					href={withParams(
@@ -199,6 +200,7 @@
 			fields={[
 				'ref_id',
 				'name',
+				'assets',
 				'status',
 				'progress_field',
 				'priority',

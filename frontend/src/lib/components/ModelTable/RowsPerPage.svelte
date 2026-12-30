@@ -45,10 +45,10 @@
 	const options = [5, 10, 20, 50, 100];
 </script>
 
-<div class="flex items-center max-lg:flex-wrap">
-	{m.show()}
+<div class="flex items-center compact:flex-wrap">
+	<span class="max-sm:hidden">{m.show()}</span>
 	<select
-		class="select bg-surface-50-950 w-fit mx-1 max-lg:min-h-11"
+		class="select bg-surface-50-950 w-fit mx-1 compact:min-h-11"
 		aria-label="{m.show()} {m.entries()}"
 		bind:value={$rowsPerPage}
 		onchange={setRowsPerPage}
@@ -59,5 +59,5 @@
 			</option>
 		{/each}
 	</select>
-	{m.entries()}
+	<span class="max-sm:hidden">{m.entries()}</span>
 </div>

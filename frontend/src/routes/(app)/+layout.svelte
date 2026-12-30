@@ -10,9 +10,6 @@
 	import { URL_MODEL_MAP } from '#lib/utils/crud.js';
 
 	import SideBar from '#lib/components/SideBar/SideBar.svelte';
-	import SideBarHamburger from '#lib/components/SideBar/SideBarHamburger.svelte';
-	import { mobileNavOpen } from '#lib/components/SideBar/mobileNav.js';
-	import { isBelowLg } from '#lib/utils/viewport.js';
 	import Breadcrumbs from '#lib/components/Breadcrumbs/Breadcrumbs.svelte';
 	import {
 		pageTitle,
@@ -48,9 +45,7 @@
 
 	let sidebarOpen = $state(true);
 
-	let classesSidebarOpen = $derived((open: boolean) =>
-		open ? 'ml-64 max-lg:ml-0' : 'ml-7 max-lg:ml-0'
-	);
+	let classesSidebarOpen = $derived((open: boolean) => (open ? 'md:ml-64' : 'md:ml-7'));
 
 	interface Props {
 		data: LayoutData;
@@ -190,34 +185,42 @@
 		<SideBar bind:open={sidebarOpen} {sideBarVisibleItems} />
 
 		<AppBar
-			inert={$mobileNavOpen && $isBelowLg}
 			data-app-header
-			class="sticky top-0 z-50 border-b border-surface-200-800 transition-all duration-300 bg-surface-50-950 w-auto pb-2 px-4 max-lg:contents [@media_screen_and_(height<37.5rem)]:static {classesSidebarOpen(
+			class="sticky top-0 z-50 border-b border-surface-200-800 transition-all duration-300 bg-surface-50-950 w-auto pb-2 px-4 compact:contents [@media_screen_and_(height<37.5rem)]:static {classesSidebarOpen(
 				sidebarOpen
 			)}"
 		>
-			<div class="flex items-start justify-between px-4 max-lg:contents lg:max-xl:flex-wrap">
-				<!-- Below lg only this row stays at the top. The rest of the header scrolls away, and in a
+			<div class="flex items-start justify-between px-4 compact:contents md:max-xl:flex-wrap">
+				<!-- Below md only this row stays at the top. The rest of the header scrolls away, and in a
 				     short window this row too (see lib/fork/screens/pinnedHeader.ts). -->
 				<div
 					data-app-header
-					class="contents max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:sticky max-lg:top-0 max-lg:z-50 max-lg:border-b max-lg:border-surface-200-800 max-lg:bg-surface-50-950 max-lg:py-1.5 max-lg:pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:pr-[max(0.5rem,env(safe-area-inset-right))] [@media_screen_and_(height<37.5rem)]:static!"
+					class="contents compact:flex compact:items-center compact:gap-2 compact:sticky compact:top-0 compact:z-50 compact:border-b compact:border-surface-200-800 compact:bg-surface-50-950 compact:py-1.5 compact:pl-[max(0.5rem,env(safe-area-inset-left))] compact:pr-[max(0.5rem,env(safe-area-inset-right))] [@media_screen_and_(height<37.5rem)]:static!"
 				>
-					<SideBarHamburger />
-					<!-- lg to xl: 16rem is the room a title needs. With larger text it is wider, and then the
+					<button
+						id="sidebar-menu-btn"
+						aria-label={m.toggleSidebar()}
+						aria-expanded={sidebarOpen}
+						aria-controls="app-sidebar"
+						onclick={() => (sidebarOpen = !sidebarOpen)}
+						class="md:hidden print:hidden shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-surface-600-400 hover:bg-surface-200-800 transition-colors cursor-pointer"
+					>
+						<i class="fa-solid fa-bars text-lg" aria-hidden="true"></i>
+					</button>
+					<!-- md to xl: 16rem is the room a title needs. With larger text it is wider, and then the
 					     buttons go below. A long title always gets the whole row. -->
 					<div
-						class="min-w-0 break-words max-lg:flex-1 max-lg:self-center lg:max-xl:flex-1 {safeTranslate(
+						class="min-w-0 break-words compact:flex-1 compact:self-center md:max-xl:flex-1 {safeTranslate(
 							displayTitle
 						)?.length > 60
-							? 'lg:max-xl:basis-full'
-							: 'lg:max-xl:basis-64'}"
+							? 'md:max-xl:basis-full'
+							: 'md:max-xl:basis-64'}"
 					>
 						<h1
-							class="text-2xl max-lg:text-lg max-lg:leading-6 max-lg:line-clamp-4 [@media_screen_and_(height<37.5rem)]:line-clamp-none font-bold pb-1 max-lg:pb-0 bg-linear-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent {page.route.id?.endsWith(
+							class="text-2xl compact:text-lg compact:leading-6 compact:line-clamp-4 [@media_screen_and_(height<37.5rem)]:line-clamp-none font-bold pb-1 compact:pb-0 bg-linear-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent {page.route.id?.endsWith(
 								'/edit'
 							)
-								? 'lg:line-clamp-1'
+								? 'md:line-clamp-1'
 								: ''}"
 							id="page-title"
 							title={safeTranslate(displayTitle)}
@@ -230,23 +233,25 @@
 							</div>
 						{/if}
 						{#if displayModelDescription}
-							<div class="text-xs text-surface-600-400 italic max-lg:hidden">
+							<div class="text-xs text-surface-600-400 italic compact:hidden">
 								{safeTranslate(displayModelDescription)}
 							</div>
 						{/if}
 					</div>
 				</div>
 				<div
-					class="flex items-center gap-2 lg:shrink-0 lg:pl-4 max-lg:flex-wrap max-lg:bg-surface-50-950 max-lg:px-2 max-lg:pt-1.5"
+					class="flex items-center gap-2 md:shrink-0 md:pl-4 compact:flex-wrap compact:bg-surface-50-950 compact:px-2 compact:pt-1.5"
 				>
 					{#if sideBarVisibleItems.notifications}
 						<NotificationBell />
 					{/if}
-					<ThemeToggle />
+					<div class="hidden sm:block">
+						<ThemeToggle />
+					</div>
 					{#if data?.featureflags?.custom_portals}
 						<a
 							href="/portal"
-							class="flex items-center gap-2 shrink-0 rounded-lg border border-surface-200-800 bg-surface-100-900/80 px-3 py-1.5
+							class="flex items-center gap-2 shrink-0 rounded-lg border border-surface-200-800 bg-surface-100-900/80 px-2 py-1 sm:px-3 sm:py-1.5
 				text-xs text-surface-600-400 hover:bg-surface-200-800 hover:border-surface-300-700 hover:text-surface-700-300
 				transition-all duration-150"
 						>
@@ -258,30 +263,30 @@
 						onclick={() => commandPalette?.toggle()}
 						aria-label={m.search()}
 						data-testid="command-palette-trigger"
-						class="flex items-center gap-2 shrink-0 rounded-lg border border-surface-200-800 bg-surface-100-900/80 px-3 py-1.5
+						class="flex items-center gap-2 shrink-0 rounded-lg border border-surface-200-800 bg-surface-100-900/80 px-2 py-1 sm:px-3 sm:py-1.5
 			text-xs text-surface-600-400 hover:bg-surface-200-800 hover:border-surface-300-700 hover:text-surface-700-300
-			transition-all duration-150 cursor-pointer max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center"
+			transition-all duration-150 cursor-pointer"
 					>
 						<i class="fa-solid fa-magnifying-glass text-surface-500"></i>
 						<span class="hidden sm:inline text-surface-500">{m.searchEllipsis()}</span>
-						<Kbd keys={['mod', 'K']} class="max-lg:hidden" />
+						<Kbd keys={['mod', 'K']} class="max-sm:hidden" />
 					</button>
 					{#if data?.user?.is_admin && data?.settings?.show_get_started !== false}
 						<button
 							onclick={() => getStartedTrigger.set(true)}
-							class="shrink-0 px-3 py-1.5 rounded-full bg-violet-500 dark:bg-violet-600 text-white text-xs font-semibold shadow-lg
+							class="hidden sm:inline-flex shrink-0 px-2 py-1 sm:px-3 sm:py-1.5 rounded-full bg-violet-500 dark:bg-violet-600 text-white text-xs font-semibold shadow-lg
 				ring-2 ring-violet-400 ring-offset-2 transition-all duration-300 hover:bg-violet-600
 				hover:ring-violet-300 hover:ring-offset-violet-100 hover:shadow-violet-500/50
-				focus:outline-hidden focus:ring-violet-500 cursor-pointer max-lg:min-h-11"
+				focus:outline-hidden focus:ring-violet-500 cursor-pointer"
 						>
-							<i class="fa-solid fa-rocket mr-1"></i>
-							{m.getStarted()}
+							<i class="fa-solid fa-rocket sm:mr-1"></i>
+							<span class="hidden sm:inline">{m.getStarted()}</span>
 						</button>
 					{/if}
 				</div>
 			</div>
 			<div
-				class="px-4 max-lg:border-b max-lg:border-surface-200-800 max-lg:bg-surface-50-950 max-lg:px-2 max-lg:pb-2"
+				class="px-4 compact:border-b compact:border-surface-200-800 compact:bg-surface-50-950 compact:px-2 compact:pb-2"
 			>
 				<hr class="my-1" />
 				<Breadcrumbs />
@@ -292,10 +297,7 @@
 		{#if page.data.featureflags?.chat_mode}
 			<ChatWidget />
 		{/if}
-		<main
-			inert={$mobileNavOpen && $isBelowLg}
-			class="p-8 max-lg:p-3 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}"
-		>
+		<main class="p-4 md:p-6 lg:p-8 transition-all duration-300 {classesSidebarOpen(sidebarOpen)}">
 			{@render children?.()}
 		</main>
 		<!-- ---- / ---- -->

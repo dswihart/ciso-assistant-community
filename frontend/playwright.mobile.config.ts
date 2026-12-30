@@ -39,14 +39,14 @@ export default defineConfig({
 			use: { ...devices['Pixel 7'], storageState }
 		},
 		{
-			// 768px: top of the mobile range
+			// 768px: the narrowest window with the desktop layout
 			name: 'ipad-mini',
 			testMatch: /.*\.mobile\.ts/,
 			dependencies: ['setup'],
 			use: { ...devices['iPad Mini'], storageState }
 		},
 		{
-			// >= lg baseline: must stay pixel-identical across the mobile work
+			// the desktop layout, for comparing before and after a change
 			name: 'desktop-1280',
 			testMatch: /.*\.mobile\.ts/,
 			dependencies: ['setup'],

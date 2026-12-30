@@ -60,7 +60,7 @@
 
 <div class="grid grid-cols-12 gap-4">
 	<div
-		class="grid grid-cols-5 lg:max-xl:grid-cols-3 max-lg:grid-cols-1 bg-surface-100-900 p-4 gap-4 col-span-12 rounded-lg"
+		class="grid grid-cols-5 md:max-xl:grid-cols-3 compact:grid-cols-1 bg-surface-100-900 p-4 gap-4 col-span-12 rounded-lg"
 	>
 		<Card
 			icon="fa-solid fa-gem"
@@ -88,7 +88,7 @@
 			count={data.data.open_data_breaches_count}
 		/>
 	</div>
-	<div class="col-span-7 max-lg:col-span-12 flex flex-col p-4 bg-surface-50-950 rounded-lg shadow">
+	<div class="col-span-7 compact:col-span-12 flex flex-col p-4 bg-surface-50-950 rounded-lg shadow">
 		<div class="flex flex-1 items-center justify-center">
 			{#if data?.data?.countries?.length > 0 || regions.length > 0}
 				<WorldMap data={data.data.countries ?? []} />
@@ -113,11 +113,11 @@
 		{/if}
 	</div>
 	<div
-		class="col-span-5 max-lg:col-span-12 min-h-96 max-lg:h-[40rem] p-4 bg-surface-50-950 rounded-lg shadow"
+		class="col-span-5 compact:col-span-12 min-h-96 compact:h-[40rem] p-4 bg-surface-50-950 rounded-lg shadow"
 	>
 		<TreemapChart tree={data.data.pd_categories} name="pd_cat" translate={true} />
 	</div>
-	<div class="col-span-6 max-lg:col-span-12 p-4 bg-surface-50-950 rounded-lg shadow">
+	<div class="col-span-6 compact:col-span-12 p-4 bg-surface-50-950 rounded-lg shadow">
 		<DonutChart
 			name="breach_types"
 			title={m.dataBreachesByType()}
@@ -127,7 +127,7 @@
 			height="h-96"
 		/>
 	</div>
-	<div class="col-span-6 max-lg:col-span-12 p-4 bg-surface-50-950 rounded-lg shadow">
+	<div class="col-span-6 compact:col-span-12 p-4 bg-surface-50-950 rounded-lg shadow">
 		<DonutChart
 			name="request_types"
 			title={m.rightRequestsByType()}

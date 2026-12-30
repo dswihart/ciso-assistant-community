@@ -44,6 +44,7 @@
 	// Types
 	import { browser } from '$app/env';
 	import LecChartPreview from '#lib/components/ModelTable/field/LecChartPreview.svelte';
+	import MarkdownDescription from '#lib/components/ModelTable/field/MarkdownDescription.svelte';
 	import Anchor from '#lib/components/Anchor/Anchor.svelte';
 	import SuperForm from '#lib/components/Forms/Form.svelte';
 	import type { TableSource } from '#lib/components/ModelTable/types.js';
@@ -59,7 +60,7 @@
 	import type { CustomFieldDef } from '#lib/utils/customFields.js';
 	import { countMasked, isMaskedPlaceholder } from '#lib/utils/related-visibility.js';
 	import { m } from '#paraglide/messages.js';
-	import { isBelowLg } from '#lib/utils/viewport.js';
+	import { isBelowMd } from '#lib/utils/viewport.js';
 	import { isOnlyRead } from '#lib/fork/screens/onlyRead.js';
 	import { whyNoTable } from '#lib/fork/screens/signInAgain.js';
 	import HeadingText from '#lib/fork/results/HeadingText.svelte';
@@ -89,8 +90,16 @@
 		tableRefreshers,
 		tableStates,
 		tableColumnStates,
+		tableColumnWidths,
 		tableSortStates
 	} from '#lib/utils/stores.js';
+	import ColumnResizer from '#lib/components/utils/ColumnResizer.svelte';
+	import {
+		columnStyleWidth,
+		parseColumnWidthState,
+		tableWidth,
+		type ColumnWidthState
+	} from '#lib/utils/column-resize.js';
 	import DeleteConfirmModal from '#lib/components/Modals/DeleteConfirmModal.svelte';
 	import PromptConfirmModal from '#lib/components/Modals/PromptConfirmModal.svelte';
 	import {
@@ -203,7 +212,7 @@
 		regionHead = '',
 		regionHeadCell = 'bg-surface-50-950 text-surface-700-300',
 		regionBody = 'bg-surface-50-950',
-		regionCell = 'max-w-[65ch] max-h-[6lh] overflow-hidden hover:overflow-y-auto max-lg:overflow-y-auto [@media(hover:none)]:overflow-y-auto',
+		regionCell = 'max-w-[65ch] max-h-[6lh] overflow-hidden hover:overflow-y-auto compact:overflow-y-auto [@media(hover:none)]:overflow-y-auto',
 		regionFoot = '',
 		regionFootCell = '',
 		displayActions = true,
@@ -340,19 +349,49 @@
 
 	function setVisibleColumns(visible: string[]) {
 		if (!stateKey) return;
-		if (sameAsDefault(visible)) {
-			resetColumns();
-			return;
-		}
-		$tableColumnStates = { ...$tableColumnStates, [stateKey]: visible };
+		const next = { ...$tableColumnStates };
+		if (sameAsDefault(visible)) delete next[stateKey];
+		else next[stateKey] = visible;
+		$tableColumnStates = next;
 	}
 
 	function resetColumns() {
-		if (!stateKey) return;
-		const next = { ...$tableColumnStates };
-		delete next[stateKey];
-		$tableColumnStates = next;
+		setVisibleColumns(defaultColumns);
+		// Their widths go with them.
+		onColumnWidths(undefined, true);
 	}
+
+	const SELECT_COLUMN = '__select';
+	const ACTIONS_COLUMN = '__actions';
+	const widthKey = $derived(stateKey);
+
+	// Column widths set by hand, as on list pages. `dragWidths` follows a drag
+	// in progress; the widths are saved once it ends.
+	let dragWidths: ColumnWidthState | undefined | null = $state(null);
+	const columnWidths = $derived(
+		// Cards have no columns: the widths are for the table layout only.
+		$isBelowMd
+			? undefined
+			: dragWidths !== null
+				? dragWidths
+				: parseColumnWidthState($tableColumnWidths[widthKey])
+	);
+	function onColumnWidths(next: ColumnWidthState | undefined, done: boolean) {
+		if (!done) {
+			dragWidths = next;
+			return;
+		}
+		const saved = { ...$tableColumnWidths };
+		if (next) saved[widthKey] = next;
+		else delete saved[widthKey];
+		$tableColumnWidths = saved;
+		dragWidths = null;
+	}
+	const widthColumns = $derived([
+		...(hasBatchActions ? [SELECT_COLUMN] : []),
+		...renderColumnKeys,
+		...(displayActions ? [ACTIONS_COLUMN] : [])
+	]);
 
 	/**
 	 * Open the object a row points at, rather than the row itself. Returns true when it
@@ -435,7 +474,8 @@
 		'qualifications',
 		'relationship',
 		'nature',
-		'lifecycle_stage'
+		'lifecycle_stage',
+		'security_tier'
 	]);
 	const getRelatedFieldHref = (
 		fieldName: string,
@@ -1151,9 +1191,28 @@
 	// Batch selection state
 	let selectedIds: Set<string> = $state(new Set());
 
-	// Below lg a card shows the first fields only; the rest open per card.
+	// Below md a card shows the first fields only; the rest open per card.
 	const CARD_FIELD_COUNT = 4;
+	// Fields that read as the title of a card without their label, best first.
+	const CARD_TITLE_FIELDS = ['name', 'str', 'title', 'display_title', 'label', 'email', 'ref_id'];
 	let expandedCards: Set<string | number> = $state(new Set());
+
+	/** Title of a card, the ref_id shown beside it, and the fields shown while it is closed. */
+	function cardLayout(row: Record<string, any>) {
+		// A cell with its own component can show something for an empty value, except Markdown.
+		const filled = renderColumnKeys.filter(
+			(key: string) =>
+				(fieldComponentMap[key] && fieldComponentMap[key] !== MarkdownDescription) ||
+				key === 'last_assessment_status' ||
+				!isEmptyCell(row[key])
+		);
+		const title = CARD_TITLE_FIELDS.find((key) => filled.includes(key) && !isEmptyCell(row[key]));
+		const ref = title !== 'ref_id' && filled.includes('ref_id') ? 'ref_id' : undefined;
+		const shown = [...new Set([title, ref, ...filled])]
+			.filter((key) => key !== undefined)
+			.slice(0, CARD_FIELD_COUNT);
+		return { title, ref, shown };
+	}
 
 	function toggleCard(cardKey: string | number) {
 		const next = new Set(expandedCards);
@@ -1231,11 +1290,25 @@
 
 	let tableWrapEl: HTMLElement | undefined = $state();
 
-	// iOS has no contextmenu event: a kebab button (below lg) opens the same row menu by
+	// iOS has no contextmenu event: a kebab button (below md) opens the same row menu by
 	// replaying a contextmenu event at the button, so the existing menu handler is reused.
 	let hasContextMenu = $derived(
-		!disableView || !disableEdit || !disableDelete || Object.hasOwn(contextMenuActions, URLModel)
+		!disableView ||
+			!disableEdit ||
+			!disableDelete ||
+			(!!URLModel && Object.hasOwn(contextMenuActions, URLModel))
 	);
+	/** Below md the filters scroll in their popover, which clips an open choice list: bring its field to the top. */
+	async function revealFilterOptions(e: MouseEvent) {
+		if (!$isBelowMd) return;
+		const popover = e.currentTarget as HTMLElement;
+		await tick();
+		const field = popover.querySelector('ul.options:not(.hidden)')?.parentElement;
+		if (!field) return;
+		// Leaves room for the label above the field.
+		popover.scrollTop +=
+			field.getBoundingClientRect().top - popover.getBoundingClientRect().top - 36;
+	}
 	function openRowMenu(e: MouseEvent, row: any) {
 		e.stopPropagation();
 		contextMenuOpenRow = row;
@@ -1260,7 +1333,7 @@
 
 <div class="card w-full {classesBase}" bind:this={tableWrapEl}>
 	<header
-		class="flex items-center justify-between gap-2 px-2 py-1 max-lg:py-2 min-h-16 flex-wrap print:h-16 print:py-0 print:flex-nowrap"
+		class="flex items-center justify-between gap-2 px-2 py-1 compact:py-2 min-h-16 flex-wrap print:h-16 print:py-0 print:flex-nowrap"
 	>
 		{#if hasBatchActions && selectedIds.size > 0}
 			<BatchActionBar
@@ -1281,7 +1354,7 @@
 					closeOnInteractOutside={false}
 				>
 					<Popover.Trigger
-						class="btn preset-filled-primary-500 h-9 inline-flex items-center max-lg:h-11 max-lg:min-w-11"
+						class="btn preset-filled-primary-500 h-9 inline-flex items-center compact:h-11 compact:min-w-11"
 					>
 						<i class="fa-solid fa-filter mr-2"></i>
 						{m.filters()}
@@ -1291,7 +1364,8 @@
 					</Popover.Trigger>
 					<Popover.Positioner class="z-50!">
 						<Popover.Content
-							class="card p-2 bg-surface-50-950 max-w-lg shadow-lg space-y-2 border border-surface-200-800 max-lg:max-w-[calc(100vw-1rem)] max-lg:max-h-[70dvh] max-lg:overflow-y-auto"
+							class="card p-2 bg-surface-50-950 max-w-lg shadow-lg space-y-2 border border-surface-200-800 compact:max-w-[calc(100vw-1rem)] compact:max-h-[70dvh] compact:overflow-y-auto compact:has-[ul.options:not(.hidden)]:h-[70dvh]"
+							onclick={revealFilterOptions}
 						>
 							{#if filtersMounted}
 								<SuperForm {_form} validators={zod(z.object({}))}>
@@ -1359,7 +1433,7 @@
 					onReset={resetColumns}
 				/>
 			{/if}
-			<div class="flex space-x-2 items-center max-lg:flex-wrap max-lg:gap-y-2">
+			<div class="flex space-x-2 items-center compact:flex-wrap compact:gap-y-2">
 				{@render optButton?.()}
 				{#if canSelectObject}
 					{@render selectButton?.()}
@@ -1382,19 +1456,32 @@
 	<!-- Only the table scrolls sideways, so the pager footer below can stick to the page. -->
 	<!-- Own box for the sticky footer: it can rise over rows, never over the header and add button. -->
 	<div>
-		<div class="overflow-x-auto lg:scroll-pe-32" use:pinnedEdge>
+		<div class="overflow-x-auto md:scroll-pe-32" use:pinnedEdge>
+			<!-- Once its columns are resized by hand, each has its width and the table their sum. -->
 			<table
 				aria-busy={loading || isFetching}
-				class="table caption-bottom {classesTable} max-lg:block"
+				class="table caption-bottom {classesTable} compact:block {columnWidths
+					? 'table-fixed [&_td]:overflow-hidden [&_td]:break-words'
+					: ''}"
 				class:table-interactive={interactive}
+				style:width={columnWidths ? `${tableWidth(columnWidths, widthColumns)}px` : undefined}
+				style:min-width={columnWidths ? '100%' : undefined}
 			>
-				<thead class="table-head {regionHead} max-lg:block">
+				{#if columnWidths}
+					<colgroup>
+						{#each widthColumns as key (key)}
+							<col style:width={columnStyleWidth(columnWidths, widthColumns, key)} />
+						{/each}
+					</colgroup>
+				{/if}
+				<thead class="table-head {regionHead} compact:block">
 					<tr
-						class="max-lg:flex max-lg:flex-nowrap max-lg:items-center max-lg:overflow-x-auto mobile-scroll-fade"
+						class="compact:flex compact:flex-nowrap compact:items-center compact:overflow-x-auto mobile-scroll-fade"
 					>
 						{#if hasBatchActions}
 							<th
-								class="{regionHeadCell} group/check w-10 text-center cursor-pointer max-lg:shrink-0 max-lg:min-h-11 max-lg:min-w-11"
+								class="{regionHeadCell} group/check w-10 text-center cursor-pointer compact:shrink-0 compact:min-h-11 compact:min-w-11"
+								data-column={SELECT_COLUMN}
 								title={m.selectAll()}
 								onclick={(e) => {
 									e.stopPropagation();
@@ -1417,28 +1504,43 @@
 							<Th
 								{handler}
 								orderBy={isUnsortableColumn(key) ? undefined : key}
-								class="{regionHeadCell} max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:[&>button]:min-h-11 max-lg:[&>button]:px-2"
-								><HeadingText
+								class="{regionHeadCell} compact:shrink-0 compact:whitespace-nowrap compact:[&>button]:min-h-11 compact:[&>button]:px-2"
+								column={key}
+							>
+								<HeadingText
 									column={key}
 									text={safeTranslate(tableSource.head[key])}
 									rows={$rows}
-								/></Th
-							>
+								/>
+								{#snippet resizer()}
+									{#if !$isBelowMd}
+										<ColumnResizer
+											column={key}
+											label={safeTranslate(tableSource.head[key])}
+											state={columnWidths}
+											onChange={onColumnWidths}
+										/>
+									{/if}
+								{/snippet}
+							</Th>
 						{/each}
 						{#if displayActions}
-							<th class="{regionHeadCell} pinned-end select-none text-end max-lg:hidden"></th>
+							<th
+								class="{regionHeadCell} pinned-end select-none text-end compact:hidden"
+								data-column={ACTIONS_COLUMN}
+							></th>
 						{/if}
 					</tr>
 					{#if thFilter}
-						<tr class="max-lg:hidden">
+						<tr class="compact:flex compact:flex-wrap compact:gap-2 compact:p-2">
 							{#if hasBatchActions}
-								<th></th>
+								<th class="compact:hidden"></th>
 							{/if}
 							{#each renderColumnKeys as key (key)}
 								{#if thFilterFields.includes(key)}
 									<ThFilter {handler} filterBy={key} />
 								{:else}
-									<th></th>
+									<th class="compact:hidden"></th>
 								{/if}
 							{/each}
 						</tr>
@@ -1449,23 +1551,24 @@
 						{#snippet child({ props })}
 							<tbody
 								{...props}
-								class="w-full border-b border-b-surface-100-900 {regionBody} max-lg:block"
+								class="w-full border-b border-b-surface-100-900 {regionBody} compact:block"
 							>
 								{#each $rows as row, rowIndex}
 									{@const meta = row?.meta ?? row}
 									{@const cardKey = meta?.id ?? rowIndex}
 									{@const cardExpanded = expandedCards.has(cardKey)}
+									{@const card = cardLayout(row)}
 									<tr
 										onclick={(e) => onRowClick(e, rowIndex)}
 										oncontextmenu={() => (contextMenuOpenRow = row)}
-										class="bg-surface-50-950 hover:bg-surface-200-800 even:bg-surface-100-900 cursor-pointer max-lg:relative max-lg:block max-lg:px-3 max-lg:py-2 max-lg:border-b max-lg:border-surface-200-800 {hasBatchActions
-											? 'max-lg:pl-12'
+										class="bg-surface-50-950 hover:bg-surface-200-800 even:bg-surface-100-900 cursor-pointer compact:relative compact:flex compact:flex-wrap compact:items-baseline compact:gap-x-2 compact:px-3 compact:py-2 compact:border-b compact:border-surface-200-800 {hasBatchActions
+											? 'compact:pl-12'
 											: ''} {rowEmphasisClass(row)}"
 									>
 										{#if hasBatchActions}
 											{@const selectable = isRowSelectable(row)}
 											<td
-												class="group/check w-10 text-center max-lg:absolute max-lg:left-0 max-lg:top-0 max-lg:flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center max-lg:p-0 {selectable
+												class="group/check w-10 text-center compact:absolute compact:left-0 compact:top-0 compact:flex compact:min-h-11 compact:min-w-11 compact:items-center compact:justify-center compact:p-0 {selectable
 													? 'cursor-pointer'
 													: 'cursor-not-allowed'}"
 												onclick={(e) => {
@@ -1490,19 +1593,23 @@
 												</span>
 											</td>
 										{/if}
-										{#each renderColumnKeys as key, colIdx (key)}
+										{#each renderColumnKeys as key (key)}
 											{@const value = row[key]}
 											{@const component = fieldComponentMap[key]}
 											<td
-												data-label={colIdx === 0 ? undefined : safeTranslate(tableSource.head[key])}
-												class="max-lg:flex max-lg:flex-col max-lg:items-start max-lg:gap-0 max-lg:border-0 max-lg:px-0 max-lg:py-1 max-lg:data-[label]:before:shrink-0 max-lg:data-[label]:before:text-xs max-lg:data-[label]:before:text-surface-600-400 max-lg:data-[label]:before:content-[attr(data-label)] {colIdx ===
-												0
-													? 'max-lg:font-semibold'
-													: ''} {colIdx >= CARD_FIELD_COUNT && !cardExpanded
-													? 'max-lg:hidden'
+												data-label={key === card.title || key === card.ref
+													? undefined
+													: safeTranslate(tableSource.head[key])}
+												class="compact:flex compact:flex-col compact:items-start compact:gap-0 compact:border-0 compact:px-0 compact:py-1 compact:data-[label]:before:shrink-0 compact:data-[label]:before:text-xs compact:data-[label]:before:text-surface-600-400 compact:data-[label]:before:content-[attr(data-label)] {key ===
+												card.title
+													? 'compact:-order-2 compact:font-semibold'
+													: key === card.ref
+														? 'compact:-order-1 compact:text-surface-600-400'
+														: 'compact:w-full'} {!card.shown.includes(key) && !cardExpanded
+													? 'compact:hidden'
 													: ''}"
 											>
-												<div class="{regionCell} long-cell max-lg:w-full max-lg:min-w-0">
+												<div class="{regionCell} long-cell compact:w-full compact:min-w-0">
 													{#if component && browser}
 														{@const CellComponent = component}
 														{#if CellComponent === LecChartPreview}
@@ -1611,7 +1718,7 @@
 																		<!-- Clamp a wrapper, not the link: a block-level link would fill the
 																     cell and steal clicks meant for the row. -->
 																		<span
-																			class="line-clamp-2 max-lg:line-clamp-none"
+																			class="line-clamp-2 compact:line-clamp-none"
 																			title={safeTranslate(value.str)}
 																			><Anchor
 																				breadcrumbAction="push"
@@ -1768,8 +1875,8 @@
 												</div>
 											</td>
 										{/each}
-										{#if $isBelowLg && renderColumnKeys.length > CARD_FIELD_COUNT}
-											<td class="block border-0 px-0 py-0">
+										{#if $isBelowMd && renderColumnKeys.length > card.shown.length}
+											<td class="block w-full border-0 px-0 py-0 print:hidden">
 												<button
 													type="button"
 													class="unstyled inline-flex min-h-11 items-center gap-2 text-sm text-primary-600-400"
@@ -1784,13 +1891,13 @@
 													></i>
 													{cardExpanded
 														? m.fewerFields()
-														: m.moreFields({ count: renderColumnKeys.length - CARD_FIELD_COUNT })}
+														: m.moreFields({ count: renderColumnKeys.length - card.shown.length })}
 												</button>
 											</td>
 										{/if}
 										{#if displayActions}
 											<td
-												class="pinned-end text-end {regionCell} max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:justify-end max-lg:overflow-visible max-lg:border-0 max-lg:px-0 max-lg:py-1"
+												class="pinned-end text-end {regionCell} compact:flex compact:flex-wrap compact:w-full compact:items-center compact:justify-end compact:max-h-none compact:max-w-none compact:overflow-visible! compact:border-0 compact:px-0 compact:py-1"
 											>
 												{#if actions}{@render actions({
 														meta: row.meta
@@ -1838,10 +1945,10 @@
 														{/snippet}
 													</TableRowActions>
 												{/if}
-												{#if hasContextMenu}
+												{#if hasContextMenu && row.meta[identifierField]}
 													<button
 														type="button"
-														class="unstyled lg:hidden print:hidden inline-flex min-h-11 min-w-11 items-center justify-center text-xl text-surface-700-300 hover:text-primary-500"
+														class="unstyled md:hidden print:hidden inline-flex min-h-11 min-w-11 items-center justify-center text-xl text-surface-700-300 hover:text-primary-500"
 														aria-label={m.actions()}
 														aria-haspopup="menu"
 														data-testid="tablerow-menu-button"
@@ -1856,12 +1963,14 @@
 								{/each}
 								{#if (loading || isFetching) && $rows.length === 0}
 									{#each Array(5) as _}
-										<tr class="even:bg-surface-100-900 max-lg:block" data-testid="row-skeleton">
+										<tr class="even:bg-surface-100-900 compact:block" data-testid="row-skeleton">
 											{#if hasBatchActions}
-												<td class="w-10 max-lg:hidden"></td>
+												<td class="w-10 compact:hidden"></td>
 											{/if}
 											{#each renderColumnKeys as key, colIdx (key)}
-												<td class="max-lg:block max-lg:px-3 {colIdx >= 2 ? 'max-lg:hidden' : ''}">
+												<td
+													class="compact:block compact:px-3 {colIdx >= 2 ? 'compact:hidden' : ''}"
+												>
 													<div class={regionCell}>
 														<div class="space-y-2 py-2 animate-pulse">
 															<div class="h-4 rounded bg-surface-200-800"></div>
@@ -1871,7 +1980,7 @@
 												</td>
 											{/each}
 											{#if displayActions}
-												<td class="text-end {regionCell} max-lg:hidden"></td>
+												<td class="text-end {regionCell} compact:hidden"></td>
 											{/if}
 										</tr>
 									{/each}
@@ -1908,9 +2017,12 @@
 								<ContextMenu.Item
 									class="flex h-10 w-full select-none items-center rounded-xs py-3 pl-3 pr-1.5 text-sm font-medium cursor-pointer data-highlighted:bg-surface-100-900"
 									onclick={() => {
-										goto(`/${actionsURLModel}/${contextMenuOpenRow?.meta[identifierField]}/`, {
-											breadcrumbAction: 'push'
-										});
+										goto(
+											`/${actionsURLModel}/${contextMenuOpenRow?.meta[identifierField]}${detailQueryParameter}`,
+											{
+												breadcrumbAction: 'push'
+											}
+										);
 									}}
 								>
 									{m.view()}
@@ -1968,7 +2080,7 @@
 		{/if}
 
 		<footer
-			class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 p-2 sticky max-lg:static bottom-0 z-10 bg-surface-50-950 border-t border-surface-200-800"
+			class="flex flex-wrap justify-between items-center gap-x-8 gap-y-2 p-2 sticky compact:static bottom-0 z-10 bg-surface-50-950 border-t border-surface-200-800"
 		>
 			{#if rowCount && pagination}
 				<RowCount {handler} />

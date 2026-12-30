@@ -41,7 +41,7 @@ describe('large text', () => {
 	});
 
 	it('gives the cards of a dashboard and the numbers of a report their room in every window', () => {
-		const wide = css.indexOf('@media screen and (width >= 64rem)');
+		const wide = css.indexOf('@media screen and (width >= 48rem)');
 		for (const selector of [
 			'main [data-paper-span] > :has(> [data-theme-managed])',
 			'main [data-paper-span] > :has(> .h-full + .text-center)',
@@ -80,7 +80,7 @@ describe('large text', () => {
 	});
 
 	it('gives four wide pages the layout of a narrow window, where only the text was enlarged', () => {
-		const wide = css.slice(css.indexOf('@media screen and (width >= 64rem)'));
+		const wide = css.slice(css.indexOf('@media screen and (width >= 48rem)'));
 		const read = (path: string) => readFileSync(`src/${path}`, 'utf8');
 		const pages = 'routes/(app)/(internal)';
 		expect(wide).toContain(
@@ -92,9 +92,9 @@ describe('large text', () => {
 		expect(read(`${pages}/reports/soa/results/+page.svelte`)).toContain(
 			'<table class="w-full table-fixed border-collapse">'
 		);
-		expect(wide).toContain('.max-lg\\:hidden:has(+ .max-lg\\:inline) { display: none;');
+		expect(wide).toContain('.compact\\:hidden:has(+ .compact\\:inline) { display: none;');
 		expect(read('lib/components/Calendar/Calendar.svelte')).toMatch(
-			/flex justify-center[^>]*>\s*<span class="max-lg:hidden">.*<\/span>\s*<span class="hidden max-lg:inline">/
+			/flex justify-center[^>]*>\s*<span class="compact:hidden">.*<\/span>\s*<span class="hidden compact:inline">/
 		);
 		expect(wide).toContain('main .search-page {');
 		const search = read(`${pages}/search/+page.svelte`);

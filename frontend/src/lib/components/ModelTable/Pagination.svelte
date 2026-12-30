@@ -80,7 +80,7 @@
 			</button>
 		{/each}
 	{/if}
-	<span class="page-total" aria-hidden="true">/ {$pageCount}</span>
+	<span class="page-total" aria-hidden="true">/ {$pageCount || 1}</span>
 	<button type="button" class:disabled={$pageNumber === $pageCount} onclick={() => setPage('next')}>
 		{m.next()}
 	</button>
@@ -98,9 +98,9 @@
 		cursor: pointer;
 		font-size: 13px;
 		margin: 0;
-		padding: 0 2px;
-		transition: all, 0.2s;
-		line-height: 1.5;
+		padding: 0;
+		transition: background-color 0.2s;
+		line-height: 32px;
 		border: 1px solid var(--color-surface-200-800);
 		border-right: none;
 	}
@@ -131,8 +131,8 @@
 		background: inherit;
 		cursor: default;
 	}
-	/* Below lg: compact pager (previous, current / total, next) with 44px targets. */
-	@media screen and (max-width: 1023.98px) {
+	/* Below md: compact pager (previous, current / total, next) with 44px targets. */
+	@media screen and (width < 48rem) {
 		section {
 			width: 100%;
 			max-width: 100%;

@@ -54,6 +54,14 @@
 		{ type: 'loop', icon: 'fa-rotate', label: m.workflowNodeLoop() },
 		{ type: 'end', icon: 'fa-circle-stop', label: m.workflowNodeEnd() }
 	]);
+	const HUMAN_ITEMS = $derived<PaletteItem[]>([
+		{
+			type: 'action',
+			actionType: 'request_approval',
+			icon: 'fa-user-check',
+			label: m.requestApproval()
+		}
+	]);
 	// `featureflags` is the backend payload; `featureFlags` is an unrelated
 	// client-side registry (lib/feature-flags.ts) that never carries these.
 	const aiEnabled = $derived(Boolean(page.data?.featureflags?.chat_mode));
@@ -78,6 +86,7 @@
 		[
 			{ key: 'triggers', label: m.workflowTriggers(), items: TRIGGER_ITEMS },
 			{ key: 'steps', label: m.workflowSteps(), items: STEP_ITEMS },
+			{ key: 'human', label: m.workflowPeople(), items: HUMAN_ITEMS },
 			...(aiEnabled
 				? [
 						{
@@ -113,7 +122,7 @@
 </script>
 
 <aside
-	class="w-52 shrink-0 h-full border-r border-surface-200-800 bg-surface-100-900 flex flex-col max-lg:w-full max-lg:h-44 max-lg:border-r-0 max-lg:border-b"
+	class="w-52 shrink-0 h-full border-r border-surface-200-800 bg-surface-100-900 flex flex-col compact:w-full compact:h-44 compact:border-r-0 compact:border-b"
 >
 	<div class="p-3 pb-0 shrink-0">
 		<h3 class="text-xs font-semibold uppercase tracking-wide text-surface-600-400 mb-2">

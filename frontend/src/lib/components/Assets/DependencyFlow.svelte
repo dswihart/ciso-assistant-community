@@ -48,7 +48,7 @@
 	let view = $state([0, 0, 0, 0]);
 	$effect(() => {
 		const r = svg.getBoundingClientRect();
-		// Below lg never shrink past 1:1 so node labels stay readable; the canvas pans by drag.
+		// Below md never shrink past 1:1 so node labels stay readable; the canvas pans by drag.
 		const maxK = isCompactViewport() ? 1 : 1.6;
 		const k = Math.min(maxK, Math.max(layout.width / r.width, layout.height / r.height));
 		const ys = graph.roots.filter((id) => layout.pos[id]).map((id) => layout.pos[id].y);
@@ -115,7 +115,7 @@
 <div class="relative h-full">
 	<svg
 		bind:this={svg}
-		class="w-full h-full cursor-grab select-none max-lg:touch-none"
+		class="w-full h-full cursor-grab select-none compact:touch-none"
 		viewBox={view.join(' ')}
 		role="img"
 		aria-label={m.dependencyFlow()}
