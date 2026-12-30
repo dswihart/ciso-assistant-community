@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Handle, Position } from '@xyflow/svelte';
 	import { getContext } from 'svelte';
+	import { m } from '#paraglide/messages.js';
 	import { APPROVAL_EXITS, LOOP_PORTS } from '../node-visuals';
 
 	interface Props {

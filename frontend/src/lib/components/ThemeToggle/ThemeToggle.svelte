@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#paraglide/messages.js';
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import { resolvedTheme, setTheme } from '#lib/utils/theme.js';
 
