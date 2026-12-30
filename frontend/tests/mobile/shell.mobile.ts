@@ -13,6 +13,8 @@ test('a dialog takes the width of the screen below md only, and does not scroll 
 	await open(page, '/applied-controls');
 	await page.getByTestId('add-button').first().click();
 	const dialog = page.getByTestId('modal-component').locator('> *');
+	// fork: below xl the save buttons stand at the end of the form and are not pinned.
+	await dialog.getByTestId('save-button').scrollIntoViewIfNeeded();
 	await expect(dialog.getByTestId('save-button')).toBeInViewport({ ratio: 1 });
 	const dialogWidth = expect.poll(async () => (await dialog.boundingBox())?.width);
 	await (width < 768 ? dialogWidth.toBe(width) : dialogWidth.toBeLessThan(width));
@@ -59,6 +61,19 @@ test.describe('drawer', () => {
 		await page.locator('#sidebar-menu-btn').click();
 		await page.getByTestId('sidebar-more-btn').click();
 		await expect(page.getByTestId('sidebar-more-panel')).toBeInViewport({ ratio: 0.99 });
+	});
+
+	test('closing the drawer also closes its More menu', async ({ page }) => {
+		await open(page);
+		const hamburger = page.locator('#sidebar-menu-btn');
+		await hamburger.click();
+		await page.getByTestId('sidebar-more-btn').click();
+		await expect(page.getByTestId('sidebar-more-panel')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(hamburger).toHaveAttribute('aria-expanded', 'false');
+		await hamburger.click();
+		await expect(page.getByTestId('sidebar-close-btn')).toBeInViewport();
+		await expect(page.getByTestId('sidebar-more-panel')).toHaveCount(0);
 	});
 
 	test('the guided tour closes the drawer for steps on the page', async ({ page }) => {
